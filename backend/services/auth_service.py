@@ -130,9 +130,10 @@ class AuthService:
     def google_login_or_register(self, code: str, code_verifier: str) -> UserWithTokens:
         """Complete Google OAuth and return application tokens.
 
-        Accounts are matched by Google ID only. An existing account with the same
-        email is never auto-linked: local registration does not verify email
-        ownership, so linking would let a pre-registered attacker keep access.
+        Accounts are matched by Google ID first. A local account holding the same
+        email is claimed by the verified Google identity: local registration never
+        proves email ownership, so its password and every session are revoked and
+        a squatter who pre-registered the address loses access.
 
         Args:
             code: Google authorization code.
@@ -143,7 +144,7 @@ class AuthService:
 
         Raises:
             OAuthError: If Google returns an incomplete or unverified profile.
-            ConflictError: If another account already uses the Google email.
+            ConflictError: If another Google identity already uses the email.
         """
         token_data = security.exchange_google_auth_code(code, code_verifier)
         google_token = token_data.get("access_token")
@@ -160,14 +161,20 @@ class AuthService:
 
         user = self.users.get_by_google_id(google_id)
         if user is None:
-            if self.users.get_by_email(email):
-                raise ConflictError("An account with this email already exists")
-            username = (google_user.get("name") or email.split("@")[0]).strip()
-            user = self.users.create(
-                email=email,
-                username=username[:MAX_USERNAME_LENGTH],
-                google_id=google_id,
-            )
+            user = self.users.get_by_email(email)
+            if user is not None:
+                if user.google_id:
+                    raise ConflictError("An account with this email already exists")
+                user.google_id = google_id
+                user.hashed_password = None
+                user = UserService(self.db).revoke_sessions(user)
+            else:
+                username = (google_user.get("name") or email.split("@")[0]).strip()
+                user = self.users.create(
+                    email=email,
+                    username=username[:MAX_USERNAME_LENGTH],
+                    google_id=google_id,
+                )
         return self._build_tokens(user)
 
     def get_google_auth_url(self) -> tuple[str, str, str]:

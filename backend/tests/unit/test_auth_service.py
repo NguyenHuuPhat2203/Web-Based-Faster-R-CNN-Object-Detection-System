@@ -186,13 +186,30 @@ class TestGoogleLogin:
         with pytest.raises(OAuthError, match="not verified"):
             AuthService(db_session).google_login_or_register("code", "verifier")
 
-    def test_existing_local_account_is_not_linked(
+    def test_google_claims_squatted_local_account(
         self, db_session, monkeypatch
     ) -> None:
-        """A pre-registered local account with the same email is not taken over."""
+        """Verified Google owner takes the email; the squatter loses all access."""
         service = AuthService(db_session)
-        service.register("person@example.com", "Local", "secret123")
+        squatter = service.register("person@example.com", "Local", "secret123")
         _stub_google(monkeypatch, _google_profile())
+
+        owner = service.google_login_or_register("code", "verifier")
+
+        assert owner.id == squatter.id
+        with pytest.raises(UnauthorizedError):
+            service.authenticate("person@example.com", "secret123")
+        with pytest.raises(TokenError):
+            service.refresh(squatter.refresh_token)
+
+    def test_email_held_by_other_google_identity_conflicts(
+        self, db_session, monkeypatch
+    ) -> None:
+        """An email already bound to a different Google ID is never reassigned."""
+        service = AuthService(db_session)
+        _stub_google(monkeypatch, _google_profile())
+        service.google_login_or_register("code", "verifier")
+        _stub_google(monkeypatch, _google_profile(id="g-2"))
         with pytest.raises(ConflictError):
             service.google_login_or_register("code", "verifier")
 
