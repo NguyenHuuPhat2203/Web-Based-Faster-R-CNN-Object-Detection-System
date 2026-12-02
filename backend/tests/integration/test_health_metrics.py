@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-import pytest
 from fastapi.testclient import TestClient
+
+from backend.core.database import get_db
+from backend.main import app
 
 
 def test_healthz_includes_model_version(client: TestClient) -> None:
@@ -25,19 +27,11 @@ def test_readyz_ok(client: TestClient) -> None:
     assert response.json()["status"] == "ok"
 
 
-def test_readyz_unavailable_when_db_fails(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_readyz_unavailable_when_db_fails(client: TestClient) -> None:
     """Readiness returns 503 when the database cannot be queried."""
-
-    def _broken_session_local():
-        session = MagicMock()
-        session.__enter__.return_value = session
-        session.__exit__.return_value = None
-        session.execute.side_effect = RuntimeError("db down")
-        return session
-
-    monkeypatch.setattr("backend.main.SessionLocal", _broken_session_local)
+    broken = MagicMock()
+    broken.execute.side_effect = RuntimeError("db down")
+    app.dependency_overrides[get_db] = lambda: broken
 
     response = client.get("/readyz")
     assert response.status_code == 503

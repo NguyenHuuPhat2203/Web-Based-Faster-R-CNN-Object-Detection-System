@@ -1,10 +1,18 @@
-"""Domain-level exceptions mapped to HTTP responses in the API layer."""
+"""Domain-level exceptions mapped to HTTP responses in the API layer.
+
+Each class declares the HTTP status it maps to, so the API layer needs one
+handler for the whole hierarchy and a new error type needs no handler change.
+"""
 
 from __future__ import annotations
+
+from typing import ClassVar
 
 
 class DomainError(Exception):
     """Base class for domain errors raised by services."""
+
+    status_code: ClassVar[int] = 400
 
     def __init__(self, message: str) -> None:
         """Store the human-readable error message."""
@@ -15,17 +23,25 @@ class DomainError(Exception):
 class UnauthorizedError(DomainError):
     """Raised when authentication or authorization fails."""
 
+    status_code = 401
+
 
 class NotFoundError(DomainError):
     """Raised when a requested resource does not exist."""
+
+    status_code = 404
 
 
 class ForbiddenError(DomainError):
     """Raised when a user lacks permission for a resource."""
 
+    status_code = 403
+
 
 class ConflictError(DomainError):
     """Raised when a resource conflicts with existing state."""
+
+    status_code = 409
 
 
 class ValidationError(DomainError):
@@ -34,6 +50,8 @@ class ValidationError(DomainError):
 
 class PayloadTooLargeError(ValidationError):
     """Raised when an uploaded payload exceeds configured limits."""
+
+    status_code = 413
 
 
 class TokenError(UnauthorizedError):
