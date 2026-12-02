@@ -8,7 +8,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel
 
-from ..core.security import BCRYPT_MAX_PASSWORD_BYTES
+from ..core.passwords import BCRYPT_MAX_PASSWORD_BYTES
 
 MIN_PASSWORD_LENGTH = 6
 MAX_EMAIL_LENGTH = 255

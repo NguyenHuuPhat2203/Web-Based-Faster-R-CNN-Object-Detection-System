@@ -2,17 +2,13 @@
 
 from __future__ import annotations
 
-import hmac
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from ...config import get_settings
-from ...core import security
 from ...core.database import get_db
-from ...core.exceptions import OAuthError
 from ...core.rate_limit import enforce_auth_rate_limit
 from ...models import User
 from ...schemas.auth import (
@@ -27,11 +23,15 @@ from ...schemas.auth import (
     UserStats,
     UserWithTokens,
 )
-from ...services.auth_service import AuthService
 from ...services.stats_service import StatsService
-from ...services.token_service import TokenService
-from ...services.user_service import UserService
-from ..dependencies import get_current_user
+from ..dependencies import (
+    AppSettings,
+    AuthServiceDep,
+    CurrentUser,
+    GoogleAuthServiceDep,
+    SessionServiceDep,
+    UserServiceDep,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -39,89 +39,70 @@ OAUTH_COOKIE_NAME = "oauth_tx"
 OAUTH_COOKIE_PATH = "/auth/google"
 OAUTH_COOKIE_MAX_AGE_SECONDS = 600
 
+RateLimited = Annotated[None, Depends(enforce_auth_rate_limit)]
+
 
 @router.post("/register", response_model=UserWithTokens)
 def register(
-    body: RegisterRequest,
-    db: Annotated[Session, Depends(get_db)],
-    _rate_limit: Annotated[None, Depends(enforce_auth_rate_limit)],
+    body: RegisterRequest, auth: AuthServiceDep, _rate_limit: RateLimited
 ) -> UserWithTokens:
     """Register a new local user account."""
-    return AuthService(db).register(body.email, body.username, body.password)
+    return auth.register(body.email, body.username, body.password)
 
 
 @router.post("/login", response_model=UserWithTokens)
 def login(
-    body: LoginRequest,
-    db: Annotated[Session, Depends(get_db)],
-    _rate_limit: Annotated[None, Depends(enforce_auth_rate_limit)],
+    body: LoginRequest, auth: AuthServiceDep, _rate_limit: RateLimited
 ) -> UserWithTokens:
     """Authenticate a local user and issue tokens."""
-    return AuthService(db).authenticate(body.email, body.password)
+    return auth.login(body.email, body.password)
 
 
 @router.post("/logout")
-def logout(
-    body: LogoutRequest,
-    db: Annotated[Session, Depends(get_db)],
-) -> dict[str, str]:
+def logout(body: LogoutRequest, sessions: SessionServiceDep) -> dict[str, str]:
     """Revoke the provided access and refresh tokens."""
-    TokenService(db).revoke_tokens(body.access_token, body.refresh_token)
+    sessions.logout(body.access_token, body.refresh_token)
     return {"message": "Logged out successfully"}
 
 
 @router.post("/logout-all")
 def logout_all(
-    current_user: Annotated[User, Depends(get_current_user)],
-    db: Annotated[Session, Depends(get_db)],
+    current_user: CurrentUser, sessions: SessionServiceDep
 ) -> dict[str, str]:
     """Revoke every outstanding session of the authenticated user."""
-    UserService(db).revoke_sessions(current_user)
+    sessions.revoke_all(current_user)
     return {"message": "Logged out of all sessions"}
 
 
 @router.post("/refresh", response_model=TokenResponse)
-def refresh(
-    body: RefreshRequest,
-    db: Annotated[Session, Depends(get_db)],
-) -> TokenResponse:
+def refresh(body: RefreshRequest, sessions: SessionServiceDep) -> TokenResponse:
     """Rotate a refresh token into a new token pair."""
-    return AuthService(db).refresh(body.refresh_token)
+    return sessions.refresh(body.refresh_token)
 
 
 @router.put("/profile", response_model=UserOut)
 def update_profile(
-    body: ProfileUpdateRequest,
-    current_user: Annotated[User, Depends(get_current_user)],
-    db: Annotated[Session, Depends(get_db)],
+    body: ProfileUpdateRequest, current_user: CurrentUser, users: UserServiceDep
 ) -> User:
     """Update the authenticated user's profile."""
-    return UserService(db).update_profile(
-        current_user,
-        username=body.username,
-        email=body.email,
-    )
+    return users.update_profile(current_user, username=body.username, email=body.email)
 
 
 @router.put("/password", response_model=TokenResponse)
 def change_password(
-    body: PasswordChangeRequest,
-    current_user: Annotated[User, Depends(get_current_user)],
-    db: Annotated[Session, Depends(get_db)],
+    body: PasswordChangeRequest, current_user: CurrentUser, users: UserServiceDep
 ) -> TokenResponse:
     """Change the authenticated user's password and rotate every session."""
-    UserService(db).change_password(
+    return users.change_password(
         current_user,
         current_password=body.current_password,
         new_password=body.new_password,
     )
-    return AuthService(db).issue_tokens(current_user)
 
 
 @router.get("/stats", response_model=UserStats)
 def user_stats(
-    current_user: Annotated[User, Depends(get_current_user)],
-    db: Annotated[Session, Depends(get_db)],
+    current_user: CurrentUser, db: Annotated[Session, Depends(get_db)]
 ) -> UserStats:
     """Return aggregated scan statistics for the authenticated user."""
     return StatsService(db).get_user_stats(current_user)
@@ -130,21 +111,22 @@ def user_stats(
 @router.get("/google")
 def google_login(
     response: Response,
-    db: Annotated[Session, Depends(get_db)],
-    _rate_limit: Annotated[None, Depends(enforce_auth_rate_limit)],
+    google: GoogleAuthServiceDep,
+    settings: AppSettings,
+    _rate_limit: RateLimited,
 ) -> dict[str, str]:
     """Start Google OAuth: return the consent URL and set the transaction cookie."""
-    url, cookie, state = AuthService(db).get_google_auth_url()
+    start = google.start()
     response.set_cookie(
         key=OAUTH_COOKIE_NAME,
-        value=cookie,
+        value=start.transaction_cookie,
         httponly=True,
         samesite="lax",
         max_age=OAUTH_COOKIE_MAX_AGE_SECONDS,
         path=OAUTH_COOKIE_PATH,
-        secure=get_settings().frontend_url.startswith("https"),
+        secure=settings.frontend_url.startswith("https"),
     )
-    return {"redirect_url": url, "state": state}
+    return {"redirect_url": start.redirect_url, "state": start.state}
 
 
 @router.get("/google/callback")
@@ -152,17 +134,15 @@ def google_callback(
     code: str,
     state: str,
     request: Request,
-    db: Annotated[Session, Depends(get_db)],
-    _rate_limit: Annotated[None, Depends(enforce_auth_rate_limit)],
+    google: GoogleAuthServiceDep,
+    _rate_limit: RateLimited,
 ) -> RedirectResponse:
     """Finish Google OAuth and redirect to the frontend with application tokens."""
-    raw_cookie = request.cookies.get(OAUTH_COOKIE_NAME)
-    expected_state, verifier = security.load_oauth_tx(raw_cookie or "")
-    # Compare bytes: str comparison raises TypeError on non-ASCII input.
-    if not hmac.compare_digest(expected_state.encode(), state.encode()):
-        raise OAuthError("Invalid OAuth state")
-    service = AuthService(db)
-    tokens = service.google_login_or_register(code, verifier)
-    redirect = RedirectResponse(url=service.build_oauth_redirect(tokens, state))
+    redirect_url = google.finish(
+        code=code,
+        state=state,
+        transaction_cookie=request.cookies.get(OAUTH_COOKIE_NAME, ""),
+    )
+    redirect = RedirectResponse(url=redirect_url)
     redirect.delete_cookie(OAUTH_COOKIE_NAME, path=OAUTH_COOKIE_PATH)
     return redirect

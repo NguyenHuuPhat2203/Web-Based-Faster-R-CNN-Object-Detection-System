@@ -16,8 +16,8 @@ from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import relationship
 from sqlalchemy.types import TypeDecorator
 
+from ..core.clock import utcnow
 from ..core.database import Base
-from ..core.security import utcnow
 
 
 class UTCDateTime(TypeDecorator):

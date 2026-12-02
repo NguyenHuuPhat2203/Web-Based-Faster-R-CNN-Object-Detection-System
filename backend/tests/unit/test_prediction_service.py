@@ -9,7 +9,7 @@ import pytest
 from PIL import Image as PILImage
 
 from backend.models import Image, User
-from backend.services.auth_service import AuthService
+from backend.repositories.user_repository import UserRepository
 from backend.services.prediction_service import PredictionService
 from ml.core.entities import Scan
 
@@ -42,9 +42,7 @@ def _png_bytes() -> bytes:
 
 
 def _make_user(db) -> User:
-    return AuthService(db).register(
-        email="seam@test.dev", username="seam", password="password123"
-    )
+    return UserRepository(db).create(email="seam@test.dev", username="seam")
 
 
 def test_scan_entity_carries_the_artifact() -> None:

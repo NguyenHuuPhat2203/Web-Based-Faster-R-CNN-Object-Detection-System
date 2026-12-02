@@ -7,7 +7,7 @@ from datetime import datetime
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..core.security import utcnow
+from ..core.clock import utcnow
 from ..models import TokenBlacklist
 
 
