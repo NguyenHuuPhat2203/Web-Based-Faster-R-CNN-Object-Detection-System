@@ -10,8 +10,7 @@ import sys
 from pathlib import Path
 
 from training.data.layout import list_images, write_dataset_yaml
-
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+from training.paths import DATASET_SMOKE_ROOT, DATASET_V1_ROOT
 
 
 def _copy_pairs(*, src_split: Path, dest_split: Path, images: list[Path]) -> None:
@@ -86,16 +85,8 @@ def subsample_dataset(
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--source",
-        type=Path,
-        default=_PROJECT_ROOT / "data" / "raw" / "v1",
-    )
-    parser.add_argument(
-        "--dest",
-        type=Path,
-        default=_PROJECT_ROOT / "data" / "raw" / "v1-smoke",
-    )
+    parser.add_argument("--source", type=Path, default=DATASET_V1_ROOT)
+    parser.add_argument("--dest", type=Path, default=DATASET_SMOKE_ROOT)
     parser.add_argument("--train-count", type=int, default=16)
     parser.add_argument("--val-count", type=int, default=8)
     parser.add_argument("--seed", type=int, default=42)

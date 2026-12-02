@@ -11,10 +11,10 @@ from torch.utils.data import DataLoader
 from ml.core.device import get_device
 from ml.models.faster_rcnn import create_faster_rcnn, load_state_dict
 from training.data.dataset import YoloDetectionDataset, detection_collate
+from training.paths import DATASET_V1_ROOT
 from training.trainer.trainer import evaluate_loss
 
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
-_VALID_ROOT = _PROJECT_ROOT / "data" / "raw" / "v1" / "valid"
+_VALID_ROOT = DATASET_V1_ROOT / "valid"
 
 
 def main(argv: list[str] | None = None) -> int:

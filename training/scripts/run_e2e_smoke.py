@@ -10,11 +10,10 @@ import argparse
 import sys
 from pathlib import Path
 
+from training.paths import DATASET_SMOKE_ROOT, DATASET_V1_ROOT, OUTPUTS_ROOT
 from training.scripts.download_dataset import download_and_normalize, is_valid_layout
 from training.scripts.subsample_dataset import subsample_dataset
 from training.scripts.verify_dataset import write_checksum
-
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _run_faster_rcnn_smoke(*, smoke_root: Path, output_dir: Path, epochs: int) -> Path:
@@ -89,21 +88,9 @@ def _run_faster_rcnn_eval(*, checkpoint: Path, smoke_root: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--dataset-dir",
-        type=Path,
-        default=_PROJECT_ROOT / "data" / "raw" / "v1",
-    )
-    parser.add_argument(
-        "--smoke-dir",
-        type=Path,
-        default=_PROJECT_ROOT / "data" / "raw" / "v1-smoke",
-    )
-    parser.add_argument(
-        "--output-dir",
-        type=Path,
-        default=_PROJECT_ROOT / "training" / "outputs" / "e2e_smoke",
-    )
+    parser.add_argument("--dataset-dir", type=Path, default=DATASET_V1_ROOT)
+    parser.add_argument("--smoke-dir", type=Path, default=DATASET_SMOKE_ROOT)
+    parser.add_argument("--output-dir", type=Path, default=OUTPUTS_ROOT / "e2e_smoke")
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--train-count", type=int, default=16)
     parser.add_argument("--val-count", type=int, default=8)

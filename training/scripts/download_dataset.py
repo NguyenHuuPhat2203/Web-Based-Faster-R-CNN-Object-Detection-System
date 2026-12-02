@@ -12,9 +12,8 @@ import zipfile
 from pathlib import Path
 
 from training.data.layout import list_images, write_dataset_yaml
+from training.paths import DATASET_V1_ROOT
 from training.scripts.verify_dataset import write_checksum
-
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DATASET_ZIP_URL = (
     "https://github.com/ultralytics/assets/releases/download/v0.0.0/brain-tumor.zip"
@@ -239,11 +238,7 @@ def download_and_normalize(
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--dest",
-        type=Path,
-        default=_PROJECT_ROOT / "data" / "raw" / "v1",
-    )
+    parser.add_argument("--dest", type=Path, default=DATASET_V1_ROOT)
     parser.add_argument("--zip-url", default=DATASET_ZIP_URL)
     parser.add_argument(
         "--zip-path",

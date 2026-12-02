@@ -31,8 +31,8 @@ from nibabel.orientations import (
 from ml.core.device import get_device
 from ml.core.labels import REGIONS
 from ml.models.swin_unetr import dice, normalize_nonzero
+from training.paths import BRATS_DATA_DIR, WEIGHTS_DIR
 
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _MODALITIES = ("flair", "t1", "t1ce", "t2")
 # Network output class index -> BraTS label (class 0 is background).
 _CLASS_TO_LABEL = {1: 1, 2: 2, 3: 4}
@@ -149,12 +149,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--case",
         type=Path,
-        default=_PROJECT_ROOT / "data" / "BraTS2021_Training_Data" / "BraTS2021_01045",
+        default=BRATS_DATA_DIR / "BraTS2021_01045",
     )
     parser.add_argument(
         "--weights",
         type=Path,
-        default=_PROJECT_ROOT / ".weights" / "mednext_xs" / "mednext_xs_best.pth",
+        default=WEIGHTS_DIR / "mednext_xs" / "mednext_xs_best.pth",
     )
     args = parser.parse_args(argv)
 
