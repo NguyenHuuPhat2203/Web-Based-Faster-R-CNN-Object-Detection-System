@@ -14,6 +14,8 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from ml.models.swin_unetr import SwinUNETRSegmentor
+
 from ..config import Settings, get_settings
 from ..core.database import get_db
 from ..core.exceptions import UnauthorizedError
@@ -29,11 +31,13 @@ from ..repositories.image_repository import ImageRepository
 from ..repositories.token_repository import TokenRepository
 from ..repositories.user_repository import UserRepository
 from ..services.auth_service import AuthService
+from ..services.case_store import CaseStore
 from ..services.google_auth_service import GoogleAuthService
 from ..services.image_service import ImageService
 from ..services.prediction_service import PredictionService
 from ..services.report_service import ReportService
 from ..services.scan_persistence_service import ScanPersistenceService
+from ..services.segmentation_service import SegmentationService
 from ..services.session_service import SessionService
 from ..services.stats_service import StatsService
 from ..services.user_service import UserService
@@ -180,3 +184,22 @@ ImageServiceDep = Annotated[ImageService, Depends(get_image_service)]
 StatsServiceDep = Annotated[StatsService, Depends(get_stats_service)]
 ReportServiceDep = Annotated[ReportService, Depends(get_report_service)]
 PredictionServiceDep = Annotated[PredictionService, Depends(get_prediction_service)]
+
+
+@lru_cache(maxsize=1)
+def get_case_store() -> CaseStore:
+    """Return the process-wide case store; it owns the parse and mask caches."""
+    return CaseStore(get_settings().case_viewer_dir)
+
+
+@lru_cache(maxsize=1)
+def get_segmentation_service() -> SegmentationService:
+    """Return the process-wide segmentation service (one job at a time)."""
+    weights = get_settings().swin_unetr_weights
+    return SegmentationService(get_case_store(), lambda: SwinUNETRSegmentor(weights))
+
+
+CaseStoreDep = Annotated[CaseStore, Depends(get_case_store)]
+SegmentationServiceDep = Annotated[
+    SegmentationService, Depends(get_segmentation_service)
+]

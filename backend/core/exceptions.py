@@ -81,3 +81,9 @@ class RateLimitedError(DomainError):
     def headers(self) -> dict[str, str]:
         """Tell the client when to retry."""
         return {"Retry-After": str(self.retry_after)}
+
+
+class ServiceUnavailableError(DomainError):
+    """Raised when a backing model or service cannot be loaded right now."""
+
+    status_code = 503

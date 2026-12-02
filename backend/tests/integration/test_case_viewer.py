@@ -9,6 +9,10 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.api.dependencies import get_case_store
+from backend.main import app
+from backend.services.case_store import CaseStore
+
 
 def _make_case(root, name: str = "BraTS2021_00001") -> str:
     case_dir = root / name
@@ -25,19 +29,13 @@ def _make_case(root, name: str = "BraTS2021_00001") -> str:
 
 
 @pytest.fixture
-def case_dir(tmp_path, monkeypatch: pytest.MonkeyPatch) -> str:
-    """Point the router at a synthetic case and reset the store cache."""
-    from backend.services import case_store
-
+def case_dir(tmp_path, client: TestClient) -> str:
+    """Serve one synthetic case through a fresh case store."""
     root = tmp_path / "cases"
     root.mkdir()
     case_dir = _make_case(root)
-    case_store.reset_case_store_cache()
-
-    class _Settings:
-        case_viewer_dir = str(root)
-
-    monkeypatch.setattr(case_store, "get_settings", lambda: _Settings())
+    store = CaseStore(root)
+    app.dependency_overrides[get_case_store] = lambda: store
     return case_dir
 
 

@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.services import case_store, segmentation_service
+from backend.api.dependencies import get_case_store, get_segmentation_service
+from backend.main import app
+from backend.services.case_store import CaseStore
+from backend.services.segmentation_service import SegmentationService, Segmentor
 
 _CASE_ID = "BraTS2021_00001"
 _SEGMENT_URL = f"/case-viewer/cases/{_CASE_ID}/segment"
@@ -26,19 +31,21 @@ class _FakeSegmentor:
         return mask, np.diag([10.0, 10.0, 10.0, 1.0]), 0.25
 
 
+def _serve(root, load_segmentor: Callable[[], Segmentor]) -> None:
+    """Route the case viewer to a store over ``root`` and the given model."""
+    store = CaseStore(root)
+    service = SegmentationService(store, load_segmentor)
+    app.dependency_overrides[get_case_store] = lambda: store
+    app.dependency_overrides[get_segmentation_service] = lambda: service
+
+
 @pytest.fixture
-def case_root(tmp_path, monkeypatch: pytest.MonkeyPatch):
-    """Synthetic case dir, store pointed at it, fake model injected."""
+def case_root(tmp_path, client: TestClient):
+    """Synthetic case dir served with the fake model."""
     root = tmp_path / "cases"
     (root / _CASE_ID).mkdir(parents=True)
-    case_store.reset_case_store_cache()
     _FakeSegmentor.calls = 0
-
-    class _Settings:
-        case_viewer_dir = str(root)
-
-    monkeypatch.setattr(case_store, "get_settings", lambda: _Settings())
-    monkeypatch.setattr(segmentation_service, "_segmentor", _FakeSegmentor)
+    _serve(root, _FakeSegmentor)
     return root
 
 
@@ -74,18 +81,17 @@ def test_segment_missing_case_404(
 
 
 def test_segment_model_unavailable_503(
-    client: TestClient,
-    auth_headers: dict[str, str],
-    case_root,
-    monkeypatch: pytest.MonkeyPatch,
+    client: TestClient, auth_headers: dict[str, str], case_root
 ) -> None:
     """Missing weights surface as 503, not 404 or 500."""
 
-    def _unavailable():
-        raise segmentation_service.SegmentationUnavailableError("no weights")
+    def _unavailable() -> Segmentor:
+        raise FileNotFoundError("no weights")
 
-    monkeypatch.setattr(segmentation_service, "_segmentor", _unavailable)
-    assert client.post(_SEGMENT_URL, headers=auth_headers).status_code == 503
+    _serve(case_root, _unavailable)
+    response = client.post(_SEGMENT_URL, headers=auth_headers)
+    assert response.status_code == 503
+    assert response.json() == {"detail": "segmentation model unavailable"}
 
 
 def test_pred_volume_after_segment(
