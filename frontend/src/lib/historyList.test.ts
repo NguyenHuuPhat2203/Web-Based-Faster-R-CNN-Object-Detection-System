@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { confirmedDetections, type ImageInfo } from "./api";
-import { filterHistory, otherModel } from "./historyList";
+import { filterHistory, otherModel, scanBadge } from "./historyList";
 
 function img(over: Partial<ImageInfo> & Pick<ImageInfo, "id" | "original_name">): ImageInfo {
   return {
@@ -87,5 +87,16 @@ describe("confirmedDetections", () => {
 
   it("keeps everything when the threshold is unknown", () => {
     expect(confirmedDetections(image(null))).toHaveLength(2);
+  });
+});
+
+describe("scanBadge", () => {
+  it("names the sequence from the filename, case-insensitively", () => {
+    expect(scanBadge("Patient_FLAIR.png")?.label).toBe("FLAIR");
+    expect(scanBadge("scan-t2.jpg")?.badge).toBe("neuro-t2");
+  });
+
+  it("returns null for unrecognised names", () => {
+    expect(scanBadge("scan.png")).toBeNull();
   });
 });

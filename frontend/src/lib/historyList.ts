@@ -15,6 +15,23 @@ export function otherModel(model: string | null | undefined): ModelType {
   return model === "yolov8" ? "faster-rcnn" : "yolov8";
 }
 
+const SCAN_TYPES = [
+  { pattern: "t1", badge: "neuro-t1", label: "NEURO_T1" },
+  { pattern: "t2", badge: "neuro-t2", label: "NEURO_T2" },
+  { pattern: "flair", badge: "flair", label: "FLAIR" },
+  { pattern: "diff", badge: "diffusion", label: "DIFFUSION" },
+  { pattern: "contrast", badge: "contrast", label: "CONTRAST" },
+] as const;
+
+/** Badge for the MRI sequence named in a filename (first match wins), or null. */
+export function scanBadge(filename: string): { badge: string; label: string } | null {
+  const lower = filename.toLowerCase();
+  for (const st of SCAN_TYPES) {
+    if (lower.includes(st.pattern)) return { badge: st.badge, label: st.label };
+  }
+  return null;
+}
+
 export function filterHistory(
   images: ImageInfo[],
   filters: HistoryFilters,
