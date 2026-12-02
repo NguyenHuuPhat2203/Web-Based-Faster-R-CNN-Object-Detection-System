@@ -7,9 +7,10 @@ knows which concrete classes and settings values build each service.
 from __future__ import annotations
 
 from datetime import timedelta
+from functools import lru_cache
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -18,6 +19,7 @@ from ..core.database import get_db
 from ..core.exceptions import UnauthorizedError
 from ..core.oauth import GoogleOAuthClient, OAuthTransactionCodec
 from ..core.passwords import PasswordHasher
+from ..core.rate_limit import SlidingWindowRateLimiter
 from ..core.tokens import JwtCodec
 from ..models import User
 from ..repositories.token_repository import TokenRepository
@@ -96,3 +98,26 @@ def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+@lru_cache(maxsize=1)
+def get_auth_rate_limiter() -> SlidingWindowRateLimiter:
+    """Return the process-wide limiter shared by the auth endpoints."""
+    return SlidingWindowRateLimiter(max_hits=10, window_seconds=60.0)
+
+
+def enforce_auth_rate_limit(
+    request: Request,
+    limiter: Annotated[SlidingWindowRateLimiter, Depends(get_auth_rate_limiter)],
+) -> None:
+    """Reject the request with 429 once its client exceeds the auth budget.
+
+    The client key is ``request.client.host``. Behind a reverse proxy, run uvicorn
+    with ``--proxy-headers`` and ``--forwarded-allow-ips`` so this is the real
+    client address; ``X-Forwarded-For`` is never read here because clients can
+    spoof it.
+    """
+    limiter.hit(request.client.host if request.client is not None else "unknown")
+
+
+AuthRateLimit = Annotated[None, Depends(enforce_auth_rate_limit)]

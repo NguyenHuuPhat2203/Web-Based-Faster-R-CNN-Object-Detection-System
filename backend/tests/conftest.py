@@ -27,8 +27,9 @@ TEST_SESSION = sessionmaker(autocommit=False, autoflush=False, bind=TEST_ENGINE)
 database_module.engine = TEST_ENGINE
 database_module.SessionLocal = TEST_SESSION
 
+from backend.api.dependencies import get_auth_rate_limiter  # noqa: E402
 from backend.core.database import Base, get_db  # noqa: E402
-from backend.core.rate_limit import reset_auth_rate_limit  # noqa: E402
+from backend.core.rate_limit import SlidingWindowRateLimiter  # noqa: E402
 from backend.main import app  # noqa: E402
 
 
@@ -39,17 +40,6 @@ def override_get_db() -> Generator:
         yield db
     finally:
         db.close()
-
-
-@pytest.fixture(autouse=True)
-def _auth_rate_limit_isolated(
-    monkeypatch: pytest.MonkeyPatch,
-) -> Generator[None, None, None]:
-    """Keep suite tests off the production auth rate-limit ceiling."""
-    monkeypatch.setattr("backend.core.rate_limit.MAX_HITS", 10_000)
-    reset_auth_rate_limit()
-    yield
-    reset_auth_rate_limit()
 
 
 @pytest.fixture
@@ -67,9 +57,15 @@ def db_session() -> Generator:
 
 @pytest.fixture
 def client() -> Generator[TestClient, None, None]:
-    """Provide a FastAPI test client backed by an in-memory database."""
+    """Provide a FastAPI test client backed by an in-memory database.
+
+    The auth rate limit is lifted so suites can log in freely; rate-limit tests
+    override ``get_auth_rate_limiter`` again with a tight limiter.
+    """
     Base.metadata.create_all(bind=TEST_ENGINE)
+    roomy_limiter = SlidingWindowRateLimiter(max_hits=10_000)
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_auth_rate_limiter] = lambda: roomy_limiter
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

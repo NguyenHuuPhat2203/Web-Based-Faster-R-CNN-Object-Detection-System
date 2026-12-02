@@ -9,7 +9,6 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from ...core.database import get_db
-from ...core.rate_limit import enforce_auth_rate_limit
 from ...models import User
 from ...schemas.auth import (
     LoginRequest,
@@ -26,6 +25,7 @@ from ...schemas.auth import (
 from ...services.stats_service import StatsService
 from ..dependencies import (
     AppSettings,
+    AuthRateLimit,
     AuthServiceDep,
     CurrentUser,
     GoogleAuthServiceDep,
@@ -39,12 +39,10 @@ OAUTH_COOKIE_NAME = "oauth_tx"
 OAUTH_COOKIE_PATH = "/auth/google"
 OAUTH_COOKIE_MAX_AGE_SECONDS = 600
 
-RateLimited = Annotated[None, Depends(enforce_auth_rate_limit)]
-
 
 @router.post("/register", response_model=UserWithTokens)
 def register(
-    body: RegisterRequest, auth: AuthServiceDep, _rate_limit: RateLimited
+    body: RegisterRequest, auth: AuthServiceDep, _rate_limit: AuthRateLimit
 ) -> UserWithTokens:
     """Register a new local user account."""
     return auth.register(body.email, body.username, body.password)
@@ -52,7 +50,7 @@ def register(
 
 @router.post("/login", response_model=UserWithTokens)
 def login(
-    body: LoginRequest, auth: AuthServiceDep, _rate_limit: RateLimited
+    body: LoginRequest, auth: AuthServiceDep, _rate_limit: AuthRateLimit
 ) -> UserWithTokens:
     """Authenticate a local user and issue tokens."""
     return auth.login(body.email, body.password)
@@ -119,7 +117,7 @@ def google_login(
     response: Response,
     google: GoogleAuthServiceDep,
     settings: AppSettings,
-    _rate_limit: RateLimited,
+    _rate_limit: AuthRateLimit,
 ) -> dict[str, str]:
     """Start Google OAuth: return the consent URL and set the transaction cookie."""
     start = google.start()
@@ -141,7 +139,7 @@ def google_callback(
     state: str,
     request: Request,
     google: GoogleAuthServiceDep,
-    _rate_limit: RateLimited,
+    _rate_limit: AuthRateLimit,
 ) -> RedirectResponse:
     """Finish Google OAuth and redirect to the frontend with application tokens."""
     redirect_url = google.finish(
