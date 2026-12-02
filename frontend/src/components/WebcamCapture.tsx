@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
 import { Camera, CameraOff, AlertCircle, RotateCcw } from "lucide-react";
 import { messageOf, predict, type PredictionResult, type ModelType } from "../lib/api";
 import { drawDetections } from "../lib/drawScan";
-
-/* ---------- Types ---------- */
+import { useIsMounted } from "../lib/useIsMounted";
+import { useWebcamStream } from "../lib/useWebcamStream";
 
 interface WebcamCaptureProps {
   model: ModelType;
@@ -12,71 +12,39 @@ interface WebcamCaptureProps {
   onError: (error: string) => void;
 }
 
-type WebcamState = "init" | "requesting" | "active" | "denied" | "error";
-
-/* ---------- Component ---------- */
+/** Message and Retry button shown when the camera cannot be used. */
+function CameraProblem({ icon, title, hint, onRetry }: {
+  icon: ReactNode;
+  title: string;
+  hint: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="webcam-status">
+      {icon}
+      <p><strong>{title}</strong></p>
+      <p className="text-muted">{hint}</p>
+      <button className="btn btn-secondary" onClick={onRetry}
+        style={{ width: "auto", marginTop: "0.5rem" }}>
+        <RotateCcw size={16} /> Retry
+      </button>
+    </div>
+  );
+}
 
 export function WebcamCapture({ model, threshold, onResult, onError }: WebcamCaptureProps) {
-  const [state, setState] = useState<WebcamState>("init");
+  const { state, videoRef, start, stop } = useWebcamStream();
   const [capturing, setCapturing] = useState(false);
-  const [stream, setStream] = useState<MediaStream | null>(null);
   // Last analysed frame; boxes are in that frame's pixel space.
   const [shot, setShot] = useState<{ result: PredictionResult; width: number; height: number } | null>(null);
 
-  const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasOverlayRef = useRef<HTMLCanvasElement | null>(null);
-  const mountedRef = useRef(true);
+  const mountedRef = useIsMounted();
 
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  /* ── Start camera ─────────────────────────────────────────────── */
-
-  const startCamera = useCallback(async () => {
-    setState("requesting");
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } },
-        audio: false,
-      });
-      if (!mountedRef.current) {
-        s.getTracks().forEach((t) => t.stop()); // unmounted while the permission prompt was open
-        return;
-      }
-      setStream(s);
-      setState("active");
-    } catch (err) {
-      if (!mountedRef.current) return;
-      const name = err instanceof DOMException ? err.name : "";
-      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-        setState("denied");
-      } else {
-        setState("error");
-      }
-    }
-  }, []);
-
-  /* ── Stop camera ──────────────────────────────────────────────── */
-
-  const stopCamera = useCallback(() => {
-    if (stream) {
-      stream.getTracks().forEach((t) => t.stop());
-      setStream(null);
-    }
+  const stopCamera = () => {
+    stop();
     setShot(null);
-    setState("init");
-  }, [stream]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (stream) stream.getTracks().forEach((t) => t.stop());
-    };
-  }, [stream]);
+  };
 
   /* ── Capture frame and predict ────────────────────────────────── */
 
@@ -110,7 +78,7 @@ export function WebcamCapture({ model, threshold, onResult, onError }: WebcamCap
     } finally {
       if (mountedRef.current) setCapturing(false);
     }
-  }, [capturing, threshold, model, onResult, onError]);
+  }, [capturing, threshold, model, onResult, onError, videoRef, mountedRef]);
 
   /* ── Overlay: redraw on capture and whenever the confidence slider moves ── */
 
@@ -123,22 +91,12 @@ export function WebcamCapture({ model, threshold, onResult, onError }: WebcamCap
     drawDetections(ctx, { ...shot.result, threshold });
   }, [shot, threshold, state]);
 
-  /* ── Attach stream to video element ────────────────────────────── */
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video && stream) {
-      video.srcObject = stream;
-      video.play().catch(() => {});
-    }
-  }, [stream]);
-
   /* ── Render ────────────────────────────────────────────────────── */
 
   if (state === "init") {
     return (
       <div className="webcam-init">
-        <button className="btn btn-primary" onClick={startCamera}>
+        <button className="btn btn-primary" onClick={start}>
           <Camera size={20} /> Start Webcam
         </button>
       </div>
@@ -156,33 +114,25 @@ export function WebcamCapture({ model, threshold, onResult, onError }: WebcamCap
 
   if (state === "denied") {
     return (
-      <div className="webcam-status">
-        <CameraOff size={32} />
-        <p><strong>Camera access denied</strong></p>
-        <p className="text-muted">Please allow camera access in your browser settings and reload.</p>
-        <button className="btn btn-secondary" onClick={() => setState("init")}
-          style={{ width: "auto", marginTop: "0.5rem" }}>
-          <RotateCcw size={16} /> Retry
-        </button>
-      </div>
+      <CameraProblem
+        icon={<CameraOff size={32} />}
+        title="Camera access denied"
+        hint="Please allow camera access in your browser settings and reload."
+        onRetry={stop}
+      />
     );
   }
 
   if (state === "error") {
     return (
-      <div className="webcam-status">
-        <AlertCircle size={32} />
-        <p><strong>Camera unavailable</strong></p>
-        <p className="text-muted">No camera found or a hardware error occurred.</p>
-        <button className="btn btn-secondary" onClick={() => setState("init")}
-          style={{ width: "auto", marginTop: "0.5rem" }}>
-          <RotateCcw size={16} /> Retry
-        </button>
-      </div>
+      <CameraProblem
+        icon={<AlertCircle size={32} />}
+        title="Camera unavailable"
+        hint="No camera found or a hardware error occurred."
+        onRetry={stop}
+      />
     );
   }
-
-  /* ── Active ────────────────────────────────────────────────────── */
 
   return (
     <div className="webcam-active">
