@@ -11,6 +11,10 @@ from ..config import get_settings
 from ..core.exceptions import PayloadTooLargeError, ValidationError
 
 _CHUNK_BYTES = 64 * 1024
+# MRI slices are ~512 px; a pixel cap stops small files that decode to huge
+# tensors (Pillow's own bomb check only fires near 179M pixels).
+MAX_IMAGE_SIDE = 4096
+MAX_IMAGE_PIXELS = MAX_IMAGE_SIDE * MAX_IMAGE_SIDE
 
 
 async def read_image_upload(file: UploadFile) -> bytes:
@@ -25,7 +29,8 @@ async def read_image_upload(file: UploadFile) -> bytes:
     Raises:
         ValidationError: If the declared type is not ``image/*``, the upload is
             empty, or the bytes are not an image Pillow can decode.
-        PayloadTooLargeError: If the stream exceeds ``max_upload_size_mb``.
+        PayloadTooLargeError: If the stream exceeds ``max_upload_size_mb`` or the
+            image has more than ``MAX_IMAGE_PIXELS`` pixels.
     """
     if not file.content_type or not file.content_type.startswith("image/"):
         raise ValidationError("File must be an image")
@@ -45,7 +50,12 @@ async def read_image_upload(file: UploadFile) -> bytes:
     contents = b"".join(chunks)
     try:
         with PILImage.open(io.BytesIO(contents)) as image:
+            width, height = image.size
             image.verify()
     except (OSError, SyntaxError, PILImage.DecompressionBombError) as exc:
         raise ValidationError("File is not a valid image") from exc
+    if width * height > MAX_IMAGE_PIXELS:
+        raise PayloadTooLargeError(
+            f"Image exceeds {MAX_IMAGE_SIDE}x{MAX_IMAGE_SIDE} pixels"
+        )
     return contents

@@ -27,9 +27,10 @@ class _Upload:
         return self._buffer.read(size)
 
 
-def _png_bytes() -> bytes:
+def _png_bytes(size: tuple[int, int] = (4, 4)) -> bytes:
     buffer = io.BytesIO()
-    Image.new("RGB", (4, 4)).save(buffer, format="PNG")
+    # Mode "1" compresses to a few KB even at 4096x4096.
+    Image.new("1", size).save(buffer, format="PNG")
     return buffer.getvalue()
 
 
@@ -60,6 +61,14 @@ def test_stops_reading_once_cap_exceeded() -> None:
         _read(upload)
     # 1 MiB / 64 KiB = 16 chunks fit; the 17th exceeds.
     assert upload.reads == 17
+
+
+def test_pixel_cap_boundary() -> None:
+    """A small file that decodes past the pixel cap is rejected before decode."""
+    side = file_validation.MAX_IMAGE_SIDE
+    assert _read(_Upload(_png_bytes((side, side))))
+    with pytest.raises(PayloadTooLargeError, match="pixels"):
+        _read(_Upload(_png_bytes((side + 1, side))))
 
 
 @pytest.mark.parametrize(
