@@ -17,6 +17,7 @@ import torch
 from monai.inferers import sliding_window_inference
 from monai.networks.nets import SwinUNETR
 
+from ml.core.device import get_device
 from ml.core.labels import REGIONS
 
 # Input channel order of the BRATS21 checkpoint (brats21_folds.json "image"
@@ -94,7 +95,7 @@ class SwinUNETRSegmentor:
                 "Download the fold0 zip from the MONAI research-contributions "
                 "release and extract model.pt."
             )
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.device = get_device()
         self.model = self._build_model()
 
     def _build_model(self) -> torch.nn.Module:

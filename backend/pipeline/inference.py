@@ -11,9 +11,9 @@ import torch
 from PIL import Image as PILImage
 from PIL import ImageOps
 
+from ml.core.device import get_device
 from ml.core.entities import InferenceResult
 from ml.core.postprocess import filter_above_floor, tensors_to_inference_result
-from ml.models.faster_rcnn import get_device
 
 from .memory import free_gpu_memory, is_oom
 from .timing import stage_timer

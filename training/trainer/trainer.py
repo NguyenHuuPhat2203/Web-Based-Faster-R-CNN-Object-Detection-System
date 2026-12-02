@@ -10,7 +10,8 @@ from torch.utils.data import DataLoader
 from torch.utils.tensorboard import SummaryWriter
 
 from ml.config import TrainConfig
-from ml.models.faster_rcnn import create_faster_rcnn, get_device, load_state_dict
+from ml.core.device import get_device
+from ml.models.faster_rcnn import create_faster_rcnn, load_state_dict
 from training.trainer.seed import set_seed
 
 logger = structlog.get_logger()

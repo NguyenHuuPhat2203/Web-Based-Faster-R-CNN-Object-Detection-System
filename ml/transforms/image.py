@@ -29,6 +29,10 @@ def create_inference_transform() -> v2.Compose:
     )
 
 
+# Stateless, so one instance serves every call (and every thread).
+_INFERENCE_TRANSFORM = create_inference_transform()
+
+
 def image_to_tensor(
     image: Image.Image, device: torch.device | None = None
 ) -> torch.Tensor:
@@ -42,7 +46,7 @@ def image_to_tensor(
         Tensor with shape ``[3, H, W]`` in range ``[0, 1]``.
     """
     rgb = pil_to_rgb(image)
-    tensor = create_inference_transform()(rgb)
+    tensor = _INFERENCE_TRANSFORM(rgb)
     assert isinstance(tensor, torch.Tensor)
     assert tensor.shape[0] == 3, (
         f"Expected 3-channel RGB, got shape {tuple(tensor.shape)}"

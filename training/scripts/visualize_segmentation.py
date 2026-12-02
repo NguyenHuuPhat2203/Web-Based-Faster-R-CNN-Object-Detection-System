@@ -28,6 +28,7 @@ from nibabel.orientations import (
     ornt_transform,
 )
 
+from ml.core.device import get_device
 from ml.core.labels import REGIONS
 from ml.models.swin_unetr import dice, normalize_nonzero
 
@@ -68,7 +69,7 @@ def predict_volume(
     patch_size: int = 96,
 ) -> tuple[np.ndarray, np.ndarray, float]:
     """Return (mask uint8 in native grid, affine, seconds)."""
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = get_device()
     state = torch.load(weights_path, map_location="cpu", weights_only=True)
     model = _build_model(state)
     model.eval().to(device)

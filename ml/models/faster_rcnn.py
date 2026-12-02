@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 import structlog
@@ -11,15 +12,12 @@ from torchvision.models.detection import FasterRCNN_ResNet50_FPN_Weights
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 
 from ml.core.constants import FASTER_RCNN_NUM_CLASSES
+from ml.core.device import get_device
 
 logger = structlog.get_logger(__name__)
 
-_model_cache: torch.nn.Module | None = None
-
-
-def get_device() -> torch.device:
-    """Return CUDA device when available, otherwise CPU."""
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+# Training checkpoints may wrap the weights under one of these keys.
+_WRAPPER_KEYS = ("state_dict", "model")
 
 
 def create_faster_rcnn(
@@ -51,6 +49,30 @@ def create_faster_rcnn(
     return model
 
 
+def read_state_dict(
+    checkpoint_path: Path, device: torch.device | str = "cpu"
+) -> dict[str, torch.Tensor]:
+    """Read ``.safetensors`` or ``.pth`` weights into a flat state dict.
+
+    Args:
+        checkpoint_path: Path to the weight file.
+        device: Map location for the tensors.
+
+    Returns:
+        Parameter name to tensor mapping, unwrapped from ``state_dict`` /
+        ``model`` keys that training checkpoints may add.
+    """
+    if checkpoint_path.suffix.lower() == ".safetensors":
+        from safetensors.torch import load_file
+
+        return load_file(str(checkpoint_path), device=str(device))
+    state = torch.load(checkpoint_path, map_location=device, weights_only=True)
+    for key in _WRAPPER_KEYS:
+        if isinstance(state, dict) and key in state:
+            state = state[key]
+    return state
+
+
 def load_state_dict(
     model: torch.nn.Module,
     checkpoint_path: Path,
@@ -69,21 +91,25 @@ def load_state_dict(
     Raises:
         RuntimeError: If checkpoint keys or shapes do not match the model.
     """
-    target = device or get_device()
-    suffix = checkpoint_path.suffix.lower()
-    if suffix == ".safetensors":
-        from safetensors.torch import load_file
-
-        state = load_file(str(checkpoint_path), device=str(target))
-    else:
-        state = torch.load(checkpoint_path, map_location=target, weights_only=True)
-        if isinstance(state, dict) and "state_dict" in state:
-            state = state["state_dict"]
-        if isinstance(state, dict) and "model" in state:
-            state = state["model"]
+    state = read_state_dict(checkpoint_path, device or get_device())
     model.load_state_dict(state, strict=True)
     logger.info("loaded_faster_rcnn_weights", path=str(checkpoint_path))
     return model
+
+
+def _build_model(
+    weights_path: Path, num_classes: int, device: torch.device
+) -> torch.nn.Module:
+    """Create an eval-mode Faster R-CNN on ``device`` with ``weights_path`` loaded."""
+    model = create_faster_rcnn(num_classes=num_classes, pretrained=False)
+    load_state_dict(model, weights_path, device=device)
+    model.to(device)
+    model.eval()
+    return model
+
+
+# One model per process: callers only cache on the primary device.
+_cached_model = lru_cache(maxsize=1)(_build_model)
 
 
 def load_faster_rcnn(
@@ -110,28 +136,15 @@ def load_faster_rcnn(
     Raises:
         FileNotFoundError: If neither safetensors nor a local ``.pth`` exists.
     """
-    global _model_cache
-    if use_cache and _model_cache is not None:
-        return _model_cache
-
     weights_path = next(
         (p for p in (safetensors_path, checkpoint_path) if p and p.is_file()), None
     )
     if weights_path is None:
         raise FileNotFoundError("Faster R-CNN weights not found")
-
-    target = device or get_device()
-    model = create_faster_rcnn(num_classes=num_classes, pretrained=False)
-    load_state_dict(model, weights_path, device=target)
-
-    model.to(target)
-    model.eval()
-    if use_cache:
-        _model_cache = model
-    return model
+    build = _cached_model if use_cache else _build_model
+    return build(weights_path, num_classes, device or get_device())
 
 
 def reset_model_cache() -> None:
     """Clear the cached Faster R-CNN module (tests)."""
-    global _model_cache
-    _model_cache = None
+    _cached_model.cache_clear()

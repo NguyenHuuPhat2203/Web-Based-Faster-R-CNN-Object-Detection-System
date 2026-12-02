@@ -10,7 +10,8 @@ from ml.core.constants import (
     FASTER_RCNN_MODEL_VERSION,
     YOLO_MODEL_VERSION,
 )
-from ml.models.faster_rcnn import get_device, load_faster_rcnn
+from ml.core.device import get_device
+from ml.models.faster_rcnn import load_faster_rcnn
 from ml.models.yolo import load_yolo
 from ml.transforms import image_to_tensor
 

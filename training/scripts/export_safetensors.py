@@ -7,10 +7,9 @@ import argparse
 import sys
 from pathlib import Path
 
-import torch
 from safetensors.torch import save_file
 
-from ml.models.faster_rcnn import create_faster_rcnn
+from ml.models.faster_rcnn import create_faster_rcnn, read_state_dict
 from training.scripts.registry import RegistryGuardError, write_registry_entry
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -23,11 +22,7 @@ def _convert_to_safetensors(src: Path, dest: Path) -> None:
         RuntimeError: If keys or shapes do not match the Faster R-CNN head the
             backend loads (e.g. wrong class count or ``module.`` prefixes).
     """
-    state = torch.load(src, map_location="cpu", weights_only=True)
-    if isinstance(state, dict) and "state_dict" in state:
-        state = state["state_dict"]
-    if isinstance(state, dict) and "model" in state:
-        state = state["model"]
+    state = read_state_dict(src)
     create_faster_rcnn(pretrained=False).load_state_dict(state, strict=True)
     # safetensors requires contiguous CPU tensors
     save_file({k: v.contiguous().cpu() for k, v in state.items()}, str(dest))
