@@ -99,7 +99,7 @@ class SessionService:
 
     def _current_user(self, claims: TokenClaims) -> User:
         """Load the token's user and reject tokens from before a rotation."""
-        user = self._users.get_by_id(claims.user_id)
+        user = self._users.get(claims.user_id)
         if user is None:
             raise UnauthorizedError("User not found")
         if claims.version != int(user.token_version):

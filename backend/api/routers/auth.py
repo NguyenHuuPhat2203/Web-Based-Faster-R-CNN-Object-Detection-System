@@ -2,13 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
-from sqlalchemy.orm import Session
 
-from ...core.database import get_db
 from ...models import User
 from ...schemas.auth import (
     LoginRequest,
@@ -22,7 +18,6 @@ from ...schemas.auth import (
     UserStats,
     UserWithTokens,
 )
-from ...services.stats_service import StatsService
 from ..dependencies import (
     AppSettings,
     AuthRateLimit,
@@ -30,6 +25,7 @@ from ..dependencies import (
     CurrentUser,
     GoogleAuthServiceDep,
     SessionServiceDep,
+    StatsServiceDep,
     UserServiceDep,
 )
 
@@ -105,11 +101,9 @@ def change_password(
 
 
 @router.get("/stats", response_model=UserStats)
-def user_stats(
-    current_user: CurrentUser, db: Annotated[Session, Depends(get_db)]
-) -> UserStats:
+def user_stats(current_user: CurrentUser, stats: StatsServiceDep) -> UserStats:
     """Return aggregated scan statistics for the authenticated user."""
-    return StatsService(db).get_user_stats(current_user)
+    return stats.get_user_stats(current_user)
 
 
 @router.get("/google")

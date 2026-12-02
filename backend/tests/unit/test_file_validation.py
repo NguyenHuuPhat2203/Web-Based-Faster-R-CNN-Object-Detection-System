@@ -1,4 +1,4 @@
-"""Unit tests for upload validation (settings read at call time)."""
+"""Unit tests for upload validation."""
 
 from __future__ import annotations
 
@@ -34,18 +34,8 @@ def _png_bytes(size: tuple[int, int] = (4, 4)) -> bytes:
     return buffer.getvalue()
 
 
-@pytest.fixture(autouse=True)
-def _settings(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Point settings at a 1 MiB upload limit."""
-
-    class _Settings:
-        max_upload_size_mb = 1
-
-    monkeypatch.setattr(file_validation, "get_settings", lambda: _Settings())
-
-
 def _read(upload: _Upload) -> bytes:
-    return asyncio.run(file_validation.read_image_upload(upload))
+    return asyncio.run(file_validation.read_image_upload(upload, max_size_mb=1))
 
 
 def test_accepts_decodable_image() -> None:

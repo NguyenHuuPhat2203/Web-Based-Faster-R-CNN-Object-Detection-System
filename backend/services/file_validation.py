@@ -7,7 +7,6 @@ import io
 from fastapi import UploadFile
 from PIL import Image as PILImage
 
-from ..config import get_settings
 from ..core.exceptions import PayloadTooLargeError, ValidationError
 
 _CHUNK_BYTES = 64 * 1024
@@ -17,11 +16,12 @@ MAX_IMAGE_SIDE = 4096
 MAX_IMAGE_PIXELS = MAX_IMAGE_SIDE * MAX_IMAGE_SIDE
 
 
-async def read_image_upload(file: UploadFile) -> bytes:
+async def read_image_upload(file: UploadFile, *, max_size_mb: int) -> bytes:
     """Read an image upload in 64 KiB chunks, enforcing every upload rule.
 
     Args:
         file: Incoming FastAPI upload.
+        max_size_mb: Upload size cap in megabytes.
 
     Returns:
         Raw file bytes.
@@ -29,20 +29,19 @@ async def read_image_upload(file: UploadFile) -> bytes:
     Raises:
         ValidationError: If the declared type is not ``image/*``, the upload is
             empty, or the bytes are not an image Pillow can decode.
-        PayloadTooLargeError: If the stream exceeds ``max_upload_size_mb`` or the
+        PayloadTooLargeError: If the stream exceeds ``max_size_mb`` or the
             image has more than ``MAX_IMAGE_PIXELS`` pixels.
     """
     if not file.content_type or not file.content_type.startswith("image/"):
         raise ValidationError("File must be an image")
 
-    max_upload_size_mb = get_settings().max_upload_size_mb
-    max_bytes = max_upload_size_mb * 1024 * 1024
+    max_bytes = max_size_mb * 1024 * 1024
     chunks: list[bytes] = []
     total = 0
     while chunk := await file.read(_CHUNK_BYTES):
         total += len(chunk)
         if total > max_bytes:
-            raise PayloadTooLargeError(f"File exceeds {max_upload_size_mb} MB limit")
+            raise PayloadTooLargeError(f"File exceeds {max_size_mb} MB limit")
         chunks.append(chunk)
     if total == 0:
         raise ValidationError("Empty upload")

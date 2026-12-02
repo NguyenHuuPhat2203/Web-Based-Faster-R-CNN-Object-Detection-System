@@ -8,9 +8,12 @@ import numpy as np
 import pytest
 from PIL import Image as PILImage
 
+from backend.core.storage import ScanFileStorage
 from backend.models import Image, User
+from backend.repositories.image_repository import ImageRepository
 from backend.repositories.user_repository import UserRepository
 from backend.services.prediction_service import PredictionService
+from backend.services.scan_persistence_service import ScanPersistenceService
 from ml.core.entities import Scan
 
 
@@ -45,6 +48,13 @@ def _make_user(db) -> User:
     return UserRepository(db).create(email="seam@test.dev", username="seam")
 
 
+def _service(db, upload_root) -> PredictionService:
+    persistence = ScanPersistenceService(
+        ImageRepository(db), ScanFileStorage(upload_root)
+    )
+    return PredictionService({"fake": _FakeAdapter()}, persistence)
+
+
 def test_scan_entity_carries_the_artifact() -> None:
     """Scan bundles the upload, model meta, and detections."""
     scan = Scan(
@@ -59,10 +69,10 @@ def test_scan_entity_carries_the_artifact() -> None:
     assert scan.original_name == "mri.png"
 
 
-def test_run_persists_scan_with_injected_adapter(db_session) -> None:
+def test_run_persists_scan_with_injected_adapter(db_session, tmp_path) -> None:
     """A fake adapter flows through run() and the scan is persisted."""
     user = _make_user(db_session)
-    service = PredictionService(db_session, {"fake": _FakeAdapter()})
+    service = _service(db_session, tmp_path)
 
     result = service.run(
         model_type="fake",
@@ -83,10 +93,10 @@ def test_run_persists_scan_with_injected_adapter(db_session) -> None:
     assert len(saved.detections) == 1
 
 
-def test_run_requires_adapter_for_unknown_model(db_session) -> None:
+def test_run_requires_adapter_for_unknown_model(db_session, tmp_path) -> None:
     """Unknown model_type raises against the injected adapter map."""
     user = _make_user(db_session)
-    service = PredictionService(db_session, {"fake": _FakeAdapter()})
+    service = _service(db_session, tmp_path)
 
     with pytest.raises(KeyError):
         service.run(

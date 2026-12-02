@@ -4,22 +4,16 @@ from __future__ import annotations
 
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
 from ..core.exceptions import ConflictError
 from ..models import User
+from .base import Repository
 
 
-class UserRepository:
+class UserRepository(Repository[User]):
     """Repository for ``User`` persistence operations."""
 
-    def __init__(self, db: Session) -> None:
-        """Initialize the repository with a database session."""
-        self.db = db
-
-    def get_by_id(self, user_id: int) -> User | None:
-        """Return a user by primary key."""
-        return self.db.get(User, user_id)
+    model = User
 
     def get_by_email(self, email: str) -> User | None:
         """Return a user by email address, ignoring case."""

@@ -4,27 +4,39 @@ from __future__ import annotations
 
 import hashlib
 import io
-import uuid
-from pathlib import Path
 
 from PIL import Image as PILImage
 from PIL import ImageOps
-from sqlalchemy.orm import Session
 
-from ml.core.entities import Scan
+from ml.core.entities import Detection, Scan
 
-from ..config import get_settings
+from ..core.storage import ScanFileStorage
 from ..models import Detection as DetectionRow
 from ..models import Image, User
 from ..repositories.image_repository import ImageRepository
 
 
+def _detection_row(detection: Detection) -> DetectionRow:
+    """Map a detection entity onto its ORM row."""
+    x1, y1, x2, y2 = detection.box
+    return DetectionRow(
+        label=detection.label,
+        label_name=detection.label_name,
+        score=detection.score,
+        x1=x1,
+        y1=y1,
+        x2=x2,
+        y2=y2,
+    )
+
+
 class ScanPersistenceService:
     """Save uploaded images and detection rows for a user."""
 
-    def __init__(self, db: Session) -> None:
-        """Initialize the service with a database session."""
-        self.repo = ImageRepository(db)
+    def __init__(self, images: ImageRepository, files: ScanFileStorage) -> None:
+        """Wire the image repository and the scan file storage."""
+        self._images = images
+        self._files = files
 
     def save_scan_result(self, *, user: User, scan: Scan) -> Image:
         """Persist an uploaded image (raw bytes) and its detections.
@@ -44,21 +56,14 @@ class ScanPersistenceService:
             image_format = decoded.format or "PNG"
             # Same frame the detector used (see InferenceEngine decode).
             width, height = ImageOps.exif_transpose(decoded).size
-        mime_type = PILImage.MIME.get(image_format, "application/octet-stream")
-        extension = f".{image_format.lower()}"
-
-        user_dir = Path(get_settings().upload_dir) / str(user.id)
-        user_dir.mkdir(parents=True, exist_ok=True)
-        stored_name = f"{uuid.uuid4().hex}{extension}"
-        file_path = user_dir / stored_name
-        file_path.write_bytes(scan.contents)
+        path = self._files.save(user.id, scan.contents, f".{image_format.lower()}")
 
         image = Image(
             user_id=user.id,
             original_name=scan.original_name or "unknown",
-            stored_name=stored_name,
-            filepath=str(file_path),
-            mime_type=mime_type,
+            stored_name=path.name,
+            filepath=str(path),
+            mime_type=PILImage.MIME.get(image_format, "application/octet-stream"),
             width=width,
             height=height,
             file_size=len(scan.contents),
@@ -67,16 +72,5 @@ class ScanPersistenceService:
             model_version=scan.model_version,
             threshold=scan.threshold,
         )
-        detection_rows = [
-            DetectionRow(
-                label=detection.label,
-                label_name=detection.label_name,
-                score=detection.score,
-                x1=detection.box[0],
-                y1=detection.box[1],
-                x2=detection.box[2],
-                y2=detection.box[3],
-            )
-            for detection in scan.detections
-        ]
-        return self.repo.create_with_detections(image, detection_rows)
+        rows = [_detection_row(detection) for detection in scan.detections]
+        return self._images.create_with_detections(image, rows)

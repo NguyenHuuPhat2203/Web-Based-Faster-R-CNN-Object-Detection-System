@@ -20,13 +20,21 @@ from ..core.exceptions import UnauthorizedError
 from ..core.oauth import GoogleOAuthClient, OAuthTransactionCodec
 from ..core.passwords import PasswordHasher
 from ..core.rate_limit import SlidingWindowRateLimiter
+from ..core.storage import ScanFileStorage
 from ..core.tokens import JwtCodec
 from ..models import User
+from ..pipeline.adapters import DEFAULT_ADAPTERS
+from ..repositories.image_repository import ImageRepository
 from ..repositories.token_repository import TokenRepository
 from ..repositories.user_repository import UserRepository
 from ..services.auth_service import AuthService
 from ..services.google_auth_service import GoogleAuthService
+from ..services.image_service import ImageService
+from ..services.prediction_service import PredictionService
+from ..services.report_service import ReportService
+from ..services.scan_persistence_service import ScanPersistenceService
 from ..services.session_service import SessionService
+from ..services.stats_service import StatsService
 from ..services.user_service import UserService
 
 DbSession = Annotated[Session, Depends(get_db)]
@@ -121,3 +129,32 @@ def enforce_auth_rate_limit(
 
 
 AuthRateLimit = Annotated[None, Depends(enforce_auth_rate_limit)]
+
+
+def get_image_service(db: DbSession) -> ImageService:
+    """Build the scan history service."""
+    return ImageService(ImageRepository(db))
+
+
+def get_stats_service(db: DbSession) -> StatsService:
+    """Build the dashboard statistics service."""
+    return StatsService(ImageRepository(db))
+
+
+def get_report_service() -> ReportService:
+    """Build the PDF report service."""
+    return ReportService()
+
+
+def get_prediction_service(db: DbSession, settings: AppSettings) -> PredictionService:
+    """Build the inference + persistence service."""
+    persistence = ScanPersistenceService(
+        ImageRepository(db), ScanFileStorage(settings.upload_dir)
+    )
+    return PredictionService(DEFAULT_ADAPTERS, persistence)
+
+
+ImageServiceDep = Annotated[ImageService, Depends(get_image_service)]
+StatsServiceDep = Annotated[StatsService, Depends(get_stats_service)]
+ReportServiceDep = Annotated[ReportService, Depends(get_report_service)]
+PredictionServiceDep = Annotated[PredictionService, Depends(get_prediction_service)]

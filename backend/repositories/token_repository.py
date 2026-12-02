@@ -5,18 +5,16 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
 from ..core.clock import utcnow
 from ..models import TokenBlacklist
+from .base import Repository
 
 
-class TokenRepository:
+class TokenRepository(Repository[TokenBlacklist]):
     """Repository for token blacklist persistence operations."""
 
-    def __init__(self, db: Session) -> None:
-        """Initialize the repository with a database session."""
-        self.db = db
+    model = TokenBlacklist
 
     def is_blacklisted(self, jti: str) -> bool:
         """Return whether a JWT ID is blacklisted."""

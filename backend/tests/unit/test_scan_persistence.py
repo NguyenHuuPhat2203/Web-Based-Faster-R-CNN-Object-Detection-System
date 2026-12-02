@@ -4,7 +4,9 @@ import io
 
 from PIL import Image as PILImage
 
+from backend.core.storage import ScanFileStorage
 from backend.models import User
+from backend.repositories.image_repository import ImageRepository
 from backend.services.scan_persistence_service import ScanPersistenceService
 from ml.core.entities import Detection, Scan
 
@@ -12,17 +14,8 @@ from ml.core.entities import Detection, Scan
 class TestScanPersistenceService:
     """Scan persistence unit tests."""
 
-    def test_save_scan_result(self, db_session, tmp_path, monkeypatch) -> None:
+    def test_save_scan_result(self, db_session, tmp_path) -> None:
         """Persist an image and associated detections."""
-        from backend.services import scan_persistence_service
-
-        class _Settings:
-            upload_dir = str(tmp_path)
-
-        monkeypatch.setattr(
-            scan_persistence_service, "get_settings", lambda: _Settings()
-        )
-
         user = User(email="scan@example.com", username="Scanner")
         db_session.add(user)
         db_session.commit()
@@ -33,7 +26,9 @@ class TestScanPersistenceService:
         pil_image.save(buffer, format="PNG")
         contents = buffer.getvalue()
 
-        service = ScanPersistenceService(db_session)
+        service = ScanPersistenceService(
+            ImageRepository(db_session), ScanFileStorage(tmp_path)
+        )
         scan = Scan(
             contents=contents,
             original_name="scan.jpg",
@@ -55,5 +50,6 @@ class TestScanPersistenceService:
         assert image.mime_type == "image/png"
         assert image.stored_name.endswith(".png")
         assert (image.width, image.height) == (32, 32)
+        assert (tmp_path / str(user.id) / image.stored_name).read_bytes() == contents
         assert len(image.detections) == 1
         assert image.detections[0].label_name == "positive"

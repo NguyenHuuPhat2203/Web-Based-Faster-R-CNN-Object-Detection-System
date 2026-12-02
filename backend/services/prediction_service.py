@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy.orm import Session
+from collections.abc import Mapping
 
 from ml.core.entities import Scan
 
@@ -15,10 +15,14 @@ from .scan_persistence_service import ScanPersistenceService
 class PredictionService:
     """Run inference and persist scan results."""
 
-    def __init__(self, db: Session, adapters: dict[str, ModelAdapter]) -> None:
-        """Initialize the service with a database session and injected adapters."""
-        self.persistence = ScanPersistenceService(db)
-        self.adapters = adapters
+    def __init__(
+        self,
+        adapters: Mapping[str, ModelAdapter],
+        persistence: ScanPersistenceService,
+    ) -> None:
+        """Wire the model adapters (by model type) and scan persistence."""
+        self._adapters = adapters
+        self._persistence = persistence
 
     def run(
         self,
@@ -42,10 +46,10 @@ class PredictionService:
             threshold: Client-visible threshold, persisted with the scan.
             explain: Compute Grad-CAM when True (Faster R-CNN only).
         """
-        result = InferenceEngine(self.adapters[model_type]).run(
+        result = InferenceEngine(self._adapters[model_type]).run(
             contents, score_floor=score_floor, explain=explain
         )
-        image = self.persistence.save_scan_result(
+        image = self._persistence.save_scan_result(
             user=user,
             scan=Scan(
                 contents=contents,

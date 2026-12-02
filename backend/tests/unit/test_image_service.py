@@ -2,6 +2,7 @@
 
 from backend.core.exceptions import ForbiddenError, NotFoundError
 from backend.models import Image, User
+from backend.repositories.image_repository import ImageRepository
 from backend.services.image_service import ImageService
 
 
@@ -29,7 +30,7 @@ class TestImageService:
         db_session.commit()
         db_session.refresh(image)
 
-        service = ImageService(db_session)
+        service = ImageService(ImageRepository(db_session))
         try:
             service.get_owned_image(other, image.id)
             raise AssertionError("Expected ForbiddenError")
@@ -43,7 +44,7 @@ class TestImageService:
         db_session.commit()
         db_session.refresh(user)
 
-        service = ImageService(db_session)
+        service = ImageService(ImageRepository(db_session))
         try:
             service.get_owned_image(user, 9999)
             raise AssertionError("Expected NotFoundError")
