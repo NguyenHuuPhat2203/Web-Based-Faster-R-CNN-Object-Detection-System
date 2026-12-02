@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import torch
 
 from ml.core.entities import InferenceResult
@@ -34,7 +36,7 @@ def tensors_to_inference_result(
     scores: torch.Tensor,
     labels: torch.Tensor,
     *,
-    class_names: dict[int, str],
+    class_names: Mapping[int, str],
     model_type: str,
     model_version: str,
     heatmap: str | None = None,

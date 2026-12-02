@@ -23,7 +23,8 @@ from ..core.rate_limit import SlidingWindowRateLimiter
 from ..core.storage import ScanFileStorage
 from ..core.tokens import JwtCodec
 from ..models import User
-from ..pipeline.adapters import DEFAULT_ADAPTERS
+from ..pipeline.adapters import FasterRCNNAdapter, YoloAdapter
+from ..pipeline.inference import ModelAdapter
 from ..repositories.image_repository import ImageRepository
 from ..repositories.token_repository import TokenRepository
 from ..repositories.user_repository import UserRepository
@@ -146,12 +147,33 @@ def get_report_service() -> ReportService:
     return ReportService()
 
 
-def get_prediction_service(db: DbSession, settings: AppSettings) -> PredictionService:
+def get_model_adapters(settings: AppSettings) -> dict[str, ModelAdapter]:
+    """Map each served ``model_type`` to its adapter (Strategy registry).
+
+    Adapters are stateless and cheap to build; the ``ml.models`` loaders cache
+    the loaded weights per process.
+    """
+    adapters: tuple[ModelAdapter, ...] = (
+        FasterRCNNAdapter(
+            safetensors_path=settings.faster_rcnn_safetensors,
+            checkpoint_path=settings.faster_rcnn_checkpoint,
+        ),
+        YoloAdapter(settings.yolo_checkpoint),
+    )
+    return {adapter.model_type: adapter for adapter in adapters}
+
+
+ModelAdaptersDep = Annotated[dict[str, ModelAdapter], Depends(get_model_adapters)]
+
+
+def get_prediction_service(
+    db: DbSession, settings: AppSettings, adapters: ModelAdaptersDep
+) -> PredictionService:
     """Build the inference + persistence service."""
     persistence = ScanPersistenceService(
         ImageRepository(db), ScanFileStorage(settings.upload_dir)
     )
-    return PredictionService(DEFAULT_ADAPTERS, persistence)
+    return PredictionService(adapters, persistence)
 
 
 ImageServiceDep = Annotated[ImageService, Depends(get_image_service)]

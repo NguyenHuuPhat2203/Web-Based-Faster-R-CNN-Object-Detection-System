@@ -2,6 +2,16 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
+
+
+class ModelType(StrEnum):
+    """Detection models the API serves (the public ``model_type`` values)."""
+
+    FASTER_RCNN = "faster-rcnn"
+    YOLO = "yolov8"
+
+
 # Dataset (ultralytics brain-tumor.yaml) classes: 0=negative, 1=positive.
 # Faster R-CNN reserves 0 for background, so dataset class k becomes k + 1.
 FASTER_RCNN_NUM_CLASSES = 3

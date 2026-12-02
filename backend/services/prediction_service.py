@@ -38,7 +38,7 @@ class PredictionService:
         """Run inference for a model type, persist, and map to the HTTP schema.
 
         Args:
-            model_type: ``"faster-rcnn"`` or ``"yolov8"``.
+            model_type: Key into the adapter map, a ``ModelType`` value.
             user: Authenticated user instance.
             contents: Raw, already validated image bytes.
             original_name: Original client filename (display only).

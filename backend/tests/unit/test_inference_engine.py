@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+from pathlib import Path
 
 import pytest
 import torch
@@ -47,7 +48,6 @@ class _OOMAdapter(ModelAdapter):
 
     model_type = "faster-rcnn"
     model_version = "test"
-    class_names = {1: "negative"}
 
     def __init__(self) -> None:
         self.calls = 0
@@ -62,6 +62,7 @@ class _OOMAdapter(ModelAdapter):
             boxes=torch.tensor([[10.0, 20.0, 100.0, 120.0]]),
             scores=torch.tensor([0.9]),
             labels=torch.tensor([1]),
+            class_names={1: "negative"},
         )
 
 
@@ -76,7 +77,7 @@ def test_engine_falls_back_to_cpu_after_oom(monkeypatch: pytest.MonkeyPatch) -> 
 
     assert adapter.calls == 3  # 2 GPU attempts + 1 CPU fallback
     assert adapter.devices[-1] == "cpu"
-    assert len(result.detections) == 1
+    assert result.label_names == ["negative"]
     assert result.heatmap is None  # explain skipped after CPU fallback
 
 
@@ -127,8 +128,9 @@ def test_faster_rcnn_adapter_caches_primary_device_only(
     monkeypatch.setattr(adapters, "load_faster_rcnn", fake_load)
     monkeypatch.setattr(adapters, "get_device", lambda: torch.device(primary))
 
-    adapters.FasterRCNNAdapter().forward(
-        PILImage.new("RGB", (8, 8)), torch.device(requested)
+    adapter = adapters.FasterRCNNAdapter(
+        safetensors_path=Path("model.safetensors"), checkpoint_path=Path("model.pth")
     )
+    adapter.forward(PILImage.new("RGB", (8, 8)), torch.device(requested))
 
     assert calls == [cached]

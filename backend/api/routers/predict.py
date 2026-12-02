@@ -15,7 +15,7 @@ import structlog
 from fastapi import APIRouter, File, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from ml.core.constants import DEFAULT_SCORE_THRESHOLD
+from ml.core.constants import DEFAULT_SCORE_THRESHOLD, ModelType
 
 from ...core.exceptions import DomainError
 from ...models import User
@@ -95,7 +95,7 @@ async def predict(
         file,
         current_user,
         max_upload_size_mb=settings.max_upload_size_mb,
-        model_type="faster-rcnn",
+        model_type=ModelType.FASTER_RCNN,
         score_floor=threshold,
         threshold=threshold,
         explain=True,
@@ -116,7 +116,7 @@ async def predict_yolo(
         file,
         current_user,
         max_upload_size_mb=settings.max_upload_size_mb,
-        model_type="yolov8",
+        model_type=ModelType.YOLO,
         score_floor=threshold,
         threshold=threshold,
     )
@@ -137,12 +137,12 @@ async def predict_v2(
         file,
         current_user,
         max_upload_size_mb=settings.max_upload_size_mb,
-        model_type="faster-rcnn",
+        model_type=ModelType.FASTER_RCNN,
         score_floor=min(threshold, V2_SCORE_FLOOR),
         threshold=threshold,
         explain=explain,
     )
-    return await _as_item(prediction, "faster-rcnn")
+    return await _as_item(prediction, ModelType.FASTER_RCNN)
 
 
 @router.post("/v2/predict/yolo", tags=["detection-v2"])
@@ -159,8 +159,8 @@ async def predict_yolo_v2(
         file,
         current_user,
         max_upload_size_mb=settings.max_upload_size_mb,
-        model_type="yolov8",
+        model_type=ModelType.YOLO,
         score_floor=min(threshold, V2_SCORE_FLOOR),
         threshold=threshold,
     )
-    return await _as_item(prediction, "yolov8")
+    return await _as_item(prediction, ModelType.YOLO)

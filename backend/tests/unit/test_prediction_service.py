@@ -6,10 +6,12 @@ import io
 
 import numpy as np
 import pytest
+import torch
 from PIL import Image as PILImage
 
 from backend.core.storage import ScanFileStorage
 from backend.models import Image, User
+from backend.pipeline.inference import ModelAdapter, RawDetections
 from backend.repositories.image_repository import ImageRepository
 from backend.repositories.user_repository import UserRepository
 from backend.services.prediction_service import PredictionService
@@ -17,25 +19,19 @@ from backend.services.scan_persistence_service import ScanPersistenceService
 from ml.core.entities import Scan
 
 
-class _FakeAdapter:
-    """Minimal ModelAdapter stand-in: fixed detection, no real model."""
+class _FakeAdapter(ModelAdapter):
+    """ModelAdapter double: one fixed detection, no real model."""
 
     model_type = "fake"
     model_version = "0.0.1"
-    class_names: dict[int, str] = {1: "tumor"}
 
-    def forward(self, image: PILImage.Image, device) -> object:
-        import torch
-
-        return type(
-            "Raw",
-            (),
-            {
-                "boxes": torch.tensor([[10.0, 20.0, 60.0, 80.0]]),
-                "scores": torch.tensor([0.95]),
-                "labels": torch.tensor([1]),
-            },
-        )()
+    def forward(self, image: PILImage.Image, device: torch.device) -> RawDetections:
+        return RawDetections(
+            boxes=torch.tensor([[10.0, 20.0, 60.0, 80.0]]),
+            scores=torch.tensor([0.95]),
+            labels=torch.tensor([1]),
+            class_names={1: "tumor"},
+        )
 
 
 def _png_bytes() -> bytes:
