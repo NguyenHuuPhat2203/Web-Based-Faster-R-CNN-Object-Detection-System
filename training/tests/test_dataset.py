@@ -10,7 +10,7 @@ from PIL import Image
 
 from ml.config import TrainConfig
 from training.data.dataset import YoloDetectionDataset
-from training.trainer import trainer as trainer_module
+from training.trainer.trainer import FasterRCNNTrainer
 
 
 def _make_dataset(tmp_path: Path, label_text: str) -> YoloDetectionDataset:
@@ -57,11 +57,8 @@ class _ScalarModel(torch.nn.Module):
         return {"loss": self.weight * 1.0}
 
 
-def test_partial_accumulation_window_still_steps(tmp_path, monkeypatch) -> None:
+def test_partial_accumulation_window_still_steps(tmp_path) -> None:
     """3 batches with accumulation 2: the trailing batch must update the weights."""
-    monkeypatch.setattr(
-        trainer_module, "create_faster_rcnn", lambda **_: _ScalarModel()
-    )
     batches = [([torch.zeros(3, 4, 4)], [{}])] * 3
     config = TrainConfig(
         learning_rate=1.0,
@@ -70,8 +67,9 @@ def test_partial_accumulation_window_still_steps(tmp_path, monkeypatch) -> None:
         epochs=1,
         gradient_accumulation_steps=2,
     )
-    best = trainer_module.train_faster_rcnn(
-        batches, batches, config, output_dir=tmp_path
+    trainer = FasterRCNNTrainer(
+        config, tmp_path, model_factory=lambda **_: _ScalarModel()
     )
+    best = trainer.fit(batches, batches)
     # window 1: (1/2 + 1/2) -> -1.0; trailing window: 1/2 -> -0.5
     assert torch.load(best, weights_only=True)["weight"].item() == pytest.approx(8.5)
