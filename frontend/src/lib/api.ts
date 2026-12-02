@@ -21,6 +21,33 @@ async function errorDetail(res: Response, fallback: string): Promise<string> {
   return fallback;
 }
 
+/** authFetch that turns a non-2xx response into an Error carrying the server's message. */
+async function request(path: string, fallback: string, init?: RequestInit): Promise<Response> {
+  const res = await authFetch(path, init);
+  if (!res.ok) throw new Error(await errorDetail(res, fallback));
+  return res;
+}
+
+async function requestJson<T>(path: string, fallback: string, init?: RequestInit): Promise<T> {
+  return (await request(path, fallback, init)).json();
+}
+
+async function requestBlob(path: string, fallback: string, init?: RequestInit): Promise<Blob> {
+  return (await request(path, fallback, init)).blob();
+}
+
+async function requestVoid(path: string, fallback: string, init?: RequestInit): Promise<void> {
+  await request(path, fallback, init);
+}
+
+function jsonInit(method: string, body: unknown): RequestInit {
+  return {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
+}
+
 /* ---------- Auth API calls ---------- */
 
 export interface UserInfo {
@@ -40,11 +67,7 @@ async function submitCredentials(
   body: Record<string, string>,
   fallback: string,
 ): Promise<LoginResponse> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  const res = await fetch(`${API_BASE}${path}`, jsonInit("POST", body));
   if (!res.ok) throw new Error(await errorDetail(res, fallback));
   const data: LoginResponse = await res.json();
   setTokens(data.access_token, data.refresh_token);
@@ -76,10 +99,8 @@ export async function startGoogleLogin(): Promise<void> {
   window.location.href = data.redirect_url;
 }
 
-export async function fetchCurrentUser(): Promise<UserInfo> {
-  const res = await authFetch("/auth/me");
-  if (!res.ok) throw new Error(await errorDetail(res, "Failed to load profile"));
-  return res.json();
+export function fetchCurrentUser(): Promise<UserInfo> {
+  return requestJson("/auth/me", "Failed to load profile");
 }
 
 /* ---------- Predict API ---------- */
@@ -220,29 +241,23 @@ export function imageToPredictionResult(image: ImageInfo): PredictionResult {
 }
 
 export async function listImages(): Promise<ImageInfo[]> {
-  const res = await authFetch("/images");
-  if (!res.ok) throw new Error(await errorDetail(res, "Failed to fetch images"));
-  const data = await res.json();
+  const data = await requestJson<{ images: ImageInfo[] }>("/images", "Failed to fetch images");
   return data.images;
 }
 
 /** Image file as a blob; protected, so it cannot be used directly as an <img src>. */
-export async function fetchImageBlob(imageId: number): Promise<Blob> {
-  const res = await authFetch(`/images/${imageId}`);
-  if (!res.ok) throw new Error(await errorDetail(res, "Failed to load image"));
-  return res.blob();
+export function fetchImageBlob(imageId: number): Promise<Blob> {
+  return requestBlob(`/images/${imageId}`, "Failed to load image");
 }
 
-export async function deleteImage(imageId: number): Promise<void> {
-  const res = await authFetch(`/images/${imageId}`, { method: "DELETE" });
-  if (!res.ok) throw new Error(await errorDetail(res, "Failed to delete image"));
+export function deleteImage(imageId: number): Promise<void> {
+  return requestVoid(`/images/${imageId}`, "Failed to delete image", { method: "DELETE" });
 }
 
 /** Fetch the PDF report with the Bearer token and hand it to the browser as a download. */
 export async function downloadReport(imageId: number): Promise<void> {
-  const res = await authFetch(`/images/${imageId}/report`);
-  if (!res.ok) throw new Error(await errorDetail(res, "Failed to generate report"));
-  downloadBlob(await res.blob(), `report-${imageId}.pdf`);
+  const blob = await requestBlob(`/images/${imageId}/report`, "Failed to generate report");
+  downloadBlob(blob, `report-${imageId}.pdf`);
 }
 
 /* ---------- Stats API ---------- */
@@ -253,10 +268,8 @@ export interface UserStats {
   scans_this_month: number;
 }
 
-export async function fetchUserStats(): Promise<UserStats> {
-  const res = await authFetch("/auth/stats");
-  if (!res.ok) throw new Error(await errorDetail(res, "Failed to fetch stats"));
-  return res.json();
+export function fetchUserStats(): Promise<UserStats> {
+  return requestJson("/auth/stats", "Failed to fetch stats");
 }
 
 /* ---------- Case viewer ---------- */
@@ -282,30 +295,27 @@ export interface SegmentationResult {
 export type CaseVolumeType = "t1ce" | "seg" | "pred";
 
 export async function listCaseViewerCases(): Promise<CaseViewerCase[]> {
-  const res = await authFetch("/case-viewer/cases");
-  if (!res.ok) throw new Error(await errorDetail(res, "Failed to fetch cases"));
-  const data = await res.json();
+  const data = await requestJson<{ cases: CaseViewerCase[] }>(
+    "/case-viewer/cases",
+    "Failed to fetch cases",
+  );
   return data.cases;
 }
 
-export async function getCaseViewerVolume(
-  caseId: string,
-  type: CaseVolumeType,
-): Promise<Blob> {
-  const res = await authFetch(
+export function getCaseViewerVolume(caseId: string, type: CaseVolumeType): Promise<Blob> {
+  return requestBlob(
     `/case-viewer/cases/${encodeURIComponent(caseId)}/volume?type=${type}`,
+    `Failed to fetch ${type} volume`,
   );
-  if (!res.ok) throw new Error(await errorDetail(res, `Failed to fetch ${type} volume`));
-  return res.blob();
 }
 
 /** Run model segmentation; the server reports region volumes keyed NCR/ED/ET. */
 export async function segmentCaseViewerCase(caseId: string): Promise<SegmentationResult> {
-  const res = await authFetch(`/case-viewer/cases/${encodeURIComponent(caseId)}/segment`, {
-    method: "POST",
-  });
-  if (!res.ok) throw new Error(await errorDetail(res, "Failed to segment case"));
-  const data: { seconds: number; volumes_cm3: Record<string, number> } = await res.json();
+  const data = await requestJson<{ seconds: number; volumes_cm3: Record<string, number> }>(
+    `/case-viewer/cases/${encodeURIComponent(caseId)}/segment`,
+    "Failed to segment case",
+    { method: "POST" },
+  );
   const v = data.volumes_cm3;
   const ncr = v.NCR ?? v.ncr ?? 0;
   const ed = v.ED ?? v.ed ?? 0;
@@ -320,35 +330,23 @@ export interface ProfileUpdate {
   email?: string;
 }
 
-export async function updateProfile(data: ProfileUpdate): Promise<UserInfo> {
-  const res = await authFetch("/auth/profile", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) throw new Error(await errorDetail(res, "Update failed"));
-  return res.json();
+export function updateProfile(data: ProfileUpdate): Promise<UserInfo> {
+  return requestJson("/auth/profile", "Update failed", jsonInit("PUT", data));
 }
 
 /** Revoke every session of the current user on the server, this one included. */
-export async function logoutAll(): Promise<void> {
-  const res = await authFetch("/auth/logout-all", { method: "POST" });
-  if (!res.ok) throw new Error(await errorDetail(res, "Sign out failed"));
+export function logoutAll(): Promise<void> {
+  return requestVoid("/auth/logout-all", "Sign out failed", { method: "POST" });
 }
 
 export async function changePassword(
   currentPassword: string,
   newPassword: string,
 ): Promise<void> {
-  const res = await authFetch("/auth/password", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      current_password: currentPassword,
-      new_password: newPassword,
-    }),
-  });
-  if (!res.ok) throw new Error(await errorDetail(res, "Password change failed"));
-  const data: { access_token: string; refresh_token: string } = await res.json();
+  const data = await requestJson<{ access_token: string; refresh_token: string }>(
+    "/auth/password",
+    "Password change failed",
+    jsonInit("PUT", { current_password: currentPassword, new_password: newPassword }),
+  );
   setTokens(data.access_token, data.refresh_token);
 }
