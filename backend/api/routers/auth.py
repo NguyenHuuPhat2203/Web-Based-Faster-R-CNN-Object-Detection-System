@@ -80,6 +80,12 @@ def refresh(body: RefreshRequest, sessions: SessionServiceDep) -> TokenResponse:
     return sessions.refresh(body.refresh_token)
 
 
+@router.get("/me", response_model=UserOut)
+def me(current_user: CurrentUser) -> User:
+    """Return the authenticated user's profile."""
+    return current_user
+
+
 @router.put("/profile", response_model=UserOut)
 def update_profile(
     body: ProfileUpdateRequest, current_user: CurrentUser, users: UserServiceDep

@@ -215,6 +215,28 @@ def _register(client: TestClient, email: str = "tok@example.com") -> dict:
     return response.json()
 
 
+class TestCurrentUser:
+    """``GET /auth/me`` backs the frontend profile."""
+
+    def test_me_returns_profile(self, client: TestClient) -> None:
+        """The access token's owner comes back without any token fields."""
+        payload = _register(client, "me@example.com")
+        response = client.get(
+            "/auth/me", headers={"Authorization": f"Bearer {payload['access_token']}"}
+        )
+        assert response.status_code == 200
+        assert response.json() == {
+            "id": payload["id"],
+            "email": "me@example.com",
+            "username": "Tok",
+            "created_at": payload["created_at"],
+        }
+
+    def test_me_requires_auth(self, client: TestClient) -> None:
+        """Anonymous callers get 401."""
+        assert client.get("/auth/me").status_code == 401
+
+
 class TestTokenHandling:
     """Token type, rotation, and revocation behavior over HTTP."""
 
