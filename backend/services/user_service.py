@@ -53,7 +53,7 @@ class UserService:
         current_password: str,
         new_password: str,
     ) -> None:
-        """Change a local user's password.
+        """Change a local user's password and invalidate outstanding JWTs.
 
         Args:
             current_user: Authenticated user instance.
@@ -71,4 +71,9 @@ class UserService:
         if not security.verify_password(current_password, current_user.hashed_password):
             raise UnauthorizedError("Current password is incorrect")
         current_user.hashed_password = security.hash_password(new_password)
-        self.users.save(current_user)
+        self.revoke_sessions(current_user)
+
+    def revoke_sessions(self, user: User) -> User:
+        """Invalidate every outstanding JWT for ``user`` by bumping its version."""
+        user.token_version = int(user.token_version) + 1
+        return self.users.save(user)

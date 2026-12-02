@@ -39,9 +39,11 @@ def get_current_user(
         raise UnauthorizedError("Missing authorization header")
 
     payload = decode_token(credentials.credentials, ACCESS_TOKEN_TYPE)
-    TokenService(db).ensure_not_blacklisted(payload["jti"])
+    tokens = TokenService(db)
+    tokens.ensure_not_blacklisted(payload["jti"])
 
     user = UserRepository(db).get_by_id(int(payload["sub"]))
     if user is None:
         raise UnauthorizedError("User not found")
+    tokens.ensure_current_version(payload, int(user.token_version))
     return user

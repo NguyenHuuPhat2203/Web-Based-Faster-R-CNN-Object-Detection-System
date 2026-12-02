@@ -2,9 +2,12 @@
 
 import base64
 import hashlib
+from datetime import timedelta
 
+import jwt
 import pytest
 
+from backend.config import get_settings
 from backend.core import security
 from backend.core.exceptions import (
     ConflictError,
@@ -15,6 +18,7 @@ from backend.core.exceptions import (
 from backend.models import TokenBlacklist
 from backend.services.auth_service import AuthService
 from backend.services.token_service import TokenService
+from backend.services.user_service import UserService
 
 
 def _google_profile(**overrides) -> dict:
@@ -88,6 +92,16 @@ class TestRefreshRotation:
         with pytest.raises(TokenError, match="revoked"):
             service.refresh(tokens.refresh_token)
 
+    def test_refresh_reuse_revokes_the_whole_family(self, db_session) -> None:
+        """Replaying a consumed token kills the chain the thief rotated into."""
+        service = AuthService(db_session)
+        stolen = service.register("fam@example.com", "User", "secret123")
+        thief = service.refresh(stolen.refresh_token)
+        with pytest.raises(TokenError):
+            service.refresh(stolen.refresh_token)  # victim replays the old token
+        with pytest.raises(TokenError):
+            service.refresh(thief.refresh_token)
+
     def test_access_token_cannot_refresh(self, db_session) -> None:
         """An access token is rejected by the refresh flow."""
         service = AuthService(db_session)
@@ -105,6 +119,46 @@ class TestRefreshRotation:
         assert len(rows) == 2
         assert all(row.expires_at.tzinfo is not None for row in rows)
         assert all(row.expires_at > security.utcnow() for row in rows)
+
+
+class TestTokenVersion:
+    """Password change binds JWTs to User.token_version."""
+
+    def test_refresh_rejects_tokens_minted_before_password_change(
+        self, db_session
+    ) -> None:
+        """A refresh token from before the version bump is revoked."""
+        auth = AuthService(db_session)
+        tokens = auth.register("ver@example.com", "User", "oldpass1")
+        user = auth.users.get_by_email("ver@example.com")
+        assert user is not None
+        UserService(db_session).change_password(
+            user, current_password="oldpass1", new_password="newpass1"
+        )
+        with pytest.raises(TokenError, match="revoked"):
+            auth.refresh(tokens.refresh_token)
+
+    def test_legacy_token_without_tv_valid_at_version_zero(self, db_session) -> None:
+        """JWTs minted before the tv claim still refresh while version is 0."""
+        auth = AuthService(db_session)
+        issued = auth.register("legacy@example.com", "User", "secret123")
+        settings = get_settings()
+        raw = jwt.encode(
+            {
+                "sub": str(issued.id),
+                "jti": "legacy-refresh-jti",
+                "type": security.REFRESH_TOKEN_TYPE,
+                "exp": security.utcnow() + timedelta(days=1),
+            },
+            settings.secret_key,
+            algorithm=settings.algorithm,
+        )
+        rotated = auth.refresh(raw)
+        assert rotated.access_token
+        payload = security.decode_token(
+            rotated.access_token, security.ACCESS_TOKEN_TYPE
+        )
+        assert payload["tv"] == 0
 
 
 class TestGoogleLogin:

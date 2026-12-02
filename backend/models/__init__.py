@@ -55,6 +55,7 @@ class User(Base):
     username = Column(String(100), nullable=False)
     hashed_password = Column(String(255), nullable=True)
     google_id = Column(String(255), unique=True, nullable=True)
+    token_version = Column(Integer, nullable=False, default=0, server_default="0")
     created_at = Column(UTCDateTime, default=utcnow)
 
     images = relationship("Image", back_populates="user", cascade="all, delete-orphan")

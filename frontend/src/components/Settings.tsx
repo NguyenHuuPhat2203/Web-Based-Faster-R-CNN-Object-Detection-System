@@ -12,10 +12,27 @@ import {
   Info,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { messageOf, updateProfile, changePassword, type ProfileUpdate } from "../lib/api";
+import {
+  messageOf,
+  updateProfile,
+  changePassword,
+  logoutAll,
+  type ProfileUpdate,
+} from "../lib/api";
 
 export function Settings() {
   const { logout, user, setUser } = useAuth();
+  const [accountError, setAccountError] = useState<string | null>(null);
+
+  const handleLogoutAll = async () => {
+    setAccountError(null);
+    try {
+      await logoutAll();
+      logout();
+    } catch (err) {
+      setAccountError(messageOf(err, "Sign out failed"));
+    }
+  };
 
   // Profile state
   const [username, setUsername] = useState("");
@@ -189,9 +206,22 @@ export function Settings() {
               </p>
             </div>
           </div>
+          {accountError && (
+            <div className="auth-error">
+              <AlertCircle size={18} />
+              <span>{accountError}</span>
+            </div>
+          )}
           <div className="settings-actions">
             <button className="btn btn-danger" onClick={logout} style={{ width: "auto" }}>
               <LogOut size={16} /> Sign Out
+            </button>
+            <button
+              className="btn btn-ghost"
+              onClick={handleLogoutAll}
+              style={{ width: "auto" }}
+            >
+              <LogOut size={16} /> Sign Out Everywhere
             </button>
           </div>
         </div>

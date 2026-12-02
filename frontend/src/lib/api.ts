@@ -330,6 +330,12 @@ export async function updateProfile(data: ProfileUpdate): Promise<UserInfo> {
   return res.json();
 }
 
+/** Revoke every session of the current user on the server, this one included. */
+export async function logoutAll(): Promise<void> {
+  const res = await authFetch("/auth/logout-all", { method: "POST" });
+  if (!res.ok) throw new Error(await errorDetail(res, "Sign out failed"));
+}
+
 export async function changePassword(
   currentPassword: string,
   newPassword: string,
@@ -343,4 +349,6 @@ export async function changePassword(
     }),
   });
   if (!res.ok) throw new Error(await errorDetail(res, "Password change failed"));
+  const data: { access_token: string; refresh_token: string } = await res.json();
+  setTokens(data.access_token, data.refresh_token);
 }

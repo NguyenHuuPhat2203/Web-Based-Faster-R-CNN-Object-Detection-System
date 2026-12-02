@@ -70,6 +70,16 @@ def logout(
     return {"message": "Logged out successfully"}
 
 
+@router.post("/logout-all")
+def logout_all(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, str]:
+    """Revoke every outstanding session of the authenticated user."""
+    UserService(db).revoke_sessions(current_user)
+    return {"message": "Logged out of all sessions"}
+
+
 @router.post("/refresh", response_model=TokenResponse)
 def refresh(
     body: RefreshRequest,
@@ -93,19 +103,19 @@ def update_profile(
     )
 
 
-@router.put("/password")
+@router.put("/password", response_model=TokenResponse)
 def change_password(
     body: PasswordChangeRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
-) -> dict[str, str]:
-    """Change the authenticated user's password."""
+) -> TokenResponse:
+    """Change the authenticated user's password and rotate every session."""
     UserService(db).change_password(
         current_user,
         current_password=body.current_password,
         new_password=body.new_password,
     )
-    return {"message": "Password updated successfully"}
+    return AuthService(db).issue_tokens(current_user)
 
 
 @router.get("/stats", response_model=UserStats)

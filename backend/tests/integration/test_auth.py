@@ -288,6 +288,105 @@ class TestAccountValidation:
         assert response.status_code == 409
 
 
+class TestPasswordChange:
+    """Password change rotates every outstanding session."""
+
+    def test_password_change_revokes_outstanding_tokens(
+        self, client: TestClient
+    ) -> None:
+        """Old access and refresh tokens die; the caller gets a fresh pair."""
+        first = _register(client, "pw@example.com")
+        second = client.post(
+            "/auth/login",
+            json={"email": "pw@example.com", "password": "test123456"},
+        ).json()
+
+        response = client.put(
+            "/auth/password",
+            json={"current_password": "test123456", "new_password": "newer123"},
+            headers={"Authorization": f"Bearer {first['access_token']}"},
+        )
+        assert response.status_code == 200
+        rotated = response.json()
+        assert rotated["access_token"] != first["access_token"]
+        assert rotated["refresh_token"] != first["refresh_token"]
+
+        for access in (first["access_token"], second["access_token"]):
+            denied = client.get(
+                "/images", headers={"Authorization": f"Bearer {access}"}
+            )
+            assert denied.status_code == 401
+
+        for refresh in (first["refresh_token"], second["refresh_token"]):
+            denied = client.post("/auth/refresh", json={"refresh_token": refresh})
+            assert denied.status_code == 401
+
+        ok = client.get(
+            "/images",
+            headers={"Authorization": f"Bearer {rotated['access_token']}"},
+        )
+        assert ok.status_code == 200
+        assert (
+            client.post(
+                "/auth/login",
+                json={"email": "pw@example.com", "password": "test123456"},
+            ).status_code
+            == 401
+        )
+        assert (
+            client.post(
+                "/auth/login",
+                json={"email": "pw@example.com", "password": "newer123"},
+            ).status_code
+            == 200
+        )
+
+    def test_wrong_current_password_keeps_tokens(self, client: TestClient) -> None:
+        """A failed change must not invalidate the caller's session."""
+        payload = _register(client, "keep@example.com")
+        response = client.put(
+            "/auth/password",
+            json={"current_password": "wrong123", "new_password": "newer123"},
+            headers={"Authorization": f"Bearer {payload['access_token']}"},
+        )
+        assert response.status_code == 401
+        ok = client.get(
+            "/images",
+            headers={"Authorization": f"Bearer {payload['access_token']}"},
+        )
+        assert ok.status_code == 200
+
+    def test_logout_all_revokes_every_session(self, client: TestClient) -> None:
+        """Logout-all kills every token of the user, not other users' tokens."""
+        first = _register(client, "all@example.com")
+        second = client.post(
+            "/auth/login",
+            json={"email": "all@example.com", "password": "test123456"},
+        ).json()
+        other = _register(client, "bystander@example.com")
+
+        response = client.post(
+            "/auth/logout-all",
+            headers={"Authorization": f"Bearer {first['access_token']}"},
+        )
+        assert response.status_code == 200
+
+        for tokens in (first, second):
+            denied = client.get(
+                "/images",
+                headers={"Authorization": f"Bearer {tokens['access_token']}"},
+            )
+            assert denied.status_code == 401
+            refreshed = client.post(
+                "/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
+            )
+            assert refreshed.status_code == 401
+        ok = client.get(
+            "/images", headers={"Authorization": f"Bearer {other['access_token']}"}
+        )
+        assert ok.status_code == 200
+
+
 def test_callback_non_ascii_state_is_401_not_500(client: TestClient) -> None:
     """Non-ASCII state parameter fails closed instead of raising TypeError."""
     client.get("/auth/google")

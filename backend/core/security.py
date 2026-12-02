@@ -73,28 +73,35 @@ def _make_jti() -> str:
     return uuid.uuid4().hex
 
 
-def _create_token(user_id: int, token_type: str, lifetime: timedelta) -> str:
+def _create_token(
+    user_id: int, token_type: str, lifetime: timedelta, token_version: int
+) -> str:
     """Sign a JWT of the given type with a fresh unique ``jti``."""
     settings = get_settings()
     payload = {
         "sub": str(user_id),
         "jti": _make_jti(),
         "type": token_type,
+        "tv": token_version,
         "exp": utcnow() + lifetime,
     }
     return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, token_version: int) -> str:
     """Create a signed short-lived access token for a user."""
     minutes = get_settings().access_token_expire_minutes
-    return _create_token(user_id, ACCESS_TOKEN_TYPE, timedelta(minutes=minutes))
+    return _create_token(
+        user_id, ACCESS_TOKEN_TYPE, timedelta(minutes=minutes), token_version
+    )
 
 
-def create_refresh_token(user_id: int) -> str:
+def create_refresh_token(user_id: int, token_version: int) -> str:
     """Create a signed long-lived refresh token for a user."""
     days = get_settings().refresh_token_expire_days
-    return _create_token(user_id, REFRESH_TOKEN_TYPE, timedelta(days=days))
+    return _create_token(
+        user_id, REFRESH_TOKEN_TYPE, timedelta(days=days), token_version
+    )
 
 
 def decode_token(token: str, expected_type: str | None = None) -> dict:

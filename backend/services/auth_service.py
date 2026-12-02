@@ -14,6 +14,7 @@ from ..models import User
 from ..repositories.user_repository import UserRepository
 from ..schemas.auth import MAX_USERNAME_LENGTH, TokenResponse, UserWithTokens
 from .token_service import TokenService
+from .user_service import UserService
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 
@@ -27,15 +28,24 @@ class AuthService:
         self.users = UserRepository(db)
         self.tokens = TokenService(db)
 
+    def issue_tokens(self, user: User) -> TokenResponse:
+        """Mint an access and refresh pair bound to the user's token version."""
+        version = int(user.token_version)
+        return TokenResponse(
+            access_token=security.create_access_token(user.id, version),
+            refresh_token=security.create_refresh_token(user.id, version),
+        )
+
     def _build_tokens(self, user: User) -> UserWithTokens:
         """Issue access and refresh tokens for a user."""
+        tokens = self.issue_tokens(user)
         return UserWithTokens(
             id=user.id,
             email=user.email,
             username=user.username,
             created_at=user.created_at,
-            access_token=security.create_access_token(user.id),
-            refresh_token=security.create_refresh_token(user.id),
+            access_token=tokens.access_token,
+            refresh_token=tokens.refresh_token,
         )
 
     def register(self, email: str, username: str, password: str) -> UserWithTokens:
@@ -88,6 +98,8 @@ class AuthService:
         """Rotate a refresh token into a new access and refresh pair.
 
         The presented refresh token is revoked, so each one works exactly once.
+        Replaying a consumed token means a copy leaked, so every session of the
+        user is revoked.
 
         Args:
             refresh_token: Valid refresh token string.
@@ -100,20 +112,20 @@ class AuthService:
             UnauthorizedError: If the user no longer exists.
         """
         payload = security.decode_token(refresh_token, security.REFRESH_TOKEN_TYPE)
-        self.tokens.ensure_not_blacklisted(payload["jti"])
 
         user = self.users.get_by_id(int(payload["sub"]))
         if user is None:
             raise UnauthorizedError("User not found")
+        self.tokens.ensure_current_version(payload, int(user.token_version))
 
         # Atomic consume: a concurrent replay of the same token loses the race.
+        # ponytail: two tabs refreshing the same token in the same instant also
+        # trip this and sign out; add a short reuse grace window if that bites.
         if not self.tokens.revoke_payload(payload):
+            UserService(self.db).revoke_sessions(user)
             raise TokenError("Token has been revoked")
 
-        return TokenResponse(
-            access_token=security.create_access_token(user.id),
-            refresh_token=security.create_refresh_token(user.id),
-        )
+        return self.issue_tokens(user)
 
     def google_login_or_register(self, code: str, code_verifier: str) -> UserWithTokens:
         """Complete Google OAuth and return application tokens.

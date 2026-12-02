@@ -65,3 +65,19 @@ class TokenService:
         """
         if self.repo.is_blacklisted(jti):
             raise TokenError("Token has been revoked")
+
+    def ensure_current_version(self, payload: dict, token_version: int) -> None:
+        """Raise when the token was minted before sessions were rotated.
+
+        Tokens minted before ``tv`` existed are treated as version 0, so they
+        remain valid until the user's ``token_version`` is incremented.
+
+        Args:
+            payload: Validated claims from ``decode_token``.
+            token_version: Current ``User.token_version``.
+
+        Raises:
+            TokenError: If the token's version does not match.
+        """
+        if payload.get("tv", 0) != token_version:
+            raise TokenError("Token has been revoked")
