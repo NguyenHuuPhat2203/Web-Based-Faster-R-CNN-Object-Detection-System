@@ -52,3 +52,32 @@ export function visibleDetections(
   });
   return visible;
 }
+
+export interface DetectionSummary {
+  visible: VisibleDetection[];
+  tumorCount: number;
+  /** Mean score in percent with one decimal; null when nothing is visible. */
+  avgConfidence: string | null;
+  /** Display label of the highest-scoring detection; null when nothing is visible. */
+  topLabel: string | null;
+}
+
+export function summarizeDetections(
+  result: PredictionResult | null,
+  threshold: number,
+): DetectionSummary {
+  const visible = result ? visibleDetections(result, threshold) : [];
+  const top = visible.reduce<VisibleDetection | null>(
+    (best, d) => (!best || d.score > best.score ? d : best),
+    null,
+  );
+  return {
+    visible,
+    tumorCount: visible.filter((d) => isTumor(d.labelName)).length,
+    avgConfidence:
+      visible.length > 0
+        ? ((visible.reduce((sum, d) => sum + d.score, 0) / visible.length) * 100).toFixed(1)
+        : null,
+    topLabel: top ? displayLabel(top.labelName) : null,
+  };
+}

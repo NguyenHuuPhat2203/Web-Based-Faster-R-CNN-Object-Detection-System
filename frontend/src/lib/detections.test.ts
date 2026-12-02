@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   displayLabel,
   isTumor,
+  summarizeDetections,
   visibleDetections,
 } from "./detections";
 
@@ -22,6 +23,22 @@ describe("visibleDetections", () => {
   it("falls back to the numeric class when names are missing", () => {
     const visible = visibleDetections({ ...result, label_names: [] }, 0.5);
     expect(visible[0].labelName).toBe("Class 2");
+  });
+});
+
+describe("summarizeDetections", () => {
+  it("summarizes only detections above the threshold", () => {
+    const s = summarizeDetections(result, 0.5);
+    expect(s.visible).toHaveLength(2);
+    expect(s.tumorCount).toBe(1);
+    expect(s.avgConfidence).toBe("75.0");
+    expect(s.topLabel).toBe("Tumor");
+  });
+
+  it("is empty without a result or above-threshold detections", () => {
+    for (const s of [summarizeDetections(null, 0.5), summarizeDetections(result, 0.95)]) {
+      expect(s).toEqual({ visible: [], tumorCount: 0, avgConfidence: null, topLabel: null });
+    }
   });
 });
 

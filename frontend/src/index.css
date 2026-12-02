@@ -1706,3 +1706,20 @@ canvas {
 .settings-card.danger-zone .settings-section-title {
     color: var(--error);
 }
+
+.control-select {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 0.3rem 0.6rem;
+    font-size: 0.78rem;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+    max-width: 140px;
+}
+
+.metric-card-value.sm {
+    font-size: 1rem;
+}
