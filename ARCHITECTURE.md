@@ -4,19 +4,27 @@
 
 ```
 ml/                  shared kernel: no FastAPI, no training loop
-  core/              entities, constants, BraTS region labels, post-processing
+  core/              entities, constants (ModelType), BraTS region labels,
+                     post-processing, device selection
   models/            model factories and loaders (Faster R-CNN, YOLOv8, SwinUNETR)
   transforms/        inference transforms (no color augmentation on MRI)
   config/            shared Pydantic training configs
 backend/             inference and web shell
-  api/routers/       HTTP layer only: parse request, call a service, map errors
+  main.py            app factory: create_app() wires middleware, errors, routers
+  api/dependencies.py  composition root: builds every service for a request
+  api/errors.py      one handler maps every DomainError to its status code
+  api/routers/       HTTP layer only: parse request, call an injected service
   pipeline/          InferenceEngine (decode, OOM fallback, score floor) + adapters
   services/          business logic; no FastAPI types except UploadFile reading
-  repositories/      SQLAlchemy queries
+  repositories/      SQLAlchemy queries, one Repository subclass per ORM model
   models/            ORM models
   schemas/           Pydantic HTTP schemas
-  core/              settings-independent infrastructure (db, security, logging)
-training/            training shell: data, trainer, scripts, notebooks, tests
+  core/              infrastructure: db session, exceptions, passwords, JWT,
+                     Google OAuth, rate limiter, file storage, logging; only
+                     database.py reads settings, the rest is configured by
+                     api/dependencies.py
+training/            training shell: paths, data, FasterRCNNTrainer, scripts,
+                     notebooks, tests
 registry/            promoted weights (gitignored) + metadata.json (committed)
 scripts/             repo-level tools; sync_models.py syncs weights with Hugging Face
 ```
@@ -30,6 +38,27 @@ scripts/             repo-level tools; sync_models.py syncs weights with Hugging
   `python-dotenv`.
 - Routers call services; services call repositories and `pipeline`; only
   repositories build queries.
+- Routers get services only through the `*Dep` aliases of
+  `api/dependencies.py`. Services receive their collaborators in the
+  constructor and never read settings or create repositories themselves.
+
+## Design
+
+| Principle or pattern | Where |
+|---|---|
+| Dependency injection, composition root | `api/dependencies.py` builds services per request from repositories, settings, and infrastructure objects; tests pass fakes to constructors or `app.dependency_overrides` |
+| App factory | `backend/main.py` `create_app()` |
+| Repository (generic base) | `repositories/base.py` `Repository[ModelT]`; `UserRepository`, `ImageRepository`, `TokenRepository` |
+| Strategy + template method | `pipeline/inference.py`: `InferenceEngine.run` is the fixed algorithm, each `ModelAdapter` (Faster R-CNN, YOLO) supplies `forward` / `explain`; `get_model_adapters` is the registry |
+| Polymorphic error mapping | each `DomainError` subclass declares `status_code` (and `headers`, e.g. `Retry-After`); adding an error needs no handler change |
+| Builder | `services/report_service.py` `PdfReportBuilder` assembles the PDF section by section |
+| Value objects | `TokenClaims`, `GoogleProfile`, `RawDetections`; `Scan` and `Detection` in `ml.core.entities` |
+| Encapsulated process state | `SlidingWindowRateLimiter`, `CaseStore` caches, `SegmentationService` lock, `lru_cache` model loaders: no module-level mutable globals |
+| Single responsibility | auth is split into `AuthService` (local login), `SessionService` (JWT lifecycle), `GoogleAuthService` (OAuth), `UserService` (profile, password) |
+| Strategy (training) | `training/scripts/registry.py` `ModelPromotion` per registry key; `FasterRCNNTrainer` takes an injectable model factory |
+
+Services raise `DomainError` subclasses from `core/exceptions.py`, never
+`HTTPException`; routers contain no error mapping.
 
 ## Inference flow
 
@@ -61,11 +90,13 @@ sequenceDiagram
 
 ## Segmentation flow
 
-`POST /case-viewer/cases/{id}/segment` runs SwinUNETR once per case (one job at
-a time), stores the mask in the case store, and returns NCR/ED/ET volumes.
-`GET .../volume?type=pred` then streams the mask as NIfTI. Model output
-channels are nested regions (TC, WT, ET) and are decoded to BraTS labels by
-painting WT as ED (2), then TC as NCR (1), then ET (4).
+`POST /case-viewer/cases/{id}/segment` asks `SegmentationService` to run
+SwinUNETR once per case (one job at a time), stores the mask in the
+`CaseStore`, and returns NCR/ED/ET volumes. `GET .../volume?type=pred` then
+streams the mask as NIfTI. Both are process-wide singletons provided by the
+composition root. Model output channels are nested regions (TC, WT, ET) and are
+decoded to BraTS labels by painting WT as ED (2), then TC as NCR (1), then ET
+(4).
 
 ## Artifacts
 

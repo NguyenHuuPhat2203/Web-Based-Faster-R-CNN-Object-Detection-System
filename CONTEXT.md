@@ -16,7 +16,7 @@ and optional explainability. Two adapters exist: Faster R-CNN and YOLO.
 ## Case
 A BraTS subject: a directory holding four MRI modalities (flair, t1, t1ce, t2)
 plus an expert segmentation. Read-only access goes through the **case store**
-module — no other code knows the on-disk layout.
+(`CaseStore`) — no other code knows the on-disk layout.
 
 ## Region
 A tumor sub-region (NCR, ED, ET) with a fixed label id, name, and display
@@ -28,3 +28,8 @@ The minimum confidence score the server returns; the client slider filters above
 
 ## Explainability
 A Grad-CAM heatmap overlaid on a scan, available only for Faster R-CNN.
+
+## Session
+An access + refresh JWT pair bound to the user's token version. Refresh tokens
+work once; bumping the token version (password change, logout everywhere,
+refresh-token reuse, Google claiming the email) revokes every session at once.

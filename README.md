@@ -54,20 +54,21 @@ training (scripts) --> ml ---------------------------> registry/      .weights/)
 
 ```
 ml/                  shared model kernel (no FastAPI, no training loop)
-  core/              entities, constants, labels, post-processing
+  core/              entities, constants, labels, post-processing, device
   models/            faster_rcnn.py, yolo.py, swin_unetr.py
   transforms/        inference image transforms
   config/            shared Pydantic training configs
-backend/             FastAPI application package
-  api/routers/       auth, predict (v1 + v2), images, case_viewer
+backend/             FastAPI application package (main.py: app factory)
+  api/               dependencies.py (composition root), errors.py
+  api/routers/       health, auth, predict (v1 + v2), images, case_viewer
   pipeline/          inference engine, model adapters, Grad-CAM
-  services/          business logic (prediction, persistence, reports, cases)
-  repositories/      database access
+  services/          business logic (auth, sessions, prediction, reports, cases)
+  repositories/      database access (generic Repository base)
   models/            SQLAlchemy ORM models
   schemas/           Pydantic request/response models
   alembic/           database migrations
 training/            training, evaluation, export, promotion
-  data/  trainer/  scripts/  notebooks/  tests/
+  paths.py  data/  trainer/  scripts/  notebooks/  tests/
 registry/            promoted model weights + metadata.json
 scripts/             repo-level tools: sync_models.py (weights <-> Hugging Face)
 frontend/            React application
@@ -83,6 +84,7 @@ python -m venv .venv
 .venv\Scripts\activate            # Windows
 # source .venv/bin/activate       # Linux / macOS
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# NVIDIA GPU instead: --index-url https://download.pytorch.org/whl/cu128
 pip install -r backend/requirements.txt -r backend/requirements-dev.txt
 ```
 
