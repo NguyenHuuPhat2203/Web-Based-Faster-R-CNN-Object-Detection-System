@@ -13,10 +13,11 @@ import re
 import shutil
 import subprocess
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+from training.paths import PROJECT_ROOT
 
 PRODUCTION_VERSION = "v1.0.0"
 _VERSION_RE = re.compile(r"^v[0-9]+(?:\.[0-9]+){1,2}(?:-[A-Za-z0-9.]+)?$")
@@ -32,7 +33,7 @@ def _git_commit() -> str:
         return (
             subprocess.check_output(
                 ["git", "rev-parse", "HEAD"],
-                cwd=_PROJECT_ROOT,
+                cwd=PROJECT_ROOT,
                 stderr=subprocess.DEVNULL,
             )
             .decode()
@@ -122,3 +123,70 @@ def write_registry_entry(
         json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
     )
     return out_path
+
+
+def _convert_to_safetensors(src: Path, dest: Path) -> None:
+    """Load a torch checkpoint, check it fits the served model, save safetensors.
+
+    Raises:
+        RuntimeError: If keys or shapes do not match the Faster R-CNN head the
+            backend loads (e.g. wrong class count or ``module.`` prefixes).
+    """
+    # Imported here so promoting a YOLO checkpoint does not load torch.
+    from safetensors.torch import save_file
+
+    from ml.models.faster_rcnn import create_faster_rcnn, read_state_dict
+
+    state = read_state_dict(src)
+    create_faster_rcnn(pretrained=False).load_state_dict(state, strict=True)
+    # safetensors requires contiguous CPU tensors
+    save_file({k: v.contiguous().cpu() for k, v in state.items()}, str(dest))
+
+
+@dataclass(frozen=True)
+class ModelPromotion:
+    """How one model key is promoted: weights file name, metrics, converter."""
+
+    model_key: str
+    weights_name: str
+    metric_names: tuple[str, ...]
+    convert: Callable[[Path, Path], None] | None = None
+
+    def promote(
+        self,
+        *,
+        checkpoint: Path,
+        version: str,
+        dataset_version: str,
+        dataset_hash: str,
+        registry_root: Path,
+        map50: float | None = None,
+        map5095: float | None = None,
+        i_know: bool = False,
+    ) -> Path:
+        """Write this model's registry entry; returns the promoted weights path."""
+        reported = {"mAP@0.5": map50, "mAP@0.5:0.95": map5095}
+        return write_registry_entry(
+            model_key=self.model_key,
+            version=version,
+            dataset_version=dataset_version,
+            dataset_hash=dataset_hash,
+            metrics={name: reported[name] for name in self.metric_names},
+            weights_src=checkpoint,
+            weights_name=self.weights_name,
+            convert=self.convert,
+            registry_root=registry_root,
+            i_know=i_know,
+        )
+
+
+FASTER_RCNN = ModelPromotion(
+    model_key="faster_rcnn",
+    weights_name="model.safetensors",
+    metric_names=("mAP@0.5", "mAP@0.5:0.95"),
+    convert=_convert_to_safetensors,
+)
+YOLO = ModelPromotion(
+    model_key="yolo", weights_name="yolov8_tumor.pt", metric_names=("mAP@0.5",)
+)
+MODEL_PROMOTIONS = {m.model_key: m for m in (FASTER_RCNN, YOLO)}

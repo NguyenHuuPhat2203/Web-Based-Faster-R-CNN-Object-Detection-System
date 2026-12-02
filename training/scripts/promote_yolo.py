@@ -7,33 +7,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from training.scripts.registry import RegistryGuardError, write_registry_entry
-
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
-
-
-def promote_yolo(
-    *,
-    checkpoint: Path,
-    version: str,
-    dataset_version: str,
-    dataset_hash: str,
-    map50: float | None,
-    registry_root: Path,
-    i_know: bool = False,
-) -> Path:
-    """Copy YOLO weights into the registry and write metadata."""
-    return write_registry_entry(
-        model_key="yolo",
-        version=version,
-        dataset_version=dataset_version,
-        dataset_hash=dataset_hash,
-        metrics={"mAP@0.5": map50},
-        weights_src=checkpoint,
-        weights_name="yolov8_tumor.pt",
-        registry_root=registry_root,
-        i_know=i_know,
-    )
+from training.paths import REGISTRY_ROOT
+from training.scripts.registry import YOLO, RegistryGuardError
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -44,16 +19,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dataset-version", type=str, default="v1")
     parser.add_argument("--dataset-hash", type=str, default="")
     parser.add_argument("--map50", type=float, default=None)
-    parser.add_argument(
-        "--registry-root",
-        type=Path,
-        default=_PROJECT_ROOT / "registry",
-    )
+    parser.add_argument("--registry-root", type=Path, default=REGISTRY_ROOT)
     parser.add_argument("--i-know", action="store_true", help="Allow v1.0.0")
     args = parser.parse_args(argv)
 
     try:
-        out = promote_yolo(
+        out = YOLO.promote(
             checkpoint=args.checkpoint,
             version=args.version,
             dataset_version=args.dataset_version,

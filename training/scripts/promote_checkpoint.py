@@ -11,21 +11,18 @@ import argparse
 import sys
 from pathlib import Path
 
-from training.scripts.export_safetensors import export_and_promote
-from training.scripts.promote_yolo import promote_yolo
-from training.scripts.registry import RegistryGuardError, ensure_promotable
-
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+from training.paths import REGISTRY_ROOT
+from training.scripts.registry import (
+    MODEL_PROMOTIONS,
+    RegistryGuardError,
+    ensure_promotable,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--model",
-        choices=("faster_rcnn", "yolo"),
-        required=True,
-    )
+    parser.add_argument("--model", choices=tuple(MODEL_PROMOTIONS), required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument(
         "--version",
@@ -41,11 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dataset-hash", default="")
     parser.add_argument("--map50", type=float, default=None)
     parser.add_argument("--map5095", type=float, default=None)
-    parser.add_argument(
-        "--registry-root",
-        type=Path,
-        default=_PROJECT_ROOT / "registry",
-    )
+    parser.add_argument("--registry-root", type=Path, default=REGISTRY_ROOT)
     args = parser.parse_args(argv)
 
     try:
@@ -54,27 +47,16 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Checkpoint not found: {args.checkpoint}", file=sys.stderr)
             return 1
 
-        if args.model == "faster_rcnn":
-            out = export_and_promote(
-                checkpoint=args.checkpoint,
-                version=args.version,
-                dataset_version=args.dataset_version,
-                dataset_hash=args.dataset_hash,
-                map50=args.map50,
-                map5095=args.map5095,
-                registry_root=args.registry_root,
-                i_know=args.i_know,
-            )
-        else:
-            out = promote_yolo(
-                checkpoint=args.checkpoint,
-                version=args.version,
-                dataset_version=args.dataset_version,
-                dataset_hash=args.dataset_hash,
-                map50=args.map50,
-                registry_root=args.registry_root,
-                i_know=args.i_know,
-            )
+        out = MODEL_PROMOTIONS[args.model].promote(
+            checkpoint=args.checkpoint,
+            version=args.version,
+            dataset_version=args.dataset_version,
+            dataset_hash=args.dataset_hash,
+            map50=args.map50,
+            map5095=args.map5095,
+            registry_root=args.registry_root,
+            i_know=args.i_know,
+        )
     except RegistryGuardError as exc:
         print(str(exc), file=sys.stderr)
         return 2
