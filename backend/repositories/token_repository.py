@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy.exc import IntegrityError
-
 from ..core.clock import utcnow
 from ..models import TokenBlacklist
 from .base import Repository
@@ -19,7 +17,7 @@ class TokenRepository(Repository[TokenBlacklist]):
     def is_blacklisted(self, jti: str) -> bool:
         """Return whether a JWT ID is blacklisted."""
         return (
-            self.db.query(TokenBlacklist.id).filter(TokenBlacklist.jti == jti).first()
+            self._db.query(TokenBlacklist.id).filter(TokenBlacklist.jti == jti).first()
             is not None
         )
 
@@ -32,20 +30,15 @@ class TokenRepository(Repository[TokenBlacklist]):
         Returns:
             True if this call revoked the token, False if it was already revoked.
         """
-        self.db.add(TokenBlacklist(jti=jti, expires_at=expires_at))
-        try:
-            self.db.commit()
-        except IntegrityError:
-            self.db.rollback()
-            return False
-        return True
+        self._db.add(TokenBlacklist(jti=jti, expires_at=expires_at))
+        return self._commit()
 
     def purge_expired(self) -> int:
         """Delete expired blacklist entries and return the removed count."""
         count = (
-            self.db.query(TokenBlacklist)
+            self._db.query(TokenBlacklist)
             .filter(TokenBlacklist.expires_at < utcnow())
             .delete(synchronize_session=False)
         )
-        self.db.commit()
+        self._db.commit()
         return count

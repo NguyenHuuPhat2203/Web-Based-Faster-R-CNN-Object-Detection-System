@@ -18,7 +18,7 @@ class ImageRepository(Repository[Image]):
     def list_for_user(self, user_id: int) -> list[Image]:
         """Return non-deleted images for a user ordered by upload time."""
         return (
-            self.db.query(Image)
+            self._db.query(Image)
             .filter(Image.user_id == user_id, ~Image.deleted)
             .order_by(Image.uploaded_at.desc())
             .all()
@@ -26,7 +26,7 @@ class ImageRepository(Repository[Image]):
 
     def count_active(self, user_id: int, *, since: datetime | None = None) -> int:
         """Count a user's non-deleted images, optionally uploaded since ``since``."""
-        query = self.db.query(Image).filter(Image.user_id == user_id, ~Image.deleted)
+        query = self._db.query(Image).filter(Image.user_id == user_id, ~Image.deleted)
         if since is not None:
             query = query.filter(Image.uploaded_at >= since)
         return query.count()
@@ -38,7 +38,7 @@ class ImageRepository(Repository[Image]):
         user saw at the threshold saved with each scan.
         """
         return (
-            self.db.query(Detection)
+            self._db.query(Detection)
             .join(Image)
             .filter(
                 Image.user_id == user_id,
@@ -51,7 +51,7 @@ class ImageRepository(Repository[Image]):
     def soft_delete(self, image: Image) -> None:
         """Mark an image as deleted."""
         image.deleted = True
-        self.db.commit()
+        self._db.commit()
 
     def create_with_detections(
         self,
@@ -59,11 +59,11 @@ class ImageRepository(Repository[Image]):
         detections: list[Detection],
     ) -> Image:
         """Persist an image and its detections."""
-        self.db.add(image)
-        self.db.flush()
+        self._db.add(image)
+        self._db.flush()
         for detection in detections:
             detection.image_id = image.id
-            self.db.add(detection)
-        self.db.commit()
-        self.db.refresh(image)
+            self._db.add(detection)
+        self._db.commit()
+        self._db.refresh(image)
         return image
