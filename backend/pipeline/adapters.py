@@ -14,12 +14,13 @@ from ml.core.constants import (
     ModelType,
 )
 from ml.core.device import get_device
+from ml.core.postprocess import RawDetections
 from ml.models.faster_rcnn import load_faster_rcnn
 from ml.models.yolo import load_yolo
 from ml.transforms import image_to_tensor
 
 from .gradcam import GradCAM
-from .inference import ModelAdapter, RawDetections
+from .inference import ModelAdapter
 
 
 def _is_primary(device: torch.device) -> bool:

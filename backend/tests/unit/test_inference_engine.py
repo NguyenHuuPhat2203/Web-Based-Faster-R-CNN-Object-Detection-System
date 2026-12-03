@@ -9,7 +9,8 @@ import pytest
 import torch
 from PIL import Image as PILImage
 
-from backend.pipeline.inference import InferenceEngine, ModelAdapter, RawDetections
+from backend.pipeline.inference import InferenceEngine, ModelAdapter
+from ml.core.postprocess import RawDetections
 
 
 def _png_bytes(size: int = 64) -> bytes:

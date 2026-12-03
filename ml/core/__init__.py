@@ -1,4 +1,4 @@
-"""Shared ML core: entities, constants, and pure post-process helpers."""
+"""Shared ML core: entities, constants, and detection post-processing."""
 
 from ml.core.constants import (
     DEFAULT_SCORE_THRESHOLD,
@@ -8,10 +8,7 @@ from ml.core.constants import (
     YOLO_MODEL_VERSION,
 )
 from ml.core.entities import Detection, InferenceResult, Scan
-from ml.core.postprocess import (
-    filter_above_floor,
-    tensors_to_inference_result,
-)
+from ml.core.postprocess import RawDetections
 
 __all__ = [
     "DEFAULT_SCORE_THRESHOLD",
@@ -21,7 +18,6 @@ __all__ = [
     "YOLO_MODEL_VERSION",
     "Detection",
     "InferenceResult",
+    "RawDetections",
     "Scan",
-    "filter_above_floor",
-    "tensors_to_inference_result",
 ]

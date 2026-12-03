@@ -11,12 +11,13 @@ from PIL import Image as PILImage
 
 from backend.core.storage import ScanFileStorage
 from backend.models import Image, User
-from backend.pipeline.inference import ModelAdapter, RawDetections
+from backend.pipeline.inference import ModelAdapter
 from backend.repositories.image_repository import ImageRepository
 from backend.repositories.user_repository import UserRepository
 from backend.services.prediction_service import PredictionService
 from backend.services.scan_persistence_service import ScanPersistenceService
 from ml.core.entities import Scan
+from ml.core.postprocess import RawDetections
 
 
 class _FakeAdapter(ModelAdapter):

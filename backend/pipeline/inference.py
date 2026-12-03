@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import io
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
-from dataclasses import dataclass, field
 from typing import ClassVar
 
 import structlog
@@ -15,32 +13,12 @@ from PIL import ImageOps
 
 from ml.core.device import get_device
 from ml.core.entities import InferenceResult
-from ml.core.postprocess import filter_above_floor, tensors_to_inference_result
+from ml.core.postprocess import RawDetections
 
 from .memory import free_gpu_memory, is_oom
 from .timing import stage_timer
 
 logger = structlog.get_logger(__name__)
-
-
-@dataclass
-class RawDetections:
-    """Model output in a common shape: CPU tensors in xyxy format plus names."""
-
-    boxes: torch.Tensor  # [N, 4]
-    scores: torch.Tensor  # [N]
-    labels: torch.Tensor  # [N] int
-    class_names: Mapping[int, str] = field(default_factory=dict)
-
-    @classmethod
-    def empty(cls, class_names: Mapping[int, str]) -> RawDetections:
-        """Return a result with no detections."""
-        return cls(
-            boxes=torch.empty(0, 4),
-            scores=torch.empty(0),
-            labels=torch.empty(0, dtype=torch.int64),
-            class_names=class_names,
-        )
 
 
 class ModelAdapter(ABC):
@@ -81,34 +59,27 @@ class InferenceEngine:
     ) -> InferenceResult:
         """Run inference over image bytes; returns an InferenceResult."""
         model_version = self.adapter.model_version
-        with stage_timer("decode", model_version=model_version):
-            # Browsers render JPEGs EXIF-rotated; boxes must use the same frame.
-            with PILImage.open(io.BytesIO(contents)) as raw:
-                image = ImageOps.exif_transpose(raw).convert("RGB")
+        # Browsers render JPEGs EXIF-rotated; boxes must use the same frame.
+        with (
+            stage_timer("decode", model_version=model_version),
+            PILImage.open(io.BytesIO(contents)) as raw,
+        ):
+            image = ImageOps.exif_transpose(raw).convert("RGB")
 
         detections, used_cpu = self._forward_with_fallback(image)
 
         with stage_timer("postprocess", model_version=model_version):
-            boxes, scores, labels = filter_above_floor(
-                detections.boxes,
-                detections.scores,
-                detections.labels,
-                floor=score_floor,
-            )
+            kept = detections.above(score_floor)
 
         heatmap: str | None = None
-        if explain and not used_cpu and labels.numel():
+        if explain and not used_cpu and kept.labels.numel():
             try:
                 with stage_timer("gradcam", model_version=model_version):
-                    heatmap = self.adapter.explain(image, int(labels[0].item()))
+                    heatmap = self.adapter.explain(image, int(kept.labels[0].item()))
             except Exception as exc:
                 logger.warning("gradcam_failed", error=str(exc))
 
-        result = tensors_to_inference_result(
-            boxes,
-            scores,
-            labels,
-            class_names=detections.class_names,
+        result = kept.to_result(
             model_type=self.adapter.model_type,
             model_version=model_version,
             heatmap=heatmap,
