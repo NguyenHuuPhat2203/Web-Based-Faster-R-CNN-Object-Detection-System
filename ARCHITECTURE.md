@@ -1,5 +1,8 @@
 # Architecture
 
+Diagrams below are Mermaid and render on GitHub. Larger, print-quality versions
+of every view live in `docs/architecture/` (see [Diagram gallery](#diagram-gallery)).
+
 ## Layers
 
 ```
@@ -65,6 +68,37 @@ frontend/src/        React app
 mypy checks every package; `domain`, `services`, `ml.core`, and `schemas` must
 be fully annotated.
 
+Allowed imports between packages; arrows point at the imported package:
+
+```mermaid
+flowchart TB
+    subgraph backend
+        main["backend.main<br/>app factory"]
+        api["backend.api + schemas<br/>routers, composition root"]
+        services["backend.services<br/>use cases + ports"]
+        domain["backend.domain<br/>entities, value objects, errors"]
+        subgraph adapters
+            core["backend.core"]
+            repositories["backend.repositories"]
+            pipeline["backend.pipeline"]
+        end
+    end
+    ml["ml kernel"]
+    training["training"]
+
+    main --> api
+    main --> adapters
+    api --> services
+    api --> adapters
+    services --> domain
+    adapters --> domain
+    adapters -. "satisfy ports structurally, no import" .-> services
+    api --> ml
+    services --> ml
+    adapters --> ml
+    training --> ml
+```
+
 ## Design
 
 | Principle or pattern | Where |
@@ -84,8 +118,138 @@ be fully annotated.
 | Single responsibility | auth is split into `AuthService` (local login), `SessionService` (JWT lifecycle), `GoogleAuthService` (OAuth), `UserService` (profile, password); `ReportService` decides what a report says, `PdfReportRenderer` lays it out |
 | Strategy (training) | `training/scripts/registry.py` `ModelPromotion` per registry key; `promote_checkpoint`, `promote_yolo`, and `export_safetensors` share one parser and runner; `FasterRCNNTrainer` takes an injectable model factory and any sized batch source |
 
+The detection slice shows the pattern: the use case knows only ports, the
+adapters implement them, and a new model is one more `ModelAdapter`.
+
+```mermaid
+classDiagram
+    direction LR
+    class PredictionService {
+        +models() list~ModelInfo~
+        +run(user, request) Prediction
+    }
+    class Detector {
+        <<protocol>>
+        +ModelInfo info
+        +run(contents, score_floor, explain) InferenceResult
+    }
+    class InferenceEngine {
+        +ModelAdapter adapter
+        +ModelInfo info
+        +run(contents, score_floor, explain) InferenceResult
+    }
+    class ModelAdapter {
+        <<abstract>>
+        +str model_type$
+        +str display_name$
+        +bool explainable$
+        +forward(image, device)* RawDetections
+        +explain(image, label) str
+    }
+    class FasterRCNNAdapter
+    class YoloAdapter
+    class ScanPersistenceService {
+        +save_scan_result(user, scan) Image
+    }
+    class ScanWriter {
+        <<protocol>>
+        +add(image) Image
+    }
+    class Repository~EntityT~ {
+        +get(id) EntityT
+        +add(entity) EntityT
+        +save(entity) EntityT
+    }
+    class ImageRepository
+
+    PredictionService --> "1..*" Detector : detectors
+    PredictionService --> ScanPersistenceService : persistence
+    ScanPersistenceService --> ScanWriter
+    Detector <|.. InferenceEngine
+    InferenceEngine *-- ModelAdapter
+    ModelAdapter <|-- FasterRCNNAdapter
+    ModelAdapter <|-- YoloAdapter
+    ScanWriter <|.. ImageRepository
+    Repository <|-- ImageRepository
+```
+
 Services raise `DomainError` subclasses from `domain/errors.py`, never
-`HTTPException`; routers contain no error mapping.
+`HTTPException`; routers contain no error mapping. `api/errors.py` walks each
+error's class hierarchy to the nearest mapped kind:
+
+```mermaid
+flowchart LR
+    root["DomainError<br/>400 if unmapped"]
+    root --> unauthorized["UnauthorizedError<br/>401"]
+    unauthorized --> token["TokenError"]
+    unauthorized --> oauth["OAuthError"]
+    root --> forbidden["ForbiddenError<br/>403"]
+    root --> notfound["NotFoundError<br/>404"]
+    notfound --> unreadable["UnreadableCaseError"]
+    root --> conflict["ConflictError<br/>409"]
+    root --> validation["ValidationError<br/>400"]
+    validation --> toolarge["PayloadTooLargeError<br/>413"]
+    root --> ratelimited["RateLimitedError<br/>429 + Retry-After"]
+    root --> unavailable["ServiceUnavailableError<br/>503"]
+```
+
+## Data model
+
+```mermaid
+erDiagram
+    users ||--o{ images : "owns, ON DELETE CASCADE"
+    images ||--o{ detections : "has, ON DELETE CASCADE"
+    users {
+        int id PK
+        string email UK "lowercased, max 255"
+        string username "max 100"
+        string hashed_password "null for Google-only accounts"
+        string google_id UK "nullable"
+        int token_version "bump revokes every session"
+        datetime created_at
+    }
+    token_blacklist {
+        int id PK
+        string jti UK "revoked JWT id"
+        datetime expires_at "row purged at startup once past"
+        datetime created_at
+    }
+    images {
+        int id PK
+        int user_id FK
+        string original_name
+        string stored_name
+        string filepath
+        string mime_type "from the decoded format"
+        datetime uploaded_at
+        bool deleted "soft delete"
+        int width
+        int height
+        int file_size
+        string content_hash "sha256"
+        string model_type
+        string model_version
+        float threshold "requested threshold"
+    }
+    detections {
+        int id PK
+        int image_id FK
+        int label
+        string label_name
+        float score
+        float x1
+        float y1
+        float x2
+        float y2
+    }
+```
+
+- `repositories/orm.py` maps the domain dataclasses onto these tables
+  imperatively; the domain never imports SQLAlchemy.
+- Times are stored as naive UTC and read back timezone-aware (`UTCDateTime`).
+- Composite indexes serve the history query (`user_id, deleted, uploaded_at`)
+  and the confirmed-detection filter (`image_id, score`). Migrations live in
+  `backend/alembic/versions/`; `alembic check` reports no drift.
 
 ## Inference flow
 
@@ -119,6 +283,58 @@ sequenceDiagram
 - Each adapter loads its model on first use and keeps the primary-device copy
   for the process; an OOM fallback loads a fresh CPU copy that is not kept.
 
+## Sessions and sign-in
+
+Every JWT carries a `jti` and the user's `token_version`. A refresh token moves
+through these states (access tokens follow the same `jti` and version checks):
+
+```mermaid
+stateDiagram-v2
+    [*] --> Active : sign-in or refresh issues a pair
+    Active --> Consumed : POST /auth/refresh blacklists the jti, issues a new pair
+    Active --> Revoked : POST /auth/logout blacklists the jti
+    Active --> Stale : token_version bumped
+    Consumed --> Consumed : reuse is rejected and revoke_all bumps token_version
+    Revoked --> Revoked : reuse is rejected and revoke_all bumps token_version
+    Active --> Expired : exp passes
+    Consumed --> Expired : exp passes
+    Revoked --> Expired : exp passes
+    Stale --> Expired : exp passes
+    Expired --> [*] : blacklist row purged at startup
+```
+
+`token_version` is bumped by a password change, logout-all, a verified Google
+identity claiming a local account, and any reuse of a consumed or logged-out
+refresh token.
+
+Google sign-in uses PKCE and keeps the `state` and verifier in a signed,
+HTTP-only cookie, so the backend stays stateless:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant SPA as React SPA
+    participant API as /auth router
+    participant Svc as GoogleAuthService
+    participant Google
+    SPA->>API: GET /auth/google
+    API->>Svc: start()
+    Svc->>Svc: random state, PKCE pair, consent URL (S256)
+    API-->>SPA: {redirect_url, state} + transaction cookie (state, verifier)
+    SPA->>Google: open consent page
+    Google-->>API: GET /auth/google/callback?code&state with the cookie
+    API->>Svc: finish(code, state, cookie)
+    Svc->>Svc: constant-time state check, else 401
+    Svc->>Google: exchange code + verifier, read userinfo
+    Google-->>Svc: profile with email_verified
+    Svc->>Svc: match google_id, else claim the email's account or create one
+    Svc->>Svc: SessionService.sign_in
+    API-->>SPA: redirect to /oauth-callback#access_token&refresh_token&state
+    SPA->>SPA: OAuthCallback stores the tokens
+```
+
+An email already linked to another Google identity is a 409.
+
 ## Segmentation flow
 
 `POST /case-viewer/cases/{id}/segment` asks `SegmentationService` to run
@@ -128,6 +344,49 @@ streams the mask as NIfTI. Both are process-wide singletons provided by the
 composition root. Model output channels are nested regions (TC, WT, ET) and are
 decoded to BraTS labels by painting WT as ED (2), then TC as NCR (1), then ET
 (4).
+
+```mermaid
+sequenceDiagram
+    participant UI as CaseViewer (niivue)
+    participant Router as /case-viewer router
+    participant Seg as SegmentationService
+    participant Store as CaseStore
+    participant Model as SwinUNETRSegmentor
+    UI->>Router: POST /cases/{id}/segment
+    Router->>Seg: segment_case(id)
+    Seg->>Seg: take the lock: one job at a time
+    Seg->>Store: get_mask(id)
+    alt first segmentation of this case
+        Seg->>Model: segment_volume(case_dir), model loaded on first use
+        Model-->>Seg: mask, affine, seconds
+        Seg->>Store: put_mask(id, mask, affine, seconds)
+    end
+    Seg-->>Router: SegmentationResult (NCR, ED, ET in cm3)
+    Router-->>UI: 200 volumes
+    UI->>Router: GET /cases/{id}/volume?type=pred
+    Router-->>UI: mask as NIfTI bytes
+```
+
+A missing case is a 404; a model that cannot load is a 503.
+
+## Training pipeline
+
+```mermaid
+flowchart LR
+    download["download_dataset<br/>Ultralytics set into data/raw/v1"]
+    verify["verify_dataset<br/>directory hash vs checksum"]
+    subsample["subsample_dataset<br/>data/raw/v1-smoke"]
+    train["train_faster_rcnn / train_yolo<br/>FasterRCNNTrainer, Ultralytics"]
+    evaluate["evaluate<br/>validation loss"]
+    promote["promote_checkpoint / promote_yolo<br/>export_safetensors<br/>registry + metadata.json"]
+    push["scripts.sync_models push<br/>HF model repo + models.lock.json"]
+    download --> verify --> train
+    download --> subsample --> train
+    train --> evaluate
+    train --> promote --> push
+```
+
+`run_e2e_smoke` chains download, subsample, and a one-epoch run of both models.
 
 ## Artifacts
 
@@ -143,6 +402,62 @@ decoded to BraTS labels by painting WT as ED (2), then TC as NCR (1), then ET
   `checkpoints/`, and `.weights/` at the same paths. `models.lock.json` pins
   the Hub commit that matches the code: `python -m scripts.sync_models pull`
   restores it, `push` uploads changes and moves the pin.
+
+## Deployment
+
+```mermaid
+flowchart LR
+    browser["Browser"]
+    subgraph compose["Docker Compose"]
+        web["frontend<br/>nginx, host 8001 to :80"]
+        api["backend<br/>uvicorn :8000<br/>alembic upgrade head on start"]
+        db[("db volume<br/>SQLite")]
+        uploads[("uploads volume")]
+        weights[("./registry, ./checkpoints, ./.weights<br/>read-only bind mounts")]
+    end
+    subgraph space["Hugging Face Space"]
+        spaceapp["root Dockerfile<br/>nginx + uvicorn on :7860"]
+    end
+    hub[("HF model repo<br/>pinned by models.lock.json")]
+
+    browser --> web
+    browser --> api
+    web -. "starts after /healthz passes" .-> api
+    api --> db
+    api --> uploads
+    api --> weights
+    browser --> spaceapp
+    hub -- "pulled at image build" --> spaceapp
+    hub -. "sync_models pull" .-> weights
+```
+
+The Space keeps SQLite and uploads on the container disk, so both reset when
+it restarts.
+
+## Diagram gallery
+
+Open these in a browser; each is one self-contained HTML file in
+`docs/architecture/`.
+
+| File | Type | Shows |
+|---|---|---|
+| `system-architecture.html` | Architecture | Every runtime part and where weights and data come from |
+| `clean-architecture.html` | Dependency graph | Allowed imports between packages and the `lint-imports` contracts |
+| `ports-and-adapters.html` | UML class | The detection use case, its ports, and the adapters behind them |
+| `domain-errors.html` | Tree | The `DomainError` hierarchy and the HTTP status of each kind |
+| `frontend-layers.html` | Layer stack | Components, hooks, API modules, and the HTTP/session layer |
+| `api-routes.html` | Tree | Every HTTP route, grouped by router |
+| `data-model.html` | Database schema | Tables, columns, keys, and indexes |
+| `predict-sequence.html` | Sequence | One detection request from upload to stored scan |
+| `inference-flow.html` | Flowchart | `InferenceEngine.run`: OOM fallback, score floor, Grad-CAM |
+| `session-lifecycle.html` | State machine | Server-side token states and what revokes them |
+| `google-sign-in-sequence.html` | Sequence | Google sign-in with PKCE and the transaction cookie |
+| `auth-lifecycle.html` | State machine | Sign-in state in the React app |
+| `case-viewer-sequence.html` | Sequence | Case list, volume streaming, and SwinUNETR segmentation |
+| `case-viewer-data-flow.html` | Data flow | BraTS files to the 3D viewer |
+| `case-viewer-data-layout.html` | Tree | BraTS case folders and the SwinUNETR checkpoint on disk |
+| `deploy-topology.html` | Deployment | Docker Compose and the Hugging Face Space |
+| `training-pipeline.html` | Process | Dataset to registry to the Hugging Face model repo |
 
 ## Naming conventions
 

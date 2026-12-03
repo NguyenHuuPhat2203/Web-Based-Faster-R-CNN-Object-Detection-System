@@ -1,79 +1,178 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>API Routes</title>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root { --paper: #f5f5f5; --ink: #2d3142; --muted: #4f5d75; --accent: #eb6c36; }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { background: var(--paper); color: var(--ink); font-family: 'Geist', sans-serif; padding: 3rem 2rem; }
-  .wrap { max-width: 1000px; margin: 0 auto; }
-  .eyebrow { font-family: 'Geist Mono', monospace; font-size: 8px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
-  h1 { font-family: 'Instrument Serif', serif; font-size: 2.5rem; font-weight: 400; margin: 0.5rem 0 0.25rem; }
-  .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
-  svg { display: block; width: 100%; height: auto; }
-  .colophon { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(45,49,66,0.12); font-family: 'Geist Mono', monospace; font-size: 9px; color: var(--muted); }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API routes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1280px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <p class="eyebrow">Tree — Endpoints</p>
-  <h1>API Routes — NeuroScan</h1>
-  <p class="subtitle">FastAPI · v1 bare + v2 item-schema · auth on all predict/images routes</p>
+  <div class="frame">
+    <p class="eyebrow">Tree · API surface</p>
+    <h1>API routes</h1>
 
-  <svg viewBox="0 0 960 200" role="img" aria-labelledby="apiroute-title apiroute-desc" xmlns="http://www.w3.org/2000/svg">
-    <title id="apiroute-title">API Routes</title>
-    <desc id="apiroute-desc">A tree of the FastAPI surface grouped into five route families: auth, prediction v1 and v2, images, operations health endpoints, and the case-viewer routes.</desc>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="api-routes-title api-routes-desc">
+        <title id="api-routes-title">API routes</title>
+        <desc id="api-routes-desc">Tree of the FastAPI surface: five route families (auth, prediction, images, health, case viewer) with their routes, marking which need a Bearer access token and which are public.</desc>
+        <defs>
+          <marker id="api-routes-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="api-routes-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="api-routes-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
 
-    <rect width="100%" height="100%" fill="#f5f5f5"/>
-
-    <line x1="420" y1="72" x2="420" y2="88" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="100" y1="88" x2="820" y2="88" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="100" y1="88" x2="100" y2="96" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="280" y1="88" x2="280" y2="96" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="460" y1="88" x2="460" y2="96" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="640" y1="88" x2="640" y2="96" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="820" y1="88" x2="820" y2="96" stroke="#4f5d75" stroke-width="1"/>
-
-    <rect x="380" y="28" width="160" height="44" rx="6" fill="#f5f5f5"/>
-    <rect x="380" y="28" width="160" height="44" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
-    <text x="460" y="50" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">FastAPI app</text>
-    <text x="460" y="64" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">backend.main:app</text>
-
-    <rect x="0" y="96" width="200" height="56" rx="6" fill="#f5f5f5"/>
-    <rect x="0" y="96" width="200" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-    <text x="100" y="120" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">auth</text>
-    <text x="100" y="134" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">register · login · refresh</text>
-    <text x="100" y="146" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">logout · google</text>
-
-    <rect x="180" y="96" width="200" height="56" rx="6" fill="#f5f5f5"/>
-    <rect x="180" y="96" width="200" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-    <text x="280" y="120" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">predict (v1 + v2)</text>
-    <text x="280" y="134" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">/predict · /predict-yolo</text>
-    <text x="280" y="146" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">/v2/models · /v2/predict/{model_type}</text>
-
-    <rect x="360" y="96" width="200" height="56" rx="6" fill="#f5f5f5"/>
-    <rect x="360" y="96" width="200" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-    <text x="460" y="120" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">images</text>
-    <text x="460" y="134" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">list · get · delete</text>
-    <text x="460" y="146" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">/{id}/report</text>
-
-    <rect x="540" y="96" width="200" height="56" rx="6" fill="#f5f5f5"/>
-    <rect x="540" y="96" width="200" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-    <text x="640" y="120" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">ops</text>
-    <text x="640" y="134" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">/healthz · /readyz</text>
-    <text x="640" y="146" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">/metrics</text>
-
-    <rect x="720" y="96" width="200" height="56" rx="6" fill="#f5f5f5"/>
-    <rect x="720" y="96" width="200" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
-    <text x="820" y="120" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">case-viewer</text>
-    <text x="820" y="134" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">/cases · /slices · /volume</text>
-    <text x="820" y="146" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">POST /cases/{id}/segment</text>
-  </svg>
-
-  <p class="colophon">auth required on all predict, images, and case-viewer routes · v2 = {status, result|error} envelope</p>
-</div>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <path d="M640 104 V160" fill="none" stroke="#4f5d75" stroke-width="1"/>
+        <path d="M640 132 H160 A8 8 0 0 0 152 140 V160" fill="none" stroke="#4f5d75" stroke-width="1"/>
+        <path d="M640 132 H1120 A8 8 0 0 1 1128 140 V160" fill="none" stroke="#4f5d75" stroke-width="1"/>
+        <path d="M396 132 V160" fill="none" stroke="#4f5d75" stroke-width="1"/>
+        <path d="M884 132 V160" fill="none" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="40" y="160" width="224" height="336" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="160" width="224" height="336" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="204" y="168" width="52" height="14" rx="2" fill="transparent" stroke="#4f5d75" stroke-opacity="0.5" stroke-width="0.8"/>
+        <text x="230" y="178" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MIXED</text>
+        <text x="52" y="194" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="start" font-weight="600">Auth</text>
+        <text x="52" y="210" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start">/auth</text>
+        <line x1="40" y1="224" x2="264" y2="224" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <rect x="41" y="225" width="222" height="95" fill="rgba(45,49,66,0.045)"/>
+        <text x="52" y="239" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.12em">PUBLIC · RATE LIMITED 10 PER MIN</text>
+        <text x="52" y="258" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">POST</tspan> /auth/register</text>
+        <text x="52" y="274" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">POST</tspan> /auth/login</text>
+        <text x="52" y="290" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /auth/google</text>
+        <text x="52" y="306" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /auth/google/callback</text>
+        <line x1="40" y1="320" x2="264" y2="320" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <rect x="41" y="321" width="222" height="63" fill="rgba(45,49,66,0.045)"/>
+        <text x="52" y="335" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.12em">PUBLIC · TOKEN IN BODY</text>
+        <text x="52" y="354" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">POST</tspan> /auth/refresh</text>
+        <text x="52" y="370" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">POST</tspan> /auth/logout</text>
+        <line x1="40" y1="384" x2="264" y2="384" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="52" y="399" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.12em">BEARER</text>
+        <text x="52" y="418" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /auth/me</text>
+        <text x="52" y="434" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">PUT</tspan> /auth/profile</text>
+        <text x="52" y="450" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">PUT</tspan> /auth/password</text>
+        <text x="52" y="466" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /auth/stats</text>
+        <text x="52" y="482" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">POST</tspan> /auth/logout-all</text>
+        <rect x="284" y="160" width="224" height="256" rx="6" fill="#f5f5f5"/>
+        <rect x="284" y="160" width="224" height="256" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="448" y="168" width="52" height="14" rx="2" fill="transparent" stroke="#4f5d75" stroke-opacity="0.5" stroke-width="0.8"/>
+        <text x="474" y="178" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">BEARER</text>
+        <text x="296" y="194" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="start" font-weight="600">Prediction</text>
+        <text x="296" y="210" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start">/predict · /v2</text>
+        <line x1="284" y1="224" x2="508" y2="224" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="296" y="239" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.12em">V1 · RESULT BODY</text>
+        <text x="296" y="258" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">POST</tspan> /predict</text>
+        <text x="296" y="274" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">POST</tspan> /predict-yolo</text>
+        <line x1="284" y1="288" x2="508" y2="288" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="296" y="303" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.12em">V2 · STATUS ENVELOPE</text>
+        <text x="296" y="322" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /v2/models</text>
+        <text x="296" y="338" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">POST</tspan> /v2/predict/{model_type}</text>
+        <line x1="284" y1="352" x2="508" y2="352" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="296" y="367" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.12em">DEPRECATED ALIASES</text>
+        <text x="296" y="386" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">POST</tspan> /v2/predict</text>
+        <text x="296" y="402" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">POST</tspan> /v2/predict/yolo</text>
+        <rect x="528" y="160" width="224" height="160" rx="6" fill="#f5f5f5"/>
+        <rect x="528" y="160" width="224" height="160" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="692" y="168" width="52" height="14" rx="2" fill="transparent" stroke="#4f5d75" stroke-opacity="0.5" stroke-width="0.8"/>
+        <text x="718" y="178" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">BEARER</text>
+        <text x="540" y="194" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="start" font-weight="600">Images</text>
+        <text x="540" y="210" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start">/images</text>
+        <line x1="528" y1="224" x2="752" y2="224" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="540" y="239" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.12em">SCANS</text>
+        <text x="540" y="258" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /images</text>
+        <text x="540" y="274" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /images/{id}</text>
+        <text x="540" y="290" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">DELETE</tspan> /images/{id}</text>
+        <text x="540" y="306" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /images/{id}/report</text>
+        <rect x="772" y="160" width="224" height="160" rx="6" fill="#f5f5f5"/>
+        <rect x="772" y="160" width="224" height="160" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="936" y="168" width="52" height="14" rx="2" fill="transparent" stroke="#4f5d75" stroke-opacity="0.5" stroke-width="0.8"/>
+        <text x="962" y="178" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PUBLIC</text>
+        <text x="784" y="194" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="start" font-weight="600">Health</text>
+        <text x="784" y="210" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start">no prefix</text>
+        <line x1="772" y1="224" x2="996" y2="224" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="784" y="239" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.12em">PROBES AND METRICS</text>
+        <text x="784" y="258" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /</text>
+        <text x="784" y="274" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /healthz</text>
+        <text x="784" y="290" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /readyz</text>
+        <text x="784" y="306" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /metrics</text>
+        <rect x="1016" y="160" width="224" height="160" rx="6" fill="#f5f5f5"/>
+        <rect x="1016" y="160" width="224" height="160" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="1180" y="168" width="52" height="14" rx="2" fill="transparent" stroke="#4f5d75" stroke-opacity="0.5" stroke-width="0.8"/>
+        <text x="1206" y="178" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">BEARER</text>
+        <text x="1028" y="194" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="start" font-weight="600">Case viewer</text>
+        <text x="1028" y="210" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start">/case-viewer</text>
+        <line x1="1016" y1="224" x2="1240" y2="224" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="1028" y="239" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.12em">UNDER /CASE-VIEWER</text>
+        <text x="1028" y="258" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /cases</text>
+        <text x="1028" y="274" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /cases/{id}/volume?type=</text>
+        <text x="1028" y="290" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">GET</tspan> /cases/{id}/slices/{z}</text>
+        <text x="1028" y="306" font-size="9" font-family="'Geist Mono', monospace" fill="#4f5d75"><tspan fill="#2d3142" font-weight="600">POST</tspan> /cases/{id}/segment</text>
+        <rect x="520" y="48" width="240" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="520" y="48" width="240" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="640" y="72" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">FastAPI app</text>
+        <text x="640" y="90" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">backend.main:app</text>
+        <text x="40" y="600" fill="#4f5d75" font-size="14" font-family="'Instrument Serif', serif" text-anchor="start" font-style="italic">Every route except Health and the public auth routes calls get_current_user, which rejects revoked and stale tokens.</text>
+        <line x1="40" y1="636" x2="1240" y2="636" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="652" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+        <rect x="40" y="660" width="16" height="12" rx="3" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="64" y="669" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">Bearer access token required</text>
+        <rect x="264" y="660" width="16" height="12" rx="3" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="288" y="669" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">Public route</text>
+        <rect x="400" y="660" width="16" height="12" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="424" y="669" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">Application root</text>
+        <rect x="632" y="660" width="16" height="12" rx="2" fill="rgba(45,49,66,0.045)" stroke="rgba(45,49,66,0.12)"/>
+        <text x="656" y="669" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">Public group inside a mixed family</text>
+      </svg>
+    </div>
+  </div>
 </body>
 </html>

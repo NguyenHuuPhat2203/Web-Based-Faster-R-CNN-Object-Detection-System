@@ -1,104 +1,193 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inference Flow</title>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root { --paper: #f5f5f5; --ink: #2d3142; --muted: #4f5d75; --accent: #eb6c36; }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { background: var(--paper); color: var(--ink); font-family: 'Geist', sans-serif; padding: 3rem 2rem; }
-  .wrap { max-width: 1000px; margin: 0 auto; }
-  .eyebrow { font-family: 'Geist Mono', monospace; font-size: 8px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
-  h1 { font-family: 'Instrument Serif', serif; font-size: 2.5rem; font-weight: 400; margin: 0.5rem 0 0.25rem; }
-  .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
-  svg { display: block; width: 100%; height: auto; }
-  .colophon { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(45,49,66,0.12); font-family: 'Geist Mono', monospace; font-size: 9px; color: var(--muted); }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inference flow · InferenceEngine.run</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1280px; width: 100%; min-width: 0; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    .caption {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(45, 49, 66, 0.12);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: var(--color-muted);
+    }
+    .caption code { font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-ink); }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <p class="eyebrow">Flowchart</p>
-  <h1>Inference Flow — Faster R-CNN with OOM Fallback</h1>
-  <p class="subtitle">decode → forward → threshold → GradCAM · GPU OOM x2 → fresh CPU model</p>
+  <div class="frame">
+    <p class="eyebrow">Flowchart · NeuroScan</p>
+    <h1>InferenceEngine.run: OOM fallback, score floor, Grad-CAM</h1>
 
-  <svg viewBox="0 0 840 640" role="img" aria-labelledby="infflow-title infflow-desc" xmlns="http://www.w3.org/2000/svg">
-    <title id="infflow-title">Inference Flow</title>
-    <desc id="infflow-desc">A flowchart of Faster R-CNN inference: decode and tensorize, forward on GPU with an out-of-memory retry then a fresh CPU fallback, threshold post-processing, then optional Grad-CAM before returning results.</desc>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="inference-flow-title inference-flow-desc">
+        <title id="inference-flow-title">InferenceEngine.run: OOM fallback, score floor, Grad-CAM</title>
+        <desc id="inference-flow-desc">Flowchart of InferenceEngine.run: decode the image, run the forward pass with an out-of-memory retry and CPU fallback, keep scores at or above the floor, and compute a Grad-CAM heatmap only when it is wanted.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
 
-    <defs>
-      <marker id="infflow-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
-    </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
 
-    <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <!-- Arrows (drawn first, behind nodes) -->
+        <line x1="200" y1="176" x2="248" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="408" y1="176" x2="456" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="616" y1="176" x2="672" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- D1 NO: down to the floor filter -->
+        <line x1="768" y1="224" x2="768" y2="308" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- D1 1ST OOM: free GPU memory, loop back to the forward pass -->
+        <path d="M 768,128 V 96 Q 768,88 760,88 H 544 Q 536,88 536,96 V 148" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- D1 2ND OOM: CPU fallback (focal) -->
+        <line x1="864" y1="176" x2="992" y2="176" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <!-- CPU forward joins the floor filter -->
+        <path d="M 1072,204 V 328 Q 1072,336 1064,336 H 848" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="768" y1="364" x2="768" y2="452" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- D3 YES: Grad-CAM -->
+        <line x1="664" y1="500" x2="560" y2="500" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="384" y1="500" x2="264" y2="500" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- D3 NO: straight to the result -->
+        <path d="M 768,548 V 588 Q 768,596 760,596 H 192 Q 184,596 184,588 V 528" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
 
-    <!-- Arrows -->
-    <line x1="320" y1="68" x2="320" y2="92" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
-    <line x1="320" y1="132" x2="320" y2="156" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
-    <line x1="320" y1="196" x2="320" y2="212" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
-    <line x1="320" y1="268" x2="320" y2="320" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
-    <rect x="330" y="286" width="20" height="12" rx="2" fill="#f5f5f5"/>
-    <text x="340" y="295" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NO</text>
-    <path d="M380,240 H432 Q440,240 440,232 V220" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
-    <rect x="392" y="218" width="24" height="12" rx="2" fill="#f5f5f5"/>
-    <text x="404" y="227" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">YES</text>
-    <line x1="530" y1="240" x2="530" y2="272" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
-    <path d="M530,328 V336 H336 Q328,336 328,328 V320" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
-    <rect x="540" y="336" width="20" height="12" rx="2" fill="#f5f5f5"/>
-    <text x="550" y="345" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NO</text>
-    <path d="M590,300 H612 Q620,300 620,292 V280" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
-    <rect x="596" y="272" width="24" height="12" rx="2" fill="#f5f5f5"/>
-    <text x="608" y="281" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">YES</text>
-    <path d="M710,300 V312 H352 Q344,312 344,320" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
-    <line x1="320" y1="360" x2="320" y2="376" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
-    <line x1="320" y1="432" x2="320" y2="548" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
-    <rect x="330" y="470" width="20" height="12" rx="2" fill="#f5f5f5"/>
-    <text x="340" y="479" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NO</text>
-    <line x1="380" y1="404" x2="460" y2="404" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
-    <rect x="392" y="392" width="24" height="12" rx="2" fill="#f5f5f5"/>
-    <text x="404" y="401" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">YES</text>
-    <path d="M550,424 V560 H340 Q332,560 332,552 V548" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#infflow-arrow)"/>
+        <!-- Arrow labels -->
+        <rect x="580" y="68" width="144" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="652" y="77" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">1ST OOM · FREE GPU, RETRY</text>
+        <rect x="874" y="156" width="108" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="928" y="165" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">2ND OOM · FREE GPU</text>
+        <rect x="776" y="260" width="24" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="788" y="269" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NO</text>
+        <rect x="598" y="480" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="612" y="489" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+        <rect x="464" y="576" width="24" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="476" y="585" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NO</text>
 
-    <!-- Start / end ovals -->
-    <rect x="240" y="28" width="160" height="40" rx="20" fill="#f5f5f5"/>
-    <rect x="240" y="28" width="160" height="40" rx="20" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
-    <text x="320" y="52" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">predict request</text>
-    <rect x="240" y="548" width="160" height="40" rx="20" fill="#f5f5f5"/>
-    <rect x="240" y="548" width="160" height="40" rx="20" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
-    <text x="320" y="572" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">result</text>
+        <!-- Nodes -->
+        <rect x="40" y="148" width="160" height="56" rx="24" fill="#f5f5f5"/>
+        <rect x="40" y="148" width="160" height="56" rx="24" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="120" y="173" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600" text-anchor="middle">Image bytes</text>
+        <text x="120" y="189" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">score_floor · explain</text>
+        <rect x="248" y="148" width="160" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="248" y="148" width="160" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="328" y="173" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600" text-anchor="middle">Decode</text>
+        <text x="328" y="189" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">EXIF transpose · RGB</text>
+        <rect x="456" y="148" width="160" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="456" y="148" width="160" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="536" y="173" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600" text-anchor="middle">Forward pass</text>
+        <text x="536" y="189" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">primary device</text>
+        <polygon points="768,128 864,176 768,224 672,176" fill="#f5f5f5"/>
+        <polygon points="768,128 864,176 768,224 672,176" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="768" y="174" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600" text-anchor="middle">Forward</text>
+        <text x="768" y="189" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600" text-anchor="middle">hit OOM?</text>
+        <rect x="992" y="148" width="160" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="992" y="148" width="160" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="1072" y="173" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600" text-anchor="middle">CPU forward</text>
+        <text x="1072" y="189" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">fresh model, uncached</text>
+        <rect x="688" y="308" width="160" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="688" y="308" width="160" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="768" y="333" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600" text-anchor="middle">Keep score ≥ floor</text>
+        <text x="768" y="349" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">above(score_floor)</text>
+        <polygon points="768,452 872,500 768,548 664,500" fill="#f5f5f5"/>
+        <polygon points="768,452 872,500 768,548 664,500" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="768" y="498" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600" text-anchor="middle">Heatmap</text>
+        <text x="768" y="513" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600" text-anchor="middle">wanted?</text>
+        <rect x="384" y="464" width="176" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="384" y="464" width="176" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="472" y="492" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600" text-anchor="middle">Grad-CAM</text>
+        <text x="472" y="510" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">label of first kept box</text>
+        <text x="472" y="524" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">failure: logged, none</text>
+        <rect x="104" y="472" width="160" height="56" rx="24" fill="#f5f5f5"/>
+        <rect x="104" y="472" width="160" height="56" rx="24" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="184" y="497" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" font-weight="600" text-anchor="middle">InferenceResult</text>
+        <text x="184" y="513" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">heatmap or none</text>
 
-    <!-- Steps -->
-    <rect x="240" y="92" width="160" height="40" rx="6" fill="#f5f5f5"/>
-    <rect x="240" y="92" width="160" height="40" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-    <text x="320" y="116" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">decode + tensor</text>
-    <rect x="240" y="156" width="160" height="40" rx="6" fill="#f5f5f5"/>
-    <rect x="240" y="156" width="160" height="40" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-    <text x="320" y="180" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">forward (GPU)</text>
-    <rect x="440" y="200" width="180" height="40" rx="6" fill="#f5f5f5"/>
-    <rect x="440" y="200" width="180" height="40" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-    <text x="530" y="224" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">free memory · retry</text>
-    <rect x="620" y="260" width="180" height="40" rx="6" fill="#f5f5f5"/>
-    <rect x="620" y="260" width="180" height="40" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
-    <text x="710" y="284" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">CPU fallback</text>
-    <text x="710" y="296" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">fresh model · no cache</text>
-    <rect x="240" y="320" width="160" height="40" rx="6" fill="#f5f5f5"/>
-    <rect x="240" y="320" width="160" height="40" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-    <text x="320" y="344" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">postprocess · threshold</text>
-    <rect x="460" y="384" width="180" height="40" rx="6" fill="#f5f5f5"/>
-    <rect x="460" y="384" width="180" height="40" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-    <text x="550" y="408" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">GradCAM (optional)</text>
+        <!-- Callouts -->
+        <text x="884" y="108" fill="#2d3142" font-size="14" font-family="'Instrument Serif', 'Noto Serif', serif" font-style="italic">other exceptions propagate</text>
+        <path d="M 880,112 Q 846,120 818,150" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="816" cy="152" r="2" fill="#2d3142"/>
+        <text x="916" y="492" fill="#2d3142" font-size="14" font-family="'Instrument Serif', 'Noto Serif', serif" font-style="italic">explain requested · model explainable</text>
+        <text x="916" y="512" fill="#2d3142" font-size="14" font-family="'Instrument Serif', 'Noto Serif', serif" font-style="italic">not the CPU fallback · at least one box kept</text>
+        <path d="M 908,498 Q 892,508 878,500" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="874" cy="500" r="2" fill="#2d3142"/>
 
-    <!-- Diamonds -->
-    <polygon points="320,212 380,240 320,268 260,240" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
-    <text x="320" y="244" fill="#2d3142" font-size="10" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">OOM?</text>
-    <polygon points="530,272 590,300 530,328 470,300" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
-    <text x="530" y="304" fill="#2d3142" font-size="10" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">OOM?</text>
-    <polygon points="320,376 380,404 320,432 260,404" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
-    <text x="320" y="408" fill="#2d3142" font-size="10" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">explain?</text>
-  </svg>
-
-  <p class="colophon">OOM x2 → free GPU cache → fresh CPU model (not kept; the adapter keeps only its primary-device model) · Grad-CAM skipped on fallback · non-OOM errors still raise</p>
-</div>
+        <line x1="40" y1="648" x2="1240" y2="648" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="664" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+        <rect x="40" y="680" width="24" height="12" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="72" y="690" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Start / end (oval)</text>
+        <rect x="212" y="680" width="24" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="244" y="690" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Step (rectangle)</text>
+        <polygon points="396,686 408,680 420,686 408,692" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="432" y="690" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Decision (diamond)</text>
+        <line x1="580" y1="688" x2="608" y2="688" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="616" y="690" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">CPU fallback</text>
+        <line x1="728" y1="688" x2="756" y2="688" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="764" y="690" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Flow</text>
+        <path d="M 840,692 Q 852,680 864,688" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="872" y="691" fill="#2d3142" font-size="12" font-family="'Instrument Serif', 'Noto Serif', serif" font-style="italic">Aside</text>
+      </svg>
+    </div>
+    <p class="caption"><code>InferenceEngine.run</code> in <code>backend/pipeline/inference.py</code>. The forward pass gets two tries on the primary device, freeing GPU memory after each out-of-memory error; the third attempt runs on the CPU with a freshly loaded model that is not cached. Errors that are not out-of-memory propagate unchanged. Scores at or above <code>score_floor</code> are kept; a Grad-CAM failure is logged and the result simply has no heatmap.</p>
+  </div>
 </body>
 </html>

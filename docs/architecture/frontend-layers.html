@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brain Tumor Detector frontend layers</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1280px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Layer stack · frontend/src</p>
+    <h1>Brain Tumor Detector · frontend layers</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="frontend-layers-title frontend-layers-desc">
+        <title id="frontend-layers-title">Brain Tumor Detector frontend layers</title>
+        <desc id="frontend-layers-desc">Layer stack of the React frontend from presentation-only components, through hooks and AuthContext, per-domain API modules, and the http and session transport, down to the backend REST API.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <line x1="160" y1="72" x2="1240" y2="72" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <line x1="160" y1="512" x2="1240" y2="512" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="60" y="68" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">CALLS</text>
+        <line x1="80" y1="80" x2="80" y2="500" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <polygon points="76,500 84,500 80,508" fill="#4f5d75"/>
+        <text x="60" y="528" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">NETWORK</text>
+        <line x1="160" y1="160" x2="1240" y2="160" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="180" y="112" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em" font-weight="600">01</text>
+        <text x="232" y="114" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">Components</text>
+        <text x="232" y="134" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Presentation only. No network calls; they render state and call hook callbacks.</text>
+        <text x="1220" y="110" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">Detector.tsx · History.tsx · CaseViewer.tsx</text>
+        <text x="1220" y="128" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">Login.tsx · Settings.tsx · Sidebar.tsx</text>
+        <rect x="160" y="160" width="1080" height="88" fill="rgba(191,69,32,0.08)"/>
+        <rect x="160" y="160" width="1080" height="88" fill="none" stroke="#bf4520" stroke-width="1"/>
+        <text x="180" y="200" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em" font-weight="600">02</text>
+        <text x="232" y="202" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">Hooks and AuthContext</text>
+        <text x="232" y="222" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Own state and server calls. The only callers of lib/api request functions.</text>
+        <text x="1220" y="198" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">lib/useDetector.ts · lib/useHistory.ts · lib/useCaseViewer.ts</text>
+        <text x="1220" y="216" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">lib/useModels.ts · lib/useDashboard.ts · context/AuthContext.tsx</text>
+        <line x1="160" y1="336" x2="1240" y2="336" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="180" y="288" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em" font-weight="600">03</text>
+        <text x="232" y="290" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">API modules</text>
+        <text x="232" y="310" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">One module per backend domain: typed endpoint helpers over http.ts.</text>
+        <text x="1220" y="286" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">lib/api/auth.ts · predict.ts · images.ts</text>
+        <text x="1220" y="304" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">lib/api/caseViewer.ts · models.ts · stats.ts</text>
+        <line x1="160" y1="424" x2="1240" y2="424" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="180" y="376" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em" font-weight="600">04</text>
+        <text x="232" y="378" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">Transport and session</text>
+        <text x="232" y="398" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">http.ts: JSON and error mapping. session.ts: token storage, refresh, authFetch.</text>
+        <text x="1220" y="374" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">http.ts: requestJson · requestBlob · errorDetail</text>
+        <text x="1220" y="392" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">session.ts: authFetch · refreshTokens · setTokens</text>
+        <text x="180" y="464" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em" font-weight="600">05</text>
+        <text x="232" y="466" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">Backend REST API</text>
+        <text x="232" y="486" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">FastAPI at VITE_API_URL. Predict calls use /v2 unless VITE_API_VERSION is v1.</text>
+        <text x="1220" y="462" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">/auth/* · /images · /case-viewer/*</text>
+        <text x="1220" y="480" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">/v2/predict/{model_type} · /v2/models</text>
+        <text x="160" y="548" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">RULE</text>
+        <text x="160" y="568" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="start">Components call no lib/api request function; they go through a hook or AuthContext (ARCHITECTURE.md).</text><text x="160" y="586" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="start">Importing types and pure helpers from lib/api is fine. npm run lint checks the hook rules.</text>
+
+        <line x1="40" y1="624" x2="1240" y2="624" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><text x="40" y="640" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text><rect x="40" y="652" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/><text x="60" y="660" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Focal layer: where state and server calls live</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
