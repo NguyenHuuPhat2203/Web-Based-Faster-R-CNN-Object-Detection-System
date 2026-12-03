@@ -1995,6 +1995,11 @@ canvas {
     margin-bottom: 0.75rem;
 }
 
+/* .btn fills its row by default; the back link should not. */
+.volume-header > .btn {
+    width: auto;
+}
+
 .volume-stage {
     position: relative;
     background: var(--bg);
