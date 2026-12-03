@@ -1,4 +1,6 @@
 import type { CaseViewerCase } from "../../lib/api/caseViewer";
+import { REGIONS } from "../../lib/regions";
+import { CompositionBar } from "./regions";
 
 interface CaseListProps {
   cases: CaseViewerCase[];
@@ -7,17 +9,26 @@ interface CaseListProps {
 
 export function CaseList({ cases, onSelect }: CaseListProps) {
   return (
-    <div className="stats case-grid">
+    <ul className="case-grid">
       {cases.map((c) => (
-        <button key={c.case_id} className="action-card case-card" onClick={() => onSelect(c)}>
-          <p className="eyebrow">CASE</p>
-          <h3>{c.case_id}</h3>
-          <p className="text-muted case-card-meta">
-            <strong className="text-accent">{c.volumes_cm3.total.toFixed(1)} cm³</strong>{" "}
-            tumor · {c.slices} slices
-          </p>
-        </button>
+        <li key={c.case_id}>
+          <button className="case-tile" onClick={() => onSelect(c)}>
+            <span className="case-tile-id mono">{c.case_id}</span>
+            <span className="case-tile-total">
+              <span className="num">{c.volumes_cm3.total.toFixed(1)}</span> cm³
+            </span>
+            <CompositionBar volumes={c.volumes_cm3} />
+            <span className="case-tile-regions">
+              {REGIONS.map((r) => (
+                <span key={r.key} title={`${r.name}, cm³`}>
+                  <span className={`dot dot-${r.key}`} />
+                  <span className="num">{c.volumes_cm3[r.key].toFixed(1)}</span>
+                </span>
+              ))}
+            </span>
+          </button>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

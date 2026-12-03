@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Eye, Ruler, Thermometer } from "lucide-react";
+import { Download, Ruler, Thermometer } from "lucide-react";
 import type { PredictionResult } from "../lib/api/predict";
 import { downloadBlob } from "../lib/download";
 import { drawScan } from "../lib/drawScan";
+import { scanNumber } from "../lib/format";
 import {
   canvasPointFromEvent,
   clearMeasurements,
   measureClick,
   type MeasureState,
 } from "../lib/scanViewer";
+import { Segmented } from "./Segmented";
 
 type ViewMode = "original" | "annotated" | "split";
 
-const VIEW_MODES: { mode: ViewMode; label: string }[] = [
-  { mode: "annotated", label: "Annotated" },
-  { mode: "original", label: "Original" },
-  { mode: "split", label: "Side-by-side" },
+const VIEW_MODES: { value: ViewMode; label: string }[] = [
+  { value: "annotated", label: "Annotated" },
+  { value: "original", label: "Original" },
+  { value: "split", label: "Side by side" },
 ];
 
 const EMPTY_MEASURE: MeasureState = { start: null, list: [] };
@@ -24,15 +26,21 @@ interface ScanViewerProps {
   imageUrl: string;
   results: PredictionResult | null;
   threshold: number;
+  fileName: string;
+  /** Saved scan id; null until the detector has stored it. */
+  scanId: number | null;
+  /** Model and version that produced `results`, for the corner readout. */
+  modelLabel: string;
 }
 
 // The parent re-keys this component per scan, so every state below starts fresh for a new image.
-export function ScanViewer({ imageUrl, results, threshold }: ScanViewerProps) {
+export function ScanViewer({ imageUrl, results, threshold, fileName, scanId, modelLabel }: ScanViewerProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("annotated");
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [decodedHeatmap, setDecodedHeatmap] = useState<{ src: string; img: HTMLImageElement } | null>(null);
   const [measuring, setMeasuring] = useState(false);
   const [measure, setMeasure] = useState<MeasureState>(EMPTY_MEASURE);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
@@ -76,6 +84,12 @@ export function ScanViewer({ imageUrl, results, threshold }: ScanViewerProps) {
     render();
   }, [render, viewMode]);
 
+  const handleImageLoad = () => {
+    const img = imgRef.current;
+    if (img) setSize({ width: img.naturalWidth, height: img.naturalHeight });
+    render();
+  };
+
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!measuring || !canvasRef.current) return;
     setMeasure((prev) => measureClick(prev, canvasPointFromEvent(e, canvasRef.current!)));
@@ -96,14 +110,21 @@ export function ScanViewer({ imageUrl, results, threshold }: ScanViewerProps) {
   const showImage = !results || viewMode !== "annotated";
 
   return (
-    <div className="text-center">
-      <div className={`preview-container${viewMode === "split" ? " split" : ""}`}>
+    <>
+      <div className="stage-bar">
+        <span className="stage-title">{fileName}</span>
+        {results && (
+          <Segmented label="View" options={VIEW_MODES} value={viewMode} onChange={setViewMode} />
+        )}
+      </div>
+
+      <div className={`stage-view${viewMode === "split" && results ? " split" : ""}`}>
         <img
           ref={imgRef}
           src={imageUrl}
-          alt="Preview"
+          alt={`MRI slice ${fileName}`}
           hidden={!showImage}
-          onLoad={() => render()}
+          onLoad={handleImageLoad}
         />
         <canvas
           ref={canvasRef}
@@ -112,53 +133,51 @@ export function ScanViewer({ imageUrl, results, threshold }: ScanViewerProps) {
           onClick={handleCanvasClick}
           onMouseMove={handleCanvasMove}
         />
+        {results && (
+          <>
+            <span className="readout readout-tl">{scanId ? scanNumber(scanId) : "Not saved"}</span>
+            <span className="readout readout-tr">{modelLabel}</span>
+            {size && (
+              <span className="readout readout-bl">
+                {size.width} × {size.height} px
+              </span>
+            )}
+            <span className="readout readout-br">Threshold {Math.round(threshold * 100)}%</span>
+          </>
+        )}
       </div>
 
       {results && (
-        <div className="view-toolbar">
-          <div className="toolbar-group">
-            <Eye size={14} />
-            {VIEW_MODES.map(({ mode, label }) => (
-              <button
-                key={mode}
-                className={`btn btn-tiny ${viewMode === mode ? "active" : ""}`}
-                onClick={() => setViewMode(mode)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
+        <div className="stage-bar stage-tools">
           {results.heatmap && (
             <button
-              className={`btn btn-tiny ${showHeatmap ? "active" : ""}`}
+              className="btn btn-sm"
+              aria-pressed={showHeatmap}
               onClick={() => setShowHeatmap(!showHeatmap)}
             >
-              <Thermometer size={14} /> {showHeatmap ? "Hide Heatmap" : "Heatmap"}
+              <Thermometer size={16} /> Heatmap
             </button>
           )}
-
           <button
-            className={`btn btn-tiny ${measuring ? "active" : ""}`}
+            className="btn btn-sm"
+            aria-pressed={measuring}
             onClick={() => {
               setMeasuring(!measuring);
               setMeasure((prev) => ({ ...prev, start: null }));
             }}
           >
-            <Ruler size={14} /> {measuring ? "Done Measuring" : "Measure"}
+            <Ruler size={16} /> Measure
           </button>
-
           {measure.list.length > 0 && (
-            <button className="btn btn-tiny" onClick={() => setMeasure(clearMeasurements())}>
-              Clear Lines
+            <button className="btn btn-sm" onClick={() => setMeasure(clearMeasurements())}>
+              Clear measurements
             </button>
           )}
-
-          <button className="btn btn-tiny" onClick={downloadAnnotated}>
-            <Download size={14} /> Download
+          <button className="btn btn-sm stage-tools-end" onClick={downloadAnnotated}>
+            <Download size={16} /> Download PNG
           </button>
         </div>
       )}
-    </div>
+    </>
   );
 }

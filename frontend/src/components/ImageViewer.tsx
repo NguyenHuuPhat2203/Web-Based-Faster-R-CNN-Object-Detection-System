@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { X, Download, FileText, AlertCircle } from "lucide-react";
+import { X, Download, FileText } from "lucide-react";
 import { type PredictionResult } from "../lib/api/predict";
-import { DEFAULT_CONFIDENCE, displayLabel, visibleDetections } from "../lib/detections";
+import { DEFAULT_CONFIDENCE, displayLabel, isTumor, visibleDetections } from "../lib/detections";
 import { downloadBlob } from "../lib/download";
 import { drawScan } from "../lib/drawScan";
+import { count, percent, scanNumber } from "../lib/format";
 import { useScanImage } from "../lib/useScanImage";
 import { ConfidenceSlider } from "./ConfidenceSlider";
 
@@ -13,11 +14,13 @@ interface ImageViewerProps {
   onClose: () => void;
 }
 
+/** A stored scan, full size on the dark stage, with its boxes at an adjustable threshold. */
 export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
   const [decodedUrl, setDecodedUrl] = useState<string | null>(null);
   const [threshold, setThreshold] = useState(DEFAULT_CONFIDENCE);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -27,9 +30,19 @@ export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
+  // Keyboard focus starts inside the dialog and the page behind it stops scrolling.
+  useEffect(() => {
+    closeRef.current?.focus();
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
+
   const { blobUrl, loading, error, results: effectiveResults, downloadImageReport } = useScanImage(imageId, results);
   const visible = effectiveResults ? visibleDetections(effectiveResults, threshold) : [];
-  const topDetection = visible.reduce<(typeof visible)[number] | null>(
+  const strongest = visible.reduce<(typeof visible)[number] | null>(
     (best, d) => (!best || d.score > best.score ? d : best),
     null,
   );
@@ -59,62 +72,66 @@ export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
   };
 
   return (
-    <div className="viewer-overlay" onClick={onClose}>
-      <div className="viewer-modal" onClick={(e) => e.stopPropagation()}>
-        {/* Close button at top-left */}
-        <button className="viewer-close" onClick={onClose} title="Close">
-          <X size={20} />
-        </button>
-
-        {/* Toolbar */}
-        <div className="viewer-toolbar">
-          <button className="btn btn-tiny" onClick={handleDownloadAnnotated} title="Download Annotated">
-            <Download size={14} /> Download
-          </button>
-          <button className="btn btn-tiny" onClick={downloadImageReport} title="Download Report">
-            <FileText size={14} /> Report
-          </button>
-          <label className="threshold-label viewer-threshold">
-            Conf: <strong>{(threshold * 100).toFixed(0)}%</strong>
-            <ConfidenceSlider value={threshold} onChange={setThreshold} />
-          </label>
+    <div className="lightbox" onClick={onClose}>
+      <div
+        className="lightbox-panel stage"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lightbox-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="stage-bar">
+          <h2 className="stage-title mono" id="lightbox-title">
+            {scanNumber(imageId)}
+          </h2>
+          <div className="lightbox-tools">
+            <label className="lightbox-threshold">
+              Threshold
+              <ConfidenceSlider value={threshold} onChange={setThreshold} />
+              <output className="num">{Math.round(threshold * 100)}%</output>
+            </label>
+            <button className="btn btn-sm" onClick={handleDownloadAnnotated} disabled={!imageReady}>
+              <Download size={16} /> Download PNG
+            </button>
+            <button className="btn btn-sm" onClick={downloadImageReport}>
+              <FileText size={16} /> Download report
+            </button>
+            <button ref={closeRef} className="btn btn-sm btn-icon" onClick={onClose} aria-label="Close">
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
-        {/* Image area */}
-        <div className="viewer-content">
-          {loading && (
-            <div className="viewer-status">
-              <div className="spinner" />
-              <p>Loading image&hellip;</p>
-            </div>
-          )}
+        <div className="lightbox-view">
+          {loading && <span className="spinner spinner-lg" role="status" aria-label="Loading the scan" />}
           {error && (
-            <div className="viewer-status">
-              <AlertCircle size={24} />
-              <p>{error}</p>
-            </div>
+            <p className="notice notice-error" role="alert">
+              {error}
+            </p>
           )}
           {blobUrl && (
             <>
-              <img
-                ref={imgRef}
-                src={blobUrl}
-                alt="Scan"
-                className="viewer-source-image"
-                onLoad={() => setDecodedUrl(blobUrl)}
-              />
-              <canvas ref={canvasRef} className="viewer-canvas" />
+              <img ref={imgRef} src={blobUrl} alt="" hidden onLoad={() => setDecodedUrl(blobUrl)} />
+              <canvas ref={canvasRef} role="img" aria-label={`Scan ${scanNumber(imageId)} with its detections`} />
             </>
           )}
         </div>
 
-        {/* Detection summary */}
-        {topDetection && (
-          <div className="viewer-summary">
-            <p><strong>{visible.length}</strong> detection{visible.length !== 1 ? "s" : ""}</p>
-            <p>Top class: <strong>{displayLabel(topDetection.labelName)}</strong></p>
-          </div>
-        )}
+        <div className="stage-bar lightbox-foot" aria-live="polite">
+          {strongest ? (
+            <span className="finding-label">
+              <span className={isTumor(strongest.labelName) ? "dot dot-finding" : "dot"} />
+              {displayLabel(strongest.labelName)} {percent(strongest.score)}
+              <span className="muted">
+                {count(visible.length, "detection")} at or above {Math.round(threshold * 100)}%
+              </span>
+            </span>
+          ) : (
+            <span className="muted">
+              {effectiveResults ? `No detection at or above ${Math.round(threshold * 100)}%.` : "Loading detections…"}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

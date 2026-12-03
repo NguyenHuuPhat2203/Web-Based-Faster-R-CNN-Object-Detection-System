@@ -13,22 +13,27 @@ interface WebcamCaptureProps {
   onError: (error: string) => void;
 }
 
-/** Message and Retry button shown when the camera cannot be used. */
-function CameraProblem({ icon, title, hint, onRetry }: {
+/** Stage content while the camera is off or unusable: a message and one action. */
+function CameraMessage({ icon, title, hint, children }: {
   icon: ReactNode;
   title: string;
   hint: string;
-  onRetry: () => void;
+  children: ReactNode;
 }) {
   return (
-    <div className="webcam-status">
-      {icon}
-      <p><strong>{title}</strong></p>
-      <p className="text-muted">{hint}</p>
-      <button className="btn btn-secondary webcam-retry" onClick={onRetry}>
-        <RotateCcw size={16} /> Retry
-      </button>
-    </div>
+    <>
+      <div className="stage-bar">
+        <span className="stage-title muted">Webcam</span>
+      </div>
+      <div className="stage-view">
+        <div className="stage-message">
+          {icon}
+          <p className="stage-message-title">{title}</p>
+          <p className="muted">{hint}</p>
+          {children}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -61,67 +66,70 @@ export function WebcamCapture({ model, threshold, onResult, onError }: WebcamCap
 
   if (state === "init") {
     return (
-      <div className="webcam-init">
+      <CameraMessage
+        icon={<Camera size={28} />}
+        title="Point the camera at a printed or on-screen slice"
+        hint="The browser asks for camera access first. Frames are sent only when you press Capture."
+      >
         <button className="btn btn-primary" onClick={start}>
-          <Camera size={20} /> Start Webcam
+          Start the camera
         </button>
-      </div>
+      </CameraMessage>
     );
   }
 
   if (state === "requesting") {
     return (
-      <div className="webcam-status">
-        <div className="spinner" />
-        <p>Requesting camera access&hellip;</p>
-      </div>
+      <CameraMessage
+        icon={<span className="spinner spinner-lg" />}
+        title="Waiting for camera access"
+        hint="Allow the camera in the browser prompt."
+      >
+        {null}
+      </CameraMessage>
     );
   }
 
-  if (state === "denied") {
+  if (state === "denied" || state === "error") {
+    const denied = state === "denied";
     return (
-      <CameraProblem
-        icon={<CameraOff size={32} />}
-        title="Camera access denied"
-        hint="Please allow camera access in your browser settings and reload."
-        onRetry={stop}
-      />
-    );
-  }
-
-  if (state === "error") {
-    return (
-      <CameraProblem
-        icon={<AlertCircle size={32} />}
-        title="Camera unavailable"
-        hint="No camera found or a hardware error occurred."
-        onRetry={stop}
-      />
+      <CameraMessage
+        icon={denied ? <CameraOff size={28} /> : <AlertCircle size={28} />}
+        title={denied ? "Camera access is blocked" : "No camera is available"}
+        hint={
+          denied
+            ? "Allow the camera for this site in the browser settings, then try again."
+            : "Connect a camera or close other apps that use it, then try again."
+        }
+      >
+        <button className="btn" onClick={stop}>
+          <RotateCcw size={16} /> Try again
+        </button>
+      </CameraMessage>
     );
   }
 
   return (
-    <div className="webcam-active">
-      <div className="webcam-viewfinder">
-        <video ref={videoRef} autoPlay playsInline muted className="webcam-video" />
-        <canvas ref={canvasOverlayRef} className="webcam-overlay" />
+    <>
+      <div className="stage-bar">
+        <span className="stage-title">Webcam</span>
+        <span className="live-badge">Live</span>
       </div>
-      <div className="webcam-controls">
-        <button
-          className="btn btn-primary"
-          onClick={captureAndPredict}
-          disabled={capturing || !model}
-        >
-          {capturing ? (
-            <><span className="spinner-small" /> Analyzing&hellip;</>
-          ) : (
-            <><Camera size={18} /> Capture & Detect</>
-          )}
+      <div className="stage-view">
+        <div className="webcam-viewfinder">
+          <video ref={videoRef} autoPlay playsInline muted />
+          <canvas ref={canvasOverlayRef} />
+        </div>
+      </div>
+      <div className="stage-bar stage-tools">
+        <button className="btn btn-primary btn-sm" onClick={captureAndPredict} disabled={capturing || !model}>
+          {capturing ? <span className="spinner spinner-sm" /> : <Camera size={16} />}
+          {capturing ? "Detecting…" : "Capture and detect"}
         </button>
-        <button className="btn btn-secondary" onClick={stopCamera}>
-          Stop Camera
+        <button className="btn btn-sm stage-tools-end" onClick={stopCamera}>
+          Stop the camera
         </button>
       </div>
-    </div>
+    </>
   );
 }

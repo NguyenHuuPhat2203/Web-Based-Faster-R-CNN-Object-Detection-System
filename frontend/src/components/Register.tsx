@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { UserPlus, Mail, Lock, User, AlertCircle, ShieldCheck, Activity } from "lucide-react";
 import { useAuth } from "../context/useAuth";
 import { messageOf } from "../lib/api/http";
+import { AuthLayout } from "./auth/AuthLayout";
+import { Field } from "./Field";
+import { StatusBanner } from "./StatusBanner";
 
 export function Register() {
   const { register, isAuth } = useAuth();
@@ -18,7 +20,7 @@ export function Register() {
     setError("");
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError("The two passwords do not match.");
       return;
     }
 
@@ -26,7 +28,7 @@ export function Register() {
     try {
       await register(email, username, password);
     } catch (err) {
-      setError(messageOf(err, "Registration failed"));
+      setError(messageOf(err, "The account could not be created."));
     } finally {
       setSubmitting(false);
     }
@@ -35,97 +37,64 @@ export function Register() {
   if (isAuth) return <Navigate to="/" replace />;
 
   return (
-    <div className="auth-container">
-      <div className="auth-card glass-card">
-        {/* Branding */}
-        <div className="auth-brand">
-          <h2 className="auth-title">
-            <UserPlus size={26} /> NeuroScan AI
-          </h2>
-          <p className="auth-tagline">
-            Create your clinical account
-          </p>
-        </div>
-
-        {error && (
-          <div className="auth-error">
-            <AlertCircle size={18} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <div className="input-group">
-            <Mail size={18} />
-            <input
-              type="email"
-              placeholder="Email Address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoFocus
-            />
-          </div>
-
-          <div className="input-group">
-            <User size={18} />
-            <input
-              type="text"
-              placeholder="Username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              minLength={2}
-            />
-          </div>
-
-          <div className="input-group">
-            <Lock size={18} />
-            <input
-              type="password"
-              placeholder="Password (min 6 chars)"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-            />
-          </div>
-
-          <div className="input-group">
-            <Lock size={18} />
-            <input
-              type="password"
-              placeholder="Confirm password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          <button className="btn btn-primary" type="submit" disabled={submitting}>
-            {submitting ? "Creating account…" : "Create Account"}
-          </button>
-        </form>
-
-        <p className="auth-switch">
-          Already have an account?{" "}
-          <Link className="link-btn" to="/login">
-            Sign In
-          </Link>
-        </p>
-
-        {/* Status & Security footer */}
-        <div className="login-status">
-          <span className="login-status-item">
-            <Activity size={12} />
-            <span className="text-accent">System Operational</span>
-          </span>
-          <span className="login-status-item">
-            <ShieldCheck size={12} />
-            Secure session
-          </span>
-        </div>
+    <AuthLayout>
+      <div className="auth-head">
+        <h2 className="section-title">Create an account</h2>
+        <p className="muted">Your scans, results and PDF reports are kept under this account.</p>
       </div>
-    </div>
+
+      {error && <StatusBanner>{error}</StatusBanner>}
+
+      <form className="auth-fields" onSubmit={handleSubmit}>
+        <Field
+          label="Email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          autoFocus
+        />
+        <Field
+          label="Name"
+          type="text"
+          autoComplete="name"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          required
+          minLength={2}
+          hint="Shown in your account menu."
+        />
+        <Field
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          minLength={6}
+          hint="At least 6 characters."
+        />
+        <Field
+          label="Repeat password"
+          type="password"
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          required
+        />
+        <button className="btn btn-primary btn-block" type="submit" disabled={submitting}>
+          {submitting && <span className="spinner spinner-sm" />}
+          {submitting ? "Creating account…" : "Create account"}
+        </button>
+      </form>
+
+      <p className="auth-switch">
+        Already registered?{" "}
+        <Link className="link" to="/login">
+          Sign in
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }

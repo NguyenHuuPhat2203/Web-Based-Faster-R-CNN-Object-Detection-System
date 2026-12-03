@@ -48,7 +48,12 @@ export function useCaseViewer() {
         const { Niivue: NiivueCtor } = await import("@niivue/niivue");
         // Dynamic on purpose: keeps the ~2 MB WebGL library out of the main bundle until a case is opened.
         if (cancelled) return;
-        nv = new NiivueCtor({ dragAndDropEnabled: false });
+        // Black like the other scan viewports; marker-yellow crosshair.
+        nv = new NiivueCtor({
+          dragAndDropEnabled: false,
+          backColor: [0, 0, 0, 1],
+          crosshairColor: [0.965, 0.878, 0.086, 1],
+        });
         await nv.attachToCanvas(canvas);
         if (cancelled) return;
         await loadCaseVolumes(nv, selected.case_id, "expert");

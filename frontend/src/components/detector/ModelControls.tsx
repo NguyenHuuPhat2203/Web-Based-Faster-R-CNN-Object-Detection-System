@@ -1,5 +1,12 @@
-import { Activity, Camera, Cpu } from "lucide-react";
 import type { ModelInfo } from "../../lib/api/models";
+import { Segmented } from "../Segmented";
+
+type InputMode = "file" | "webcam";
+
+const INPUT_MODES: { value: InputMode; label: string }[] = [
+  { value: "file", label: "Image file" },
+  { value: "webcam", label: "Webcam" },
+];
 
 interface ModelControlsProps {
   models: ModelInfo[];
@@ -8,60 +15,53 @@ interface ModelControlsProps {
   onModelChange: (modelType: string) => void;
   useWebcam: boolean;
   onToggleWebcam: () => void;
-  processing: boolean;
 }
 
-/** Architecture picker, upload/webcam switch and processing status. */
+/** Which model runs and where the slice comes from. */
 export function ModelControls({
   models,
   model,
   onModelChange,
   useWebcam,
   onToggleWebcam,
-  processing,
 }: ModelControlsProps) {
   return (
-    <div className="control-group">
-      <div className="control-group-title">
-        <Cpu size={14} />
-        Model &amp; Hardware
-      </div>
-      <div className="control-row">
-        <span className="control-label">Architecture</span>
-        <select
-          className="control-select"
-          value={model?.model_type ?? ""}
-          disabled={!model}
-          onChange={(e) => onModelChange(e.target.value)}
-        >
-          {models.map((m) => (
-            <option key={m.model_type} value={m.model_type}>{m.display_name}</option>
-          ))}
-        </select>
-      </div>
-      <div className="control-row">
-        <span className="control-label">
-          <Camera size={12} />
-          Input Mode
-        </span>
-        <button
-          className={`btn btn-tiny mode-toggle ${useWebcam ? "active" : ""}`}
-          onClick={onToggleWebcam}
-        >
-          {useWebcam ? "Upload" : "Webcam"}
-        </button>
-      </div>
-      {processing && (
-        <div className="control-row">
-          <span className="control-label">
-            <Activity size={12} />
-            Status
-          </span>
-          <span className="control-value sm">
-            processing…
-          </span>
-        </div>
-      )}
-    </div>
+    <>
+      <section className="control">
+        <h2 className="control-title">Model</h2>
+        {model ? (
+          <>
+            <Segmented
+              block
+              label="Model"
+              options={models.map((m) => ({ value: m.model_type, label: m.display_name }))}
+              value={model.model_type}
+              onChange={onModelChange}
+            />
+            <p className="control-note">
+              Version <span className="mono">{model.model_version}</span>.{" "}
+              {model.explainable
+                ? "Also returns a Grad-CAM heatmap of the regions that drove the result."
+                : "This model returns boxes only, no heatmap."}
+            </p>
+          </>
+        ) : (
+          <p className="control-note">Loading the model list…</p>
+        )}
+      </section>
+
+      <section className="control">
+        <h2 className="control-title">Input</h2>
+        <Segmented
+          block
+          label="Input"
+          options={INPUT_MODES}
+          value={useWebcam ? "webcam" : "file"}
+          onChange={(mode) => {
+            if ((mode === "webcam") !== useWebcam) onToggleWebcam();
+          }}
+        />
+      </section>
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Info, LogOut, ShieldAlert } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { messageOf } from "../../lib/api/http";
 import { StatusBanner } from "../StatusBanner";
@@ -13,28 +13,36 @@ export function AccountPanel() {
     try {
       await logoutAll();
     } catch (err) {
-      setError(messageOf(err, "Sign out failed"));
+      setError(messageOf(err, "Signing out everywhere failed. Try again."));
     }
   };
 
   return (
-    <div className="settings-card danger-zone">
-      <h2 className="settings-section-title"><ShieldAlert size={18} /> Account</h2>
-      <div className="account-details">
-        <div className="account-identity">
-          <Info size={16} />
-          <p>{user ? `Signed in as ${user.email}` : "NeuroScan AI"}</p>
-        </div>
+    <section className="settings-row" aria-labelledby="sessions-title">
+      <div className="settings-intro">
+        <h2 className="section-title" id="sessions-title">Sign-in</h2>
+        <p>
+          Signing out everywhere ends every session, this one included. Use it after signing in on
+          a shared computer.
+        </p>
+      </div>
+      <div className="settings-form">
         {error && <StatusBanner>{error}</StatusBanner>}
-        <div className="settings-actions">
-          <button className="btn btn-danger" onClick={logout}>
-            <LogOut size={16} /> Sign Out
+        {user && (
+          <dl className="facts settings-facts">
+            <dt>Signed in as</dt>
+            <dd>{user.email}</dd>
+          </dl>
+        )}
+        <div className="btn-row">
+          <button className="btn" onClick={logout}>
+            <LogOut size={16} /> Sign out
           </button>
-          <button className="btn btn-ghost" onClick={handleLogoutAll}>
-            <LogOut size={16} /> Sign Out Everywhere
+          <button className="btn btn-danger" onClick={handleLogoutAll}>
+            Sign out on all devices
           </button>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

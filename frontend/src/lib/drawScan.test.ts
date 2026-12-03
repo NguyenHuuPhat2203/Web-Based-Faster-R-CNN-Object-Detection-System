@@ -67,19 +67,26 @@ describe("drawScan", () => {
     expect(calls.filter((c) => c.startsWith("strokeRect")).length).toBe(1);
   });
 
+  it("draws the strongest box last so its label is not covered", () => {
+    const { ctx, calls } = fakeCtx();
+    drawScan(ctx, img, overlays({ scores: [0.9, 0.6] }));
+    const labels = calls.filter((c) => c.startsWith("fillText:"));
+    expect(labels.map((c) => c.split(":")[1])).toEqual(["Class 1 60.0%", "Class 1 90.0%"]);
+  });
+
   it("draws the label bar above the box when there is room", () => {
     const { ctx, calls } = fakeCtx();
     drawScan(ctx, img, overlays({ boxes: [[10, 40, 60, 80]], scores: [0.9] }));
     // bar: fillRect(xmin, ymin - barHeight, textWidth + 2 * pad, barHeight)
     const bar = calls.find((c) => c.startsWith("fillRect:"));
-    expect(bar).toBe("fillRect:10:14:124:26"); // textWidth=112 (14 chars x 8px) + 12
+    expect(bar).toBe("fillRect:10:14:116:26"); // "Class 1 90.0%": 13 chars x 8px + 12
   });
 
   it("keeps the label bar on the canvas when the box touches the top edge", () => {
     const { ctx, calls } = fakeCtx();
     drawScan(ctx, img, overlays({ boxes: [[10, 5, 60, 40]], scores: [0.9] }));
     const bar = calls.find((c) => c.startsWith("fillRect:"));
-    expect(bar).toBe("fillRect:10:5:124:26");
+    expect(bar).toBe("fillRect:10:5:116:26");
   });
 
   it("draws dashed measurement lines with px labels", () => {
@@ -87,7 +94,7 @@ describe("drawScan", () => {
     drawScan(ctx, img, overlays({ measurements: [{ x1: 0, y1: 0, x2: 40, y2: 30 }] }));
     const strokes = calls.filter((c) => c === "stroke");
     expect(strokes.length).toBe(1);
-    expect(calls.some((c) => c.startsWith("fillText:50px"))).toBe(true);
+    expect(calls.some((c) => c.startsWith("fillText:50 px"))).toBe(true);
   });
 
   it("draws the live measurement preview line", () => {

@@ -10,12 +10,14 @@ import { Detector } from "./components/Detector";
 import { CaseViewer } from "./components/CaseViewer";
 import { History } from "./components/History";
 import { Settings } from "./components/Settings";
+import { Mark } from "./components/Mark";
 
 function LoadingScreen() {
   return (
-    <div className="loading-screen stacked">
-      <div className="spinner" />
-      <p className="loading-caption">NeuroScan AI — Loading</p>
+    <div className="splash" role="status">
+      <Mark className="brand-mark" />
+      <span className="spinner" />
+      <span className="visually-hidden">Loading NeuroScan</span>
     </div>
   );
 }

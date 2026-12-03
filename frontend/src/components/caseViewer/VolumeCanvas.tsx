@@ -1,48 +1,62 @@
 import type { RefObject } from "react";
-import { Boxes } from "lucide-react";
+import type { MaskSource } from "../../lib/niivueCase";
 import type { LoadState } from "../../lib/useCaseViewer";
+import { Segmented } from "../Segmented";
+
+type ViewKind = "3d" | "slices";
+
+const VIEWS: { value: ViewKind; label: string }[] = [
+  { value: "3d", label: "3D" },
+  { value: "slices", label: "Slices" },
+];
 
 interface VolumeCanvasProps {
-  caseId: string;
   canvasRef: RefObject<HTMLCanvasElement>;
   loadState: LoadState;
+  maskSource: MaskSource;
   view3d: boolean;
   onSetView: (to3d: boolean) => void;
-  onBack: () => void;
 }
 
-/** NiiVue canvas card: back button, 3D/Slices switch, load overlays. */
-export function VolumeCanvas({ caseId, canvasRef, loadState, view3d, onSetView, onBack }: VolumeCanvasProps) {
+/** NiiVue canvas on the stage: the T1-CE volume with the chosen tumor mask. */
+export function VolumeCanvas({ canvasRef, loadState, maskSource, view3d, onSetView }: VolumeCanvasProps) {
   return (
-    <div className="card">
-      <div className="card-header volume-header">
-        <button className="btn btn-tiny" onClick={onBack}>
-          ← All cases
-        </button>
-        <div className="btn-group">
-          <button className={`btn btn-tiny ${view3d ? "active" : ""}`} onClick={() => onSetView(true)}>3D</button>
-          <button className={`btn btn-tiny ${!view3d ? "active" : ""}`} onClick={() => onSetView(false)}>Slices</button>
-        </div>
-        <strong>{caseId}</strong>
+    <section className="stage scan-stage" aria-label="Volume">
+      <div className="stage-bar">
+        <span className="stage-title">
+          T1 contrast-enhanced, {maskSource === "expert" ? "expert mask" : "SwinUNETR mask"}
+        </span>
+        <Segmented
+          label="View"
+          options={VIEWS}
+          value={view3d ? "3d" : "slices"}
+          onChange={(v) => onSetView(v === "3d")}
+          disabled={loadState !== "done"}
+        />
       </div>
 
-      <div className="volume-stage">
+      <div className="volume-view">
         <canvas ref={canvasRef} className="volume-canvas" />
         {loadState === "loading" && (
-          <div className="loading-screen volume-overlay">
-            <div className="spinner" />
-            <p className="volume-overlay-text">Loading volume…</p>
+          <div className="volume-overlay" role="status">
+            <span className="spinner spinner-lg" />
+            Loading the volume…
           </div>
         )}
         {loadState === "error" && (
-          <div className="loading-screen volume-overlay">
-            <p className="volume-overlay-text error">Could not load volume</p>
+          <div className="volume-overlay" role="alert">
+            The volume could not be loaded.
           </div>
         )}
       </div>
-      <p className="text-muted volume-hint panel-note-row">
-        <Boxes size={14} /> left drag = rotate · scroll = zoom · right drag = pan
-      </p>
-    </div>
+
+      <div className="stage-bar stage-tools">
+        <span className="muted volume-hint">
+          {view3d
+            ? "Drag to rotate, scroll to zoom, right-drag to pan."
+            : "Click a view to move the crosshair, scroll to step through slices."}
+        </span>
+      </div>
+    </section>
   );
 }

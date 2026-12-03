@@ -35,6 +35,14 @@ export function confirmedDetections(image: ImageInfo): DetectionInfo[] {
   return image.detections.filter((d) => d.score >= min);
 }
 
+/** Highest-scoring confirmed detection, the one lists show for a scan; null when none. */
+export function strongestDetection(image: ImageInfo): DetectionInfo | null {
+  return confirmedDetections(image).reduce<DetectionInfo | null>(
+    (best, d) => (!best || d.score > best.score ? d : best),
+    null,
+  );
+}
+
 /** Stored image detections in the PredictionResult shape used by the viewers. */
 export function imageToPredictionResult(image: ImageInfo): PredictionResult {
   const detections = confirmedDetections(image);

@@ -1,0 +1,344 @@
+/* Scans: the dark stage, its corner readouts, thumbnails and tiles. */
+
+/* ── Stage: bar, black viewport, tool bar ─────────────────────────── */
+
+.scan-stage {
+  /* Tall enough for a 512 px slice at native size; the tool bar stays on screen. */
+  --stage-h: clamp(420px, calc(100vh - 390px), 680px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+}
+
+.stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  min-height: 56px;
+  padding: 10px var(--s-4);
+  border-bottom: 1px solid var(--rule);
+}
+
+.stage-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage-tools {
+  justify-content: flex-start;
+  gap: var(--s-2);
+  border-top: 1px solid var(--rule);
+  border-bottom: 0;
+}
+
+.stage-tools-end {
+  margin-left: auto;
+}
+
+.stage-view {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: var(--stage-h);
+  padding: var(--s-6) var(--s-4);
+  background: var(--stage-well);
+}
+
+/* Native resolution at most: scans are never upscaled past their own pixels. */
+.stage-view > img,
+.stage-view > canvas {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.stage-view.split > img,
+.stage-view.split > canvas {
+  max-width: calc(50% - 1px);
+}
+
+.stage-view canvas.measuring {
+  cursor: crosshair;
+}
+
+/* Corner readouts, as a radiology viewer prints them over the film. */
+.readout {
+  position: absolute;
+  color: var(--stage-muted);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  line-height: 1.2;
+  pointer-events: none;
+  text-shadow: 0 1px 2px #000;
+}
+
+.readout-tl {
+  top: 10px;
+  left: var(--s-4);
+}
+
+.readout-tr {
+  top: 10px;
+  right: var(--s-4);
+}
+
+.readout-bl {
+  bottom: 10px;
+  left: var(--s-4);
+}
+
+.readout-br {
+  right: var(--s-4);
+  bottom: 10px;
+}
+
+/* Drop target framed by the detection bracket. */
+.drop-zone {
+  --reticle: rgba(247, 247, 247, 0.38);
+  --arm: 32px;
+  position: absolute;
+  inset: var(--s-5);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s-2);
+  padding: var(--s-5);
+  border-radius: var(--r-md);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--m-out) var(--m-ease);
+}
+
+.drop-zone:hover,
+.drop-zone.dragover {
+  --reticle: var(--marker);
+  background-color: rgba(246, 224, 22, 0.05);
+}
+
+.drop-zone:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.drop-icon {
+  margin-bottom: var(--s-2);
+  color: var(--stage-muted);
+}
+
+.drop-title {
+  color: var(--stage-ink);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.drop-hint {
+  color: var(--stage-muted);
+}
+
+.drop-button {
+  margin-top: var(--s-4);
+}
+
+/* Messages inside the stage (camera states). */
+.stage-message {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-2);
+  max-width: 44ch;
+  text-align: center;
+  color: var(--stage-muted);
+}
+
+.stage-message-title {
+  color: var(--stage-ink);
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.stage-message .btn {
+  margin-top: var(--s-4);
+}
+
+.webcam-viewfinder {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.webcam-viewfinder video {
+  max-width: 100%;
+  max-height: calc(var(--stage-h) - 64px);
+  border-radius: var(--r-sm);
+}
+
+.webcam-viewfinder canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--stage-muted);
+  font-size: var(--t-label);
+  font-weight: 500;
+}
+
+.live-badge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ncr);
+}
+
+@media (max-width: 639px) {
+  .scan-stage {
+    --stage-h: min(96vw, 440px);
+  }
+
+  .stage-view {
+    padding: var(--s-5) var(--s-2);
+  }
+
+  .drop-zone {
+    inset: var(--s-3);
+  }
+
+  .drop-title {
+    font-size: 19px;
+  }
+
+  .stage-bar .segmented {
+    width: 100%;
+  }
+}
+
+/* ── Thumbnails and tiles ─────────────────────────────────────────── */
+
+.summary {
+  max-width: 44ch;
+  margin-top: var(--s-3);
+  color: var(--fg-soft);
+  font-size: clamp(20px, 0.6vw + 15px, 24px);
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+
+.summary strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--stage-well);
+}
+
+.thumb-media {
+  position: absolute;
+  inset: 0;
+  transition: transform var(--m-image) var(--m-ease);
+}
+
+.thumb-media img,
+.thumb-media svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.thumb-box {
+  fill: none;
+  stroke: var(--marker);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.thumb-box.negative {
+  stroke: var(--stage-muted);
+  stroke-dasharray: 4 3;
+}
+
+.scan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--s-6) var(--s-5);
+}
+
+.scan-tile {
+  display: grid;
+  gap: var(--s-1);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  text-align: left;
+  transition: transform 180ms var(--m-ease);
+}
+
+.scan-tile .thumb {
+  margin-bottom: var(--s-2);
+}
+
+.scan-tile-name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scan-tile-date {
+  color: var(--fg-muted);
+  font-size: var(--t-small);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .scan-tile:hover {
+    transform: translateY(-2px);
+  }
+
+  .scan-tile:hover .thumb-media {
+    transform: scale(1.03);
+  }
+}
+
+.finding-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .scan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-5) var(--s-3);
+  }
+}

@@ -1,0 +1,102 @@
+/* Detector and case controls: one panel of divided sections beside the stage. */
+
+.controls {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+}
+
+.control {
+  display: grid;
+  align-content: start;
+  gap: var(--s-3);
+  padding: 20px;
+}
+
+.control + .control {
+  border-top: 1px solid var(--line);
+}
+
+.control-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.control-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.control-value {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.control-note {
+  color: var(--fg-muted);
+  font-size: var(--t-small);
+  line-height: 1.5;
+}
+
+.control-actions {
+  gap: var(--s-2);
+}
+
+.control-report {
+  margin-top: var(--s-2);
+}
+
+.finding-list {
+  display: grid;
+}
+
+.finding-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.finding-list li:first-child {
+  padding-top: 2px;
+}
+
+.finding-name {
+  font-weight: 500;
+}
+
+.finding-size {
+  grid-column: 2 / -1;
+  color: var(--fg-muted);
+  font-size: var(--t-small);
+}
+
+.facts dd.mono {
+  font-size: var(--t-small);
+}
+
+@media (max-width: 1099px) and (min-width: 640px) {
+  /* Under the stage the panel has room for two columns of sections. */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .control + .control {
+    border-top: 0;
+  }
+
+  .control {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .control:nth-child(odd) {
+    border-right: 1px solid var(--line);
+  }
+}

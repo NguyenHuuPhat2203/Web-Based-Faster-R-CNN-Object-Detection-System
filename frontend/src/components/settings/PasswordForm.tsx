@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { Lock, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { messageOf } from "../../lib/api/http";
+import { Field } from "../Field";
 import { StatusBanner, type FormMessage } from "../StatusBanner";
 
 export function PasswordForm() {
@@ -18,23 +18,23 @@ export function PasswordForm() {
     setMsg(null);
 
     if (newPassword !== confirmPassword) {
-      setMsg({ type: "error", text: "Passwords do not match" });
+      setMsg({ type: "error", text: "The two new passwords do not match." });
       return;
     }
     if (newPassword.length < 6) {
-      setMsg({ type: "error", text: "Password must be at least 6 characters" });
+      setMsg({ type: "error", text: "The new password needs at least 6 characters." });
       return;
     }
 
     setSubmitting(true);
     try {
       await changePassword(currentPassword, newPassword);
-      setMsg({ type: "success", text: "Password changed successfully!" });
+      setMsg({ type: "success", text: "Password changed. Your other devices were signed out." });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err) {
-      setMsg({ type: "error", text: messageOf(err, "Password change failed") });
+      setMsg({ type: "error", text: messageOf(err, "The password could not be changed.") });
     } finally {
       setSubmitting(false);
     }
@@ -43,52 +43,54 @@ export function PasswordForm() {
   const fieldType = showPasswords ? "text" : "password";
 
   return (
-    <div className="settings-card">
-      <h2 className="settings-section-title"><Lock size={18} /> Change Password</h2>
-      {msg && <StatusBanner type={msg.type}>{msg.text}</StatusBanner>}
-      <form onSubmit={handleSubmit}>
-        <div className="input-group">
-          <Lock size={18} />
+    <section className="settings-row" aria-labelledby="password-title">
+      <div className="settings-intro">
+        <h2 className="section-title" id="password-title">Password</h2>
+        <p>Changing it signs you out on every other device.</p>
+      </div>
+      <form className="settings-form" onSubmit={handleSubmit}>
+        {msg && <StatusBanner type={msg.type}>{msg.text}</StatusBanner>}
+        <Field
+          label="Current password"
+          type={fieldType}
+          autoComplete="current-password"
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+          required
+        />
+        <Field
+          label="New password"
+          type={fieldType}
+          autoComplete="new-password"
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          required
+          minLength={6}
+          hint="At least 6 characters."
+        />
+        <Field
+          label="Repeat new password"
+          type={fieldType}
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          required
+        />
+        <label className="check">
           <input
-            type={fieldType}
-            placeholder="Current password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            required
+            type="checkbox"
+            checked={showPasswords}
+            onChange={(e) => setShowPasswords(e.target.checked)}
           />
-        </div>
-        <div className="input-group">
-          <Lock size={18} />
-          <input
-            type={fieldType}
-            placeholder="New password (min 6 chars)"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            required
-            minLength={6}
-          />
-        </div>
-        <div className="input-group">
-          <Lock size={18} />
-          <input
-            type={fieldType}
-            placeholder="Confirm new password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            required
-          />
-        </div>
-        <div className="settings-actions">
+          Show passwords
+        </label>
+        <div className="btn-row">
           <button className="btn btn-primary" type="submit" disabled={submitting}>
-            {submitting ? "Updating…" : "Update Password"}
-          </button>
-          <button type="button" className="btn btn-ghost"
-            onClick={() => setShowPasswords(!showPasswords)}>
-            {showPasswords ? <EyeOff size={18} /> : <Eye size={18} />}
-            {showPasswords ? "Hide" : "Show"} Passwords
+            {submitting && <span className="spinner spinner-sm" />}
+            {submitting ? "Changing…" : "Change password"}
           </button>
         </div>
       </form>
-    </div>
+    </section>
   );
 }

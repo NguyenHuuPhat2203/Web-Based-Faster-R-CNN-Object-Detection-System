@@ -1,20 +1,17 @@
-import { Layers, Wand2 } from "lucide-react";
 import type { CaseVolume, SegmentationResult } from "../../lib/api/caseViewer";
 import type { MaskSource } from "../../lib/niivueCase";
 import type { SegState } from "../../lib/useCaseViewer";
+import { Segmented } from "../Segmented";
+import { REGIONS } from "../../lib/regions";
+import { CompositionBar } from "./regions";
 
-/** `key` doubles as the swatch's CSS class, which maps it to a theme color. */
-const REGION_META: { key: "ncr" | "ed" | "et"; label: string }[] = [
-  { key: "et", label: "ET · enhancing" },
-  { key: "ed", label: "ED · edema" },
-  { key: "ncr", label: "NCR · necrosis" },
+const MASKS: { value: MaskSource; label: string }[] = [
+  { value: "expert", label: "Expert" },
+  { value: "model", label: "SwinUNETR" },
 ];
 
-const pct = (part: number, total: number) =>
-  total > 0 ? ((part / total) * 100).toFixed(1) : "0.0";
-
 interface RegionVolumePanelProps {
-  volumes: CaseVolume;
+  expert: CaseVolume;
   maskSource: MaskSource;
   segState: SegState;
   maskBusy: boolean;
@@ -23,9 +20,9 @@ interface RegionVolumePanelProps {
   onRunSegmentation: () => void;
 }
 
-/** Per-region volumes with the expert/model mask switch and the segmentation trigger. */
+/** Mask switch, region volumes of both masks side by side, and the segmentation trigger. */
 export function RegionVolumePanel({
-  volumes,
+  expert,
   maskSource,
   segState,
   maskBusy,
@@ -34,54 +31,76 @@ export function RegionVolumePanel({
   onRunSegmentation,
 }: RegionVolumePanelProps) {
   const busy = maskBusy || segState === "running";
-  return (
-    <div className="card">
-      <div className="card-header">
-        <p className="eyebrow">TUMOR COMPOSITION</p>
-        <div className="btn-group">
-          <button
-            className={`btn btn-tiny ${maskSource === "expert" ? "active" : ""}`}
-            onClick={() => onSwitchMask("expert")}
-            disabled={busy}
-          >
-            Expert
-          </button>
-          <button
-            className={`btn btn-tiny ${maskSource === "model" ? "active" : ""}`}
-            onClick={() => onSwitchMask("model")}
-            disabled={busy}
-          >
-            Model
-          </button>
-        </div>
-      </div>
-      {REGION_META.map(({ key, label }) => (
-        <div key={key} className="region-row">
-          <span className={`region-swatch ${key}`} />
-          <span className="region-label">{label}</span>
-          <strong>{volumes[key].toFixed(1)} cm³</strong>
-          <span className="text-muted region-pct">
-            {pct(volumes[key], volumes.total)}%
-          </span>
-        </div>
-      ))}
-      <div className="region-total">
-        <span>Total</span>
-        <strong className="text-accent">{volumes.total.toFixed(1)} cm³</strong>
-      </div>
+  const model = predMetrics?.volumes_cm3;
+  const cell = (source: MaskSource) => (source === maskSource ? "num shown" : "num");
 
-      {maskSource === "expert" ? (
-        <button className="btn btn-primary region-run" onClick={onRunSegmentation} disabled={busy}>
-          <Wand2 size={16} /> {segState === "running" ? "Segmenting… ≈2 min" : "3D segmentation · SwinUNETR"}
-        </button>
-      ) : (
-        <div className="text-muted panel-note">
-          Mask from the SwinUNETR model{predMetrics ? ` · ${predMetrics.seconds}s GPU` : ""}
-        </div>
+  return (
+    <aside className="controls" aria-label="Tumor regions">
+      <section className="control">
+        <h2 className="control-title">Mask shown</h2>
+        <Segmented
+          block
+          label="Mask shown"
+          options={MASKS}
+          value={maskSource}
+          onChange={onSwitchMask}
+          disabled={busy}
+        />
+        <p className="control-note">
+          {maskSource === "expert"
+            ? "Manual segmentation from the BraTS 2021 release."
+            : `Predicted by SwinUNETR in ${predMetrics?.seconds ?? "–"} s on the server.`}
+        </p>
+      </section>
+
+      <section className="control">
+        <h2 className="control-title">Region volumes</h2>
+        <CompositionBar volumes={maskSource === "model" && model ? model : expert} />
+        <table className="region-table">
+          <thead>
+            <tr>
+              <th scope="col">Region</th>
+              <th scope="col" className={cell("expert")}>Expert</th>
+              {model && <th scope="col" className={cell("model")}>SwinUNETR</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {REGIONS.map((r) => (
+              <tr key={r.key}>
+                <th scope="row">
+                  <span className="region-name">
+                    <span className={`dot dot-${r.key}`} />
+                    {r.name} <span className="muted">{r.code}</span>
+                  </span>
+                </th>
+                <td className={cell("expert")}>{expert[r.key].toFixed(1)}</td>
+                {model && <td className={cell("model")}>{model[r.key].toFixed(1)}</td>}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td className={cell("expert")}>{expert.total.toFixed(1)}</td>
+              {model && <td className={cell("model")}>{model.total.toFixed(1)}</td>}
+            </tr>
+          </tfoot>
+        </table>
+        <p className="control-note">Volumes in cm³.</p>
+      </section>
+
+      {!model && (
+        <section className="control">
+          <button className="btn btn-primary btn-block" onClick={onRunSegmentation} disabled={busy}>
+            {segState === "running" && <span className="spinner spinner-sm" />}
+            {segState === "running" ? "Segmenting…" : "Run SwinUNETR segmentation"}
+          </button>
+          <p className="control-note">
+            Runs on the server and can take several minutes. The mask is kept for this case until
+            the server restarts.
+          </p>
+        </section>
       )}
-      <div className="text-muted panel-note panel-note-row">
-        <Layers size={14} /> {maskSource === "expert" ? "expert segmentation mask" : "predicted mask (inference ~2 min, cached)"}
-      </div>
-    </div>
+    </aside>
   );
 }

@@ -21,21 +21,18 @@ export function otherModel(
   return models.find((m) => m.model_type !== current);
 }
 
-const SCAN_TYPES = [
-  { pattern: "t1", badge: "neuro-t1", label: "NEURO_T1" },
-  { pattern: "t2", badge: "neuro-t2", label: "NEURO_T2" },
-  { pattern: "flair", badge: "flair", label: "FLAIR" },
-  { pattern: "diff", badge: "diffusion", label: "DIFFUSION" },
-  { pattern: "contrast", badge: "contrast", label: "CONTRAST" },
+const SEQUENCES = [
+  { pattern: "t1", label: "T1" },
+  { pattern: "t2", label: "T2" },
+  { pattern: "flair", label: "FLAIR" },
+  { pattern: "diff", label: "Diffusion" },
+  { pattern: "contrast", label: "Contrast" },
 ] as const;
 
-/** Badge for the MRI sequence named in a filename (first match wins), or null. */
-export function scanBadge(filename: string): { badge: string; label: string } | null {
+/** MRI sequence named in a filename (first match wins), or null. */
+export function sequenceLabel(filename: string): string | null {
   const lower = filename.toLowerCase();
-  for (const st of SCAN_TYPES) {
-    if (lower.includes(st.pattern)) return { badge: st.badge, label: st.label };
-  }
-  return null;
+  return SEQUENCES.find((s) => lower.includes(s.pattern))?.label ?? null;
 }
 
 export function filterHistory(

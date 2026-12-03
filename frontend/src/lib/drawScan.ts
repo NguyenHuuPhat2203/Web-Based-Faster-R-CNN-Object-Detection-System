@@ -3,6 +3,7 @@
 One place for how an annotated scan is drawn. Detector, ImageViewer and the
 webcam overlay all draw through here; annotation style changes here and nowhere else.
 Boxes are xyxy in original image pixels, so the canvas is sized to the image.
+Colours follow the app's palette: marker yellow means a tumor finding.
 */
 
 import { displayLabel, isTumor, labelNameAt } from "./detections";
@@ -18,15 +19,23 @@ export interface ScanOverlays {
   measure_start?: { x1: number; y1: number; x2: number; y2: number } | null;
 }
 
-const TUMOR_COLOR = "#10b981";
-const NEGATIVE_COLOR = "#64748b";
-const MEASURE_COLOR = "#f59e0b";
-const MEASURE_LABEL_BG = "rgba(245, 158, 11, 0.9)";
-const FONT_FAMILY = "Inter, system-ui, sans-serif";
+const FINDING_COLOR = "#f6e016";
+const NEGATIVE_COLOR = "#97a39c";
+const LABEL_INK = "#0d2a1c";
+/** Dark glow under every stroke so marks stay visible on bright tissue. */
+const HALO = "rgba(0, 0, 0, 0.8)";
+const MEASURE_COLOR = "#f7f7f7";
+const MEASURE_LABEL_BG = "rgba(13, 42, 28, 0.92)";
+const FONT_FAMILY = "Epilogue, system-ui, sans-serif";
 
 /** Stroke and font sizes are authored for ~640px images and grow with larger scans. */
 function drawScale(canvas: { width: number; height: number }): number {
   return Math.max(1, Math.max(canvas.width, canvas.height) / 640);
+}
+
+function setHalo(ctx: CanvasRenderingContext2D, blur: number): void {
+  ctx.shadowColor = blur > 0 ? HALO : "transparent";
+  ctx.shadowBlur = blur;
 }
 
 /** Draw detection boxes with labels onto an already-sized canvas (no background image). */
@@ -38,26 +47,32 @@ export function drawDetections(
   const fontSize = Math.round(14 * scale);
   const barHeight = Math.round(26 * scale);
   const pad = Math.round(6 * scale);
-  ctx.lineWidth = Math.max(2, Math.round(3 * scale));
-  ctx.font = `bold ${fontSize}px ${FONT_FAMILY}`;
+  ctx.lineWidth = Math.max(2, Math.round(2.5 * scale));
+  ctx.font = `600 ${fontSize}px ${FONT_FAMILY}`;
 
-  for (let i = 0; i < overlays.boxes.length; i++) {
+  // Weakest first, so where boxes overlap the strongest one and its label end on top.
+  const order = overlays.boxes
+    .map((_, i) => i)
+    .sort((a, b) => (overlays.scores[a] ?? 0) - (overlays.scores[b] ?? 0));
+  for (const i of order) {
     const score = overlays.scores[i] ?? 0;
     if (score < overlays.threshold) continue;
     const [xmin, ymin, xmax, ymax] = overlays.boxes[i];
     const labelName = labelNameAt(overlays, i);
-    const color = isTumor(labelName) ? TUMOR_COLOR : NEGATIVE_COLOR;
+    const color = isTumor(labelName) ? FINDING_COLOR : NEGATIVE_COLOR;
 
+    setHalo(ctx, 3 * scale);
     ctx.strokeStyle = color;
     ctx.strokeRect(xmin, ymin, xmax - xmin, ymax - ymin);
+    setHalo(ctx, 0);
 
-    const labelText = `${displayLabel(labelName)}: ${(score * 100).toFixed(1)}%`;
+    const labelText = `${displayLabel(labelName)} ${(score * 100).toFixed(1)}%`;
     const textWidth = ctx.measureText(labelText).width;
     // Keep the label bar on the canvas when the box touches the top edge.
     const barTop = ymin - barHeight < 0 ? ymin : ymin - barHeight;
     ctx.fillStyle = color;
     ctx.fillRect(xmin, barTop, textWidth + pad * 2, barHeight);
-    ctx.fillStyle = "white";
+    ctx.fillStyle = LABEL_INK;
     ctx.fillText(labelText, xmin + pad, barTop + barHeight / 2 + fontSize * 0.35);
   }
 }
@@ -84,9 +99,10 @@ export function drawScan(
   ctx.strokeStyle = MEASURE_COLOR;
   ctx.lineWidth = 2 * scale;
   ctx.setLineDash([6 * scale, 4 * scale]);
-  ctx.font = `bold ${Math.round(14 * scale)}px ${FONT_FAMILY}`;
+  ctx.font = `600 ${Math.round(14 * scale)}px ${FONT_FAMILY}`;
 
   for (const m of overlays.measurements ?? []) {
+    setHalo(ctx, 3 * scale);
     ctx.beginPath();
     ctx.moveTo(m.x1, m.y1);
     ctx.lineTo(m.x2, m.y2);
@@ -95,20 +111,21 @@ export function drawScan(
     ctx.setLineDash([]);
     ctx.fillStyle = MEASURE_COLOR;
     ctx.beginPath();
-    ctx.arc(m.x1, m.y1, 5 * scale, 0, Math.PI * 2);
+    ctx.arc(m.x1, m.y1, 4 * scale, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(m.x2, m.y2, 5 * scale, 0, Math.PI * 2);
+    ctx.arc(m.x2, m.y2, 4 * scale, 0, Math.PI * 2);
     ctx.fill();
+    setHalo(ctx, 0);
 
     const dist = Math.sqrt((m.x2 - m.x1) ** 2 + (m.y2 - m.y1) ** 2);
     const mx = (m.x1 + m.x2) / 2;
     const my = (m.y1 + m.y2) / 2;
-    const text = `${dist.toFixed(0)}px`;
+    const text = `${dist.toFixed(0)} px`;
     const tw = ctx.measureText(text).width;
     ctx.fillStyle = MEASURE_LABEL_BG;
-    ctx.fillRect(mx - tw / 2 - 4 * scale, my - 12 * scale, tw + 8 * scale, 20 * scale);
-    ctx.fillStyle = "white";
+    ctx.fillRect(mx - tw / 2 - 6 * scale, my - 12 * scale, tw + 12 * scale, 22 * scale);
+    ctx.fillStyle = MEASURE_COLOR;
     ctx.fillText(text, mx - tw / 2, my + 4 * scale);
     ctx.setLineDash([6 * scale, 4 * scale]);
   }
@@ -119,10 +136,12 @@ export function drawScan(
     ctx.strokeStyle = MEASURE_COLOR;
     ctx.lineWidth = 2 * scale;
     ctx.setLineDash([6 * scale, 4 * scale]);
+    setHalo(ctx, 3 * scale);
     ctx.beginPath();
     ctx.moveTo(m.x1, m.y1);
     ctx.lineTo(m.x2, m.y2);
     ctx.stroke();
+    setHalo(ctx, 0);
     ctx.setLineDash([]);
   }
 }

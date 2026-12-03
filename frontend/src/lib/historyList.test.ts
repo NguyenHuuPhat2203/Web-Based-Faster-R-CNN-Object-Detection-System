@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { confirmedDetections, type ImageInfo } from "./api/images";
 import type { ModelInfo } from "./api/models";
-import { filterHistory, otherModel, scanBadge } from "./historyList";
+import { filterHistory, otherModel, sequenceLabel } from "./historyList";
 
 function img(over: Partial<ImageInfo> & Pick<ImageInfo, "id" | "original_name">): ImageInfo {
   return {
@@ -108,13 +108,13 @@ describe("confirmedDetections", () => {
   });
 });
 
-describe("scanBadge", () => {
+describe("sequenceLabel", () => {
   it("names the sequence from the filename, case-insensitively", () => {
-    expect(scanBadge("Patient_FLAIR.png")?.label).toBe("FLAIR");
-    expect(scanBadge("scan-t2.jpg")?.badge).toBe("neuro-t2");
+    expect(sequenceLabel("Patient_FLAIR.png")).toBe("FLAIR");
+    expect(sequenceLabel("scan-t2.jpg")).toBe("T2");
   });
 
   it("returns null for unrecognised names", () => {
-    expect(scanBadge("scan.png")).toBeNull();
+    expect(sequenceLabel("scan.png")).toBeNull();
   });
 });

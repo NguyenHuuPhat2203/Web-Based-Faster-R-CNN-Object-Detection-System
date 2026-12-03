@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Outlet, useSearchParams } from "react-router-dom";
-import { Sidebar } from "./Sidebar";
+import { AppHeader } from "./AppHeader";
 import { ImageViewer } from "./ImageViewer";
 import { type PredictionResult } from "../lib/api/predict";
 
@@ -38,9 +38,9 @@ export function DashboardLayout() {
   }, [setSearchParams, viewId]);
 
   return (
-    <div className="dashboard-layout">
-      <Sidebar />
-      <main className="dashboard-content">
+    <div className="app">
+      <AppHeader />
+      <main className="app-main" id="main">
         <Outlet context={{ onViewImage: handleViewImage }} />
       </main>
       {viewId != null && (

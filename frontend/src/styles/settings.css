@@ -1,0 +1,56 @@
+/* Settings: one ruled row per topic, its explanation beside the form. */
+
+.settings {
+  border-top: 1px solid var(--line);
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--s-5) var(--s-8);
+  padding: var(--s-7) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-intro p {
+  max-width: 40ch;
+  margin-top: var(--s-2);
+  color: var(--fg-soft);
+}
+
+.settings-form {
+  display: grid;
+  gap: var(--s-4);
+  max-width: 520px;
+}
+
+.settings-form .btn-row {
+  margin-top: var(--s-2);
+}
+
+.settings-facts {
+  max-width: 420px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+@media (max-width: 799px) {
+  .settings-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--s-6) 0;
+  }
+}

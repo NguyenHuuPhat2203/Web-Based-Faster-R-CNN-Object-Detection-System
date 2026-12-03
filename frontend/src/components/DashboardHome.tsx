@@ -1,132 +1,110 @@
-import {
-  Scan,
-  AlertCircle,
-  Brain,
-  CalendarDays,
-  ArrowRight,
-  Image as ImageIcon,
-  CheckCircle,
-} from "lucide-react";
-import { useNavigate, useOutletContext } from "react-router-dom";
-import { confirmedDetections, imageToPredictionResult, type ImageInfo } from "../lib/api/images";
-import { isTumor } from "../lib/detections";
+import { Link, useOutletContext } from "react-router-dom";
+import { imageToPredictionResult } from "../lib/api/images";
+import { count, scanDate } from "../lib/format";
 import { useDashboard } from "../lib/useDashboard";
 import type { LayoutOutletContext } from "./DashboardLayout";
+import { FindingLabel, ScanThumb } from "./ScanThumb";
+import { StatusBanner } from "./StatusBanner";
 
 export function DashboardHome() {
-  const navigate = useNavigate();
   const { onViewImage } = useOutletContext<LayoutOutletContext>();
   const { stats, recentImages, thumbnails, loading, error, reload } = useDashboard();
 
-  const getStatusBadge = (img: ImageInfo) =>
-    confirmedDetections(img).some((d) => isTumor(d.label_name)) ? (
-      <span className="status-badge detection"><AlertCircle size={10} /> Detection</span>
-    ) : (
-      <span className="status-badge completed"><CheckCircle size={10} /> Completed</span>
-    );
-
   if (loading) {
     return (
-      <div className="page-container">
-        <div className="loading-state"><div className="spinner" /><p>Loading dashboard&hellip;</p></div>
+      <div className="page">
+        <div className="loading-row" role="status">
+          <span className="spinner" /> Loading your scans…
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="page-container">
-        <div className="error-state">
-          <AlertCircle size={24} />
-          <p>{error}</p>
-          <button className="btn btn-secondary" onClick={reload}>
-            Retry
-          </button>
-        </div>
+      <div className="page">
+        <StatusBanner
+          action={
+            <button className="btn btn-sm" onClick={reload}>
+              Try again
+            </button>
+          }
+        >
+          {error}
+        </StatusBanner>
       </div>
     );
   }
 
+  const scans = stats?.total_scans ?? 0;
+  const detections = stats?.total_detections ?? 0;
+  const thisMonth = stats?.scans_this_month ?? 0;
+
   return (
-    <div className="page-container">
-      <h1 className="page-title">Dashboard</h1>
+    <div className="page">
+      <header className="page-head">
+        <div>
+          <h1 className="page-title">Overview</h1>
+          {scans > 0 && (
+            <p className="summary">
+              <strong className="num">{count(scans, "scan")}</strong> analyzed with{" "}
+              <strong className="num">{count(detections, "detection")}</strong>.{" "}
+              <span className="muted">{thisMonth} this month.</span>
+            </p>
+          )}
+        </div>
+      </header>
 
-      {/* KPI Cards */}
-      <div className="stats-grid">
-        <div className="dashboard-stat-card">
-          <Scan size={22} className="stat-icon" />
-          <div>
-            <p className="stat-label">Total Scans</p>
-            <p className="stat-value">{stats?.total_scans ?? 0}</p>
+      {recentImages.length === 0 ? (
+        <div className="start-grid">
+          <section className="empty reticle">
+            <h2 className="panel-title">No scans yet</h2>
+            <p>
+              Upload an MRI slice and the detector boxes every tumor it finds. Each scan stays here
+              with its result and a PDF report.
+            </p>
+            <Link className="btn" to="/detector">
+              Open the detector
+            </Link>
+          </section>
+          <section className="empty reticle">
+            <h2 className="panel-title">Volumes in 3D</h2>
+            <p>
+              Open a BraTS 2021 case to turn the brain in 3D with its expert tumor mask, or segment
+              it with SwinUNETR.
+            </p>
+            <Link className="btn" to="/case-viewer">
+              Browse 3D cases
+            </Link>
+          </section>
+        </div>
+      ) : (
+        <section className="block" aria-labelledby="recent-title">
+          <div className="block-head">
+            <h2 className="section-title" id="recent-title">
+              Recent scans
+            </h2>
+            <Link className="link" to="/history">
+              See all scans
+            </Link>
           </div>
-        </div>
-        <div className="dashboard-stat-card">
-          <Brain size={22} className="stat-icon" />
-          <div>
-            <p className="stat-label">Detections Found</p>
-            <p className="stat-value">{stats?.total_detections ?? 0}</p>
-          </div>
-        </div>
-        <div className="dashboard-stat-card">
-          <CalendarDays size={22} className="stat-icon" />
-          <div>
-            <p className="stat-label">Scans This Month</p>
-            <p className="stat-value">{stats?.scans_this_month ?? 0}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="section">
-        <h2 className="section-title">Quick Actions</h2>
-        <div className="quick-actions">
-          <button className="action-card" onClick={() => navigate("/detector")}>
-            <Scan size={28} />
-            <span>Upload New Scan</span>
-            <p className="text-muted action-card-hint">Start new MRI analysis</p>
-            <ArrowRight size={16} />
-          </button>
-        </div>
-      </div>
-
-      {/* Recent Activity */}
-      <div className="section">
-        <div className="section-header">
-          <h2 className="section-title">Recent Activity</h2>
-          <button className="btn btn-ghost btn-compact" onClick={() => navigate("/history")}>
-            View All <ArrowRight size={14} />
-          </button>
-        </div>
-        {recentImages.length === 0 ? (
-          <div className="empty-state">
-            <ImageIcon size={32} />
-            <p>No scans yet. Upload an MRI to get started.</p>
-          </div>
-        ) : (
-          <div className="recent-list">
+          <ul className="scan-grid">
             {recentImages.map((img) => (
-              <button
-                key={img.id}
-                className="recent-item"
-                onClick={() => onViewImage(img.id, imageToPredictionResult(img))}
-              >
-                {thumbnails[img.id] ? (
-                  <img src={thumbnails[img.id]} alt={img.original_name} className="recent-thumb" />
-                ) : (
-                  <div className="recent-thumb" />
-                )}
-                <div className="recent-info">
-                  <span className="recent-name">{img.original_name}</span>
-                  <span className="recent-date">
-                    {new Date(img.uploaded_at).toLocaleDateString()}
-                  </span>
-                </div>
-                {getStatusBadge(img)}
-              </button>
+              <li key={img.id}>
+                <button
+                  className="scan-tile"
+                  onClick={() => onViewImage(img.id, imageToPredictionResult(img))}
+                >
+                  <ScanThumb image={img} url={thumbnails[img.id]} />
+                  <span className="scan-tile-name">{img.original_name}</span>
+                  <span className="scan-tile-date">{scanDate(img.uploaded_at)}</span>
+                  <FindingLabel image={img} />
+                </button>
+              </li>
             ))}
-          </div>
-        )}
-      </div>
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
