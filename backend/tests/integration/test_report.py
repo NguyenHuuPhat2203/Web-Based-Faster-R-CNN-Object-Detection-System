@@ -14,7 +14,7 @@ class TestReport:
     ) -> None:
         """Generate a PDF report for a stored scan."""
         client.post(
-            "/predict",
+            "/predict/faster-rcnn",
             files={"file": ("scan.png", png_bytes, "image/png")},
             headers=auth_headers,
         )

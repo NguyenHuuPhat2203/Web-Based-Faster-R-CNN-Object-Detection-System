@@ -63,16 +63,6 @@ class CaseSummary:
 
 
 @dataclass(frozen=True)
-class CaseSlice:
-    """One axial slice: raw base intensities and expert labels."""
-
-    slice_index: int
-    slices: int
-    base: np.ndarray
-    labels: np.ndarray
-
-
-@dataclass(frozen=True)
 class VolumeFile:
     """A NIfTI volume to download: a file on disk or in-memory bytes."""
 

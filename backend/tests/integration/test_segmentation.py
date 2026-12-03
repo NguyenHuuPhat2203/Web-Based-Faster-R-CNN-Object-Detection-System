@@ -19,8 +19,7 @@ from backend.services.ports import Segmentor
 from backend.services.segmentation_service import SegmentationService
 
 _CASE_ID = "BraTS2021_00001"
-_SEGMENT_URL = f"/v2/case-viewer/cases/{_CASE_ID}/segment"
-_V1_SEGMENT_URL = f"/case-viewer/cases/{_CASE_ID}/segment"
+_SEGMENT_URL = f"/case-viewer/cases/{_CASE_ID}/segment"
 
 
 class _FakeSegmentor:
@@ -78,23 +77,12 @@ def test_segment_returns_volumes_once(
     assert _FakeSegmentor.calls == 1
 
 
-def test_v1_segment_alias_returns_the_v2_body(
-    client: TestClient, auth_headers: dict[str, str], case_root
-) -> None:
-    """The deprecated v1 route answers with the same body as v2."""
-    v1 = client.post(_V1_SEGMENT_URL, headers=auth_headers)
-    v2 = client.post(_SEGMENT_URL, headers=auth_headers)
-
-    assert v1.status_code == 200
-    assert v1.json() == v2.json()
-
-
 def test_segment_missing_case_404(
     client: TestClient, auth_headers: dict[str, str], case_root
 ) -> None:
     """Unknown case returns 404."""
     response = client.post(
-        "/v2/case-viewer/cases/BraTS2021_99999/segment", headers=auth_headers
+        "/case-viewer/cases/BraTS2021_99999/segment", headers=auth_headers
     )
     assert response.status_code == 404
 

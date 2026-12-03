@@ -223,10 +223,6 @@ class CaseSource(Protocol):
         """Return the expert labels and spacing; raise ``NotFoundError``."""
         ...
 
-    def base_slice(self, case_id: str, z: int) -> np.ndarray:
-        """Return axial slice ``z`` of the T1-CE volume."""
-        ...
-
     def volume_path(self, case_id: str, kind: SourceVolumeKind) -> Path:
         """Return a source volume's path; raise ``NotFoundError`` if absent."""
         ...

@@ -77,17 +77,6 @@ def test_expert_segmentation_reports_unreadable_files(
         store.expert_segmentation("BraTS2021_99999")
 
 
-def test_base_slice_returns_float_slice(tmp_path, store: CaseStore) -> None:
-    """The T1-CE slice comes back as float32 with the right contrast."""
-    _write_case(tmp_path)
-
-    base = store.base_slice("BraTS2021_00001", 1)
-
-    assert base.dtype == np.float32
-    assert base.shape == (8, 8)
-    assert base.max() == 200
-
-
 def test_volume_path_resolves_and_raises(tmp_path, store: CaseStore) -> None:
     """Volume path points at the right file; unknown kind and missing case raise."""
     _write_case(tmp_path)

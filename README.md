@@ -68,7 +68,7 @@ backend/             FastAPI application package (main.py: app factory)
   domain/            entities, value objects, errors, clock (no framework)
   services/          use cases; ports.py lists what they need from outside
   api/               dependencies.py (composition root), errors.py, uploads.py
-  api/routers/       health, auth, predict (v1 + v2), images, case_viewer
+  api/routers/       health, auth, predict, images, case_viewer
   schemas/           Pydantic request/response models
   repositories/      persistence: orm.py table mapping, one repository per aggregate
   pipeline/          inference engine, model adapters, Grad-CAM

@@ -13,7 +13,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
-from ml.core.constants import FASTER_RCNN_MODEL_VERSION, YOLO_MODEL_VERSION
+from ml.core.constants import FASTER_RCNN_MODEL_VERSION, YOLO_MODEL_VERSION, ModelType
 
 from .metrics import INFERENCE_ERRORS, INFERENCE_LATENCY, INFERENCE_THROUGHPUT
 
@@ -21,10 +21,8 @@ logger = structlog.get_logger()
 
 # Exact paths only: arbitrary request paths as metric labels are unbounded.
 _MODEL_VERSION_BY_PATH = {
-    "/predict": FASTER_RCNN_MODEL_VERSION,
-    "/v2/predict": FASTER_RCNN_MODEL_VERSION,
-    "/predict-yolo": YOLO_MODEL_VERSION,
-    "/v2/predict/yolo": YOLO_MODEL_VERSION,
+    f"/predict/{ModelType.FASTER_RCNN}": FASTER_RCNN_MODEL_VERSION,
+    f"/predict/{ModelType.YOLO}": YOLO_MODEL_VERSION,
 }
 _CORRELATION_ID_PATTERN = re.compile(r"[A-Za-z0-9._-]{1,64}")
 

@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 
 class PredictionOut(BaseModel):
-    """Object-detection inference response (v1 bare payload)."""
+    """Object-detection inference result."""
 
     boxes: list[list[float]]
     labels: list[int]
@@ -30,14 +30,14 @@ class PredictionErrorOut(BaseModel):
 
 
 class PredictionItemOut(BaseModel):
-    """Successful v2 inference item."""
+    """Successful inference item."""
 
     status: Literal["ok"] = "ok"
     result: PredictionOut
 
 
 class PredictionItemErrorOut(BaseModel):
-    """Failed v2 inference item."""
+    """Failed inference item."""
 
     status: Literal["error"] = "error"
     error: PredictionErrorOut

@@ -20,7 +20,7 @@ class TestImages:
     ) -> None:
         """Persist uploads through prediction and list them afterward."""
         client.post(
-            "/predict",
+            "/predict/faster-rcnn",
             files={"file": ("scan.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
@@ -39,7 +39,7 @@ class TestImages:
     ) -> None:
         """Soft-delete an owned scan."""
         client.post(
-            "/predict",
+            "/predict/faster-rcnn",
             files={"file": ("scan.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
@@ -61,7 +61,7 @@ class TestImages:
     ) -> None:
         """Prevent cross-user scan deletion."""
         client.post(
-            "/predict",
+            "/predict/faster-rcnn",
             files={"file": ("scan.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
@@ -96,7 +96,7 @@ class TestImages:
     ) -> None:
         """Uploads are served only through the authenticated image route."""
         client.post(
-            "/predict",
+            "/predict/faster-rcnn",
             files={"file": ("scan.png", png_bytes, "image/png")},
             headers=auth_headers,
         )

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import base64
-
 import nibabel as nib
 import numpy as np
 import pytest
@@ -40,64 +38,23 @@ def case_dir(tmp_path, client: TestClient) -> str:
     return case_dir
 
 
-@pytest.mark.parametrize("url", ["/v2/case-viewer/cases", "/case-viewer/cases"])
-def test_requires_auth(client: TestClient, case_dir: str, url: str) -> None:
+def test_requires_auth(client: TestClient, case_dir: str) -> None:
     """Case-viewer endpoints require authentication like everything else."""
-    response = client.get(url)
+    response = client.get("/case-viewer/cases")
     assert response.status_code == 401
 
 
 def test_lists_cases_with_region_volumes(
     client: TestClient, auth_headers: dict[str, str], case_dir: str
 ) -> None:
-    """v2 keys volumes by region code and reports their total next to them."""
-    response = client.get("/v2/case-viewer/cases", headers=auth_headers)
+    """Volumes are keyed by region code, with their total next to them."""
+    response = client.get("/case-viewer/cases", headers=auth_headers)
     assert response.status_code == 200
     (case,) = response.json()["cases"]
     assert case["case_id"] == "BraTS2021_00001"
     assert case["slices"] == 4
     assert case["volumes_cm3"] == {"NCR": 0.009, "ED": 0.025, "ET": 0.009}
     assert case["total_cm3"] == pytest.approx(0.043)
-
-
-def test_v1_lists_cases_with_lowercase_volumes(
-    client: TestClient, auth_headers: dict[str, str], case_dir: str
-) -> None:
-    """The deprecated v1 list keeps lowercase keys with the total inside."""
-    response = client.get("/case-viewer/cases", headers=auth_headers)
-    assert response.status_code == 200
-    (case,) = response.json()["cases"]
-    assert case["volumes_cm3"] == {
-        "ncr": 0.009,
-        "ed": 0.025,
-        "et": 0.009,
-        "total": 0.043,
-    }
-
-
-def test_slice_returns_base64_pngs(
-    client: TestClient, auth_headers: dict[str, str], case_dir: str
-) -> None:
-    """A slice request returns base64 PNGs for base image and mask."""
-    response = client.get(
-        "/case-viewer/cases/BraTS2021_00001/slices/1", headers=auth_headers
-    )
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["slice_index"] == 1
-    assert base64.b64decode(payload["base"]).startswith(b"\x89PNG")
-    assert base64.b64decode(payload["mask"]).startswith(b"\x89PNG")
-
-
-def test_slice_clamps_out_of_range(
-    client: TestClient, auth_headers: dict[str, str], case_dir: str
-) -> None:
-    """Out-of-range z values are clamped to the volume."""
-    response = client.get(
-        "/case-viewer/cases/BraTS2021_00001/slices/999", headers=auth_headers
-    )
-    assert response.status_code == 200
-    assert response.json()["slice_index"] == 3
 
 
 def test_volume_stream_requires_auth(client: TestClient, case_dir: str) -> None:

@@ -41,7 +41,7 @@ class ScanRepository(Repository[Scan]):
     def count_confirmed_detections(self, user_id: int) -> int:
         """Count detections at or above their scan's stored threshold.
 
-        v2 stores detections down to a low score floor; this counts what the
+        Predictions store detections down to a low score floor; this counts what the
         user saw at the threshold saved with each scan.
         """
         query = (

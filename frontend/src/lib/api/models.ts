@@ -16,7 +16,7 @@ let catalog: Promise<ModelInfo[]> | null = null;
 /** Models in the server's order of preference (first = default). */
 export function listModels(): Promise<ModelInfo[]> {
   if (!catalog) {
-    catalog = requestJson<{ models: ModelInfo[] }>("/v2/models", "Failed to load models")
+    catalog = requestJson<{ models: ModelInfo[] }>("/models", "Failed to load models")
       .then((body) => body.models)
       .catch((err) => {
         catalog = null;

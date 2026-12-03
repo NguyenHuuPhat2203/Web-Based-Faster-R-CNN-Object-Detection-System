@@ -2,7 +2,7 @@
 
 One class owns the on-disk layout of a BraTS case directory plus its caches
 (parsed expert segmentations, predicted masks). It satisfies the case-viewer
-and segmentation ports; analysis lives in the services and rendering in the API.
+and segmentation ports; analysis lives in the services.
 """
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ from ..domain.cases import ExpertSegmentation, PredictedMask, SourceVolumeKind
 from ..domain.errors import NotFoundError, UnreadableCaseError
 
 _SEG_SUFFIX = "_seg.nii.gz"
-_BASE_SUFFIX = "_t1ce.nii.gz"
 _CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _CASE_NOT_FOUND = "case not found"
 # ponytail: LRU of 8 parsed segmentations (~9 MB each for 240x240x155);
@@ -80,13 +79,6 @@ class CaseStore:
             UnreadableCaseError: If the segmentation file cannot be parsed.
         """
         return self._load_case(case_id)
-
-    def base_slice(self, case_id: str, z: int) -> np.ndarray:
-        """Axial slice ``z`` of the T1-CE volume as float32."""
-        base_image = nib.Nifti1Image.from_filename(
-            _find_case_file(self.case_dir(case_id), _BASE_SUFFIX)
-        )
-        return np.asarray(base_image.dataobj[..., z], dtype=np.float32)
 
     def volume_path(self, case_id: str, kind: SourceVolumeKind) -> Path:
         """Path of a source volume (kind: t1ce | seg) for streaming.

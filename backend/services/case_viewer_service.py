@@ -1,11 +1,10 @@
-"""Case-viewer use cases: browse BraTS cases, fetch volumes, fetch slices."""
+"""Case-viewer use cases: browse BraTS cases and fetch their volumes."""
 
 from __future__ import annotations
 
 from ml.core.volumes import region_volumes_cm3
 
 from ..domain.cases import (
-    CaseSlice,
     CaseSummary,
     ExpertSegmentation,
     VolumeFile,
@@ -28,7 +27,7 @@ def _summarize(case_id: str, expert: ExpertSegmentation) -> CaseSummary:
 
 
 class CaseViewerService:
-    """Serve the sample cases: summaries, downloadable volumes, and slices."""
+    """Serve the sample cases: summaries and downloadable volumes."""
 
     def __init__(self, cases: CaseSource) -> None:
         """Wire the case source; summaries are cached per case."""
@@ -60,21 +59,6 @@ class CaseViewerService:
         return VolumeFile(
             filename=f"{case_id}_{kind}.nii.gz",
             source=self._cases.volume_path(case_id, kind),
-        )
-
-    def get_slice(self, case_id: str, z: int) -> CaseSlice:
-        """One axial slice; ``z`` is clamped into ``[0, slices - 1]``.
-
-        Raises:
-            NotFoundError: If the case or one of its volumes is missing.
-        """
-        expert = self._cases.expert_segmentation(case_id)
-        z = max(0, min(z, expert.slices - 1))
-        return CaseSlice(
-            slice_index=z,
-            slices=expert.slices,
-            base=self._cases.base_slice(case_id, z),
-            labels=expert.labels[..., z],
         )
 
     def _summary(self, case_id: str) -> CaseSummary:

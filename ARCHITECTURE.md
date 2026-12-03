@@ -161,7 +161,7 @@ flowchart LR
 | App factory | `backend/main.py` `create_app()` |
 | Data mapper, generic repository | `repositories/orm.py` maps the persistence-ignorant entities of `domain/entities.py` onto tables imperatively; `Repository[EntityT]` owns the session, `get` / `add` / `save`, and commit-or-rollback |
 | Rich entities | `User` revokes its sessions, replaces its password, links a Google identity; `Scan` knows its confirmed detections and its owner, and soft-deletes itself |
-| Strategy + template method | `pipeline/inference.py`: `InferenceEngine.run` is the fixed algorithm; each `ModelAdapter` supplies `forward` / `explain` and declares `display_name` and `explainable`. `get_detectors()` is the registry behind `GET /v2/models` and `POST /v2/predict/{model_type}`, so serving a new model takes one adapter and one registry line |
+| Strategy + template method | `pipeline/inference.py`: `InferenceEngine.run` is the fixed algorithm; each `ModelAdapter` supplies `forward` / `explain` and declares `display_name` and `explainable`. `get_detectors()` is the registry behind `GET /models` and `POST /predict/{model_type}`, so serving a new model takes one adapter and one registry line |
 | Parameter object | `PredictionRequest` (model, upload, threshold, floor, explain) for `PredictionService.run`; `PromotionRequest` for `ModelPromotion.promote` |
 | Error mapping at the edge | domain errors carry no HTTP knowledge; `api/errors.py` resolves the status along the error's class hierarchy (plus `Retry-After` for rate limits), so a new subclass needs no handler change |
 | Presenter | routers turn domain results (`SignedIn`, `TokenPair`, `Prediction`, `ScanStats`, `ModelInfo`) into schemas |
@@ -337,7 +337,7 @@ classDiagram
     u1 -- img1 : user_id
     img1 -- d1 : detections[0]
     img1 -- d2 : detections[1]
-    note for img1 "confirmed_detections = [d1]<br>d2 is stored only because v2 keeps<br>scores at or above min(threshold, 0.1)"
+    note for img1 "confirmed_detections = [d1]<br>d2 is stored only because predictions keep<br>scores at or above min(threshold, 0.1)"
 ```
 
 ## Inference flow
@@ -349,7 +349,7 @@ sequenceDiagram
     participant Service as PredictionService
     participant Engine as InferenceEngine
     participant Adapter as Faster R-CNN / YOLO adapter
-    Client->>Router: POST /v2/predict/{model_type}?threshold=
+    Client->>Router: POST /predict/{model_type}?threshold=
     Router->>Router: ImageUploadDep checks size cap and decodable image
     Router->>Service: run(user, PredictionRequest) in threadpool
     Service->>Engine: Detector for model_type (404 if unknown), run(bytes, floor)
@@ -360,15 +360,12 @@ sequenceDiagram
     Router-->>Client: {status, result}
 ```
 
-- `GET /v2/models` lists the served models, Faster R-CNN first; the frontend
+- `GET /models` lists the served models, Faster R-CNN first; the frontend
   builds its model picker from it.
-- v1 (`/predict`, `/predict-yolo`) filters at `threshold` and returns a bare
-  `PredictionOut`.
-- v2 (`/v2/predict/{model_type}`) keeps detections down to
-  `min(threshold, 0.1)` so the client slider can filter; the requested
-  threshold is stored with the scan. History, PDF reports, and statistics show
-  only detections at or above that stored threshold. `/v2/predict` and
-  `/v2/predict/yolo` remain as deprecated aliases.
+- `POST /predict/{model_type}` keeps detections down to `min(threshold, 0.1)`
+  so the client slider can filter; the requested threshold is stored with the
+  scan. History, PDF reports, and statistics show only detections at or above
+  that stored threshold.
 - Each adapter loads its model on first use and keeps the primary-device copy
   for the process; an OOM fallback loads a fresh CPU copy that is not kept.
 
@@ -426,7 +423,7 @@ An email already linked to another Google identity is a 409.
 
 ## Segmentation flow
 
-`POST /v2/case-viewer/cases/{id}/segment` asks `SegmentationService` to run
+`POST /case-viewer/cases/{id}/segment` asks `SegmentationService` to run
 SwinUNETR once per case (one job at a time), stores the mask in the
 `CaseStore`, and returns the predicted region volumes. `GET .../volume?type=pred`
 then streams the mask as NIfTI. Both are process-wide singletons provided by the
@@ -434,23 +431,19 @@ composition root. Model output channels are nested regions (TC, WT, ET) and are
 decoded to BraTS labels by painting WT as ED (2), then TC as NCR (1), then ET
 (4).
 
-Region volumes have one JSON shape in v2: `volumes_cm3` keyed by region code
-(`NCR`, `ED`, `ET`) plus `total_cm3`, rounded to one voxel (0.001 cm3). The case
-list (`GET /v2/case-viewer/cases`) uses it for the expert masks and the
-segment response uses it for the model mask, so both sides compare field by
-field. `GET /case-viewer/cases` (lowercase keys, total inside) and
-`POST /case-viewer/cases/{id}/segment` remain as deprecated routes; the NIfTI
-volume and PNG slice routes carry no volumes and have one version under
-`/case-viewer`.
+Region volumes have one JSON shape: `volumes_cm3` keyed by region code (`NCR`,
+`ED`, `ET`) plus `total_cm3`, rounded to one voxel (0.001 cm3). The case list
+(`GET /case-viewer/cases`) uses it for the expert masks and the segment response
+uses it for the model mask, so both sides compare field by field.
 
 ```mermaid
 sequenceDiagram
     participant UI as CaseViewer (niivue)
-    participant Router as case-viewer routers
+    participant Router as case-viewer router
     participant Seg as SegmentationService
     participant Store as CaseStore
     participant Model as SwinUNETRSegmentor
-    UI->>Router: POST /v2/case-viewer/cases/{id}/segment
+    UI->>Router: POST /case-viewer/cases/{id}/segment
     Router->>Seg: segment_case(id)
     Seg->>Seg: take the lock: one job at a time
     Seg->>Store: get_mask(id)

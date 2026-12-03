@@ -66,3 +66,15 @@ def test_unknown_predict_path_adds_no_metric_label(client: TestClient) -> None:
     """Arbitrary /predict/* paths must not create new metric label values."""
     client.get("/predict/some-random-path-123")
     assert "some-random-path-123" not in client.get("/metrics").text
+
+
+def test_served_model_predict_path_is_a_metric_label(
+    client: TestClient, auth_headers: dict[str, str], png_bytes: bytes
+) -> None:
+    """Predict calls for a served model are timed under their exact path."""
+    client.post(
+        "/predict/faster-rcnn",
+        files={"file": ("scan.png", png_bytes, "image/png")},
+        headers=auth_headers,
+    )
+    assert 'endpoint="/predict/faster-rcnn"' in client.get("/metrics").text

@@ -58,7 +58,7 @@ def test_meta_rows_report_only_detections_above_threshold() -> None:
         detections=[
             _detection(0.8),
             _detection(0.6),
-            _detection(0.2),  # stored by v2 floor, not reported
+            _detection(0.2),  # stored by the score floor, not reported
         ],
     )
     scan.id = 7

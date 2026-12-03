@@ -22,7 +22,6 @@ _ROUTERS = (
     predict.router,
     images.router,
     case_viewer.router,
-    case_viewer.router_v2,
 )
 
 

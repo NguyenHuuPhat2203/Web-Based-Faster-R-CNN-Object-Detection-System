@@ -111,9 +111,9 @@
         <text x="1220" y="392" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">session.ts: authFetch · refreshTokens · setTokens</text>
         <text x="180" y="464" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em" font-weight="600">05</text>
         <text x="232" y="466" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif">Backend REST API</text>
-        <text x="232" y="486" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">FastAPI at VITE_API_URL. Predict calls use /v2 unless VITE_API_VERSION is v1.</text>
-        <text x="1220" y="462" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">/auth/* · /images · /case-viewer/*</text>
-        <text x="1220" y="480" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">/v2/predict/{model_type} · /v2/models · /v2/case-viewer/*</text>
+        <text x="232" y="486" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">FastAPI at VITE_API_URL; the Space build sets it to /api behind nginx.</text>
+        <text x="1220" y="462" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">/auth/* · /images · /models</text>
+        <text x="1220" y="480" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="end">/predict/{model_type} · /case-viewer/*</text>
         <text x="160" y="548" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">RULE</text>
         <text x="160" y="568" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="start">Components call no lib/api request function; they go through a hook or AuthContext (ARCHITECTURE.md).</text><text x="160" y="586" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="start">Importing types and pure helpers from lib/api is fine. npm run lint checks the hook rules.</text>
 

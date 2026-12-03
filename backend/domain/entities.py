@@ -94,7 +94,7 @@ class Scan:
     def confirmed_detections(self) -> list[Detection]:
         """Detections at or above the threshold saved with the scan.
 
-        v2 predictions persist everything above a low score floor so the client
+        Predictions persist everything above a low score floor so the client
         slider can filter; reports must show what the user saw at the saved
         threshold, not the raw floor.
         """

@@ -88,22 +88,6 @@ def test_list_cases_skips_unreadable_cases(tmp_path, viewer) -> None:
     assert [c.case_id for c in viewer.list_cases()] == [_CASE]
 
 
-def test_get_slice_returns_arrays_and_clamps(tmp_path, viewer) -> None:
-    """A slice carries base and label arrays; z is clamped into the volume."""
-    _write_case(tmp_path)
-
-    middle = viewer.get_slice(_CASE, 1)
-    clamped = viewer.get_slice(_CASE, 999)
-    floor = viewer.get_slice(_CASE, -5)
-
-    assert (middle.slice_index, middle.slices) == (1, 4)
-    assert middle.base.shape == middle.labels.shape == (8, 8)
-    assert middle.base.max() == 200
-    assert int(np.count_nonzero(middle.labels == 1)) == 9
-    assert clamped.slice_index == 3
-    assert floor.slice_index == 0
-
-
 def test_get_volume_describes_source_files(tmp_path, viewer) -> None:
     """Source volumes resolve to the file and a download name."""
     _write_case(tmp_path)

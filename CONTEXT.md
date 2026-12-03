@@ -11,8 +11,8 @@ One predicted region: a bounding box (xyxy), a class label, and a score.
 ## Finding
 A detection at or above the scan's threshold, as listed under "Findings" in the
 detector panel and in the PDF report. History, reports, and statistics show
-only findings (`Scan.confirmed_detections` in code), even though v2 stores
-every detection above the score floor.
+only findings (`Scan.confirmed_detections` in code), even though the server
+stores every detection above the score floor.
 
 ## Inference
 Running a detection model (Faster R-CNN or YOLOv8) on a scan to produce
@@ -24,8 +24,8 @@ and an optional heatmap. Two adapters exist: `FasterRCNNAdapter` and
 `YoloAdapter`.
 
 ## Model catalog
-The models the server serves, listed by `GET /v2/models` (Faster R-CNN first).
-The client's model picker comes from it, and `POST /v2/predict/{model_type}`
+The models the server serves, listed by `GET /models` (Faster R-CNN first).
+The client's model picker comes from it, and `POST /predict/{model_type}`
 accepts only its ids.
 
 ## YOLOv8
@@ -38,7 +38,7 @@ The user's cutoff on the detection score, at least the score floor. The slider
 in the detector panel sets it, and it is stored with the scan.
 
 ## Score floor
-The lowest score the server keeps (0.1 in v2). The threshold slider starts at
+The lowest score the server keeps (0.1). The threshold slider starts at
 the floor and filters above it.
 
 ## Heatmap
