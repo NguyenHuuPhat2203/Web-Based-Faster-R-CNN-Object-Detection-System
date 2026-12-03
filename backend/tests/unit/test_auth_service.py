@@ -16,11 +16,11 @@ from backend.config import get_settings
 from backend.core import oauth
 from backend.core.oauth import (
     GoogleOAuthClient,
-    GoogleProfile,
     OAuthTransactionCodec,
     create_pkce_pair,
+    profile_from_userinfo,
 )
-from backend.core.tokens import TokenType
+from backend.domain.auth import GoogleProfile, TokenType
 from backend.domain.clock import utcnow
 from backend.domain.errors import (
     ConflictError,
@@ -59,7 +59,7 @@ class _StubGoogle(GoogleOAuthClient):
         self.info = info
 
     def fetch_profile(self, code: str, code_verifier: str) -> GoogleProfile:
-        return GoogleProfile.from_userinfo(self.info)
+        return profile_from_userinfo(self.info)
 
 
 @pytest.fixture
@@ -112,7 +112,7 @@ class TestAuthService:
         auth.register("case@example.com", "User", "secret123")
         with pytest.raises(ConflictError):
             auth.register("CASE@example.com", "Other", "secret123")
-        assert auth.login(" Case@Example.com ", "secret123").username == "User"
+        assert auth.login(" Case@Example.com ", "secret123").user.username == "User"
 
     def test_overlong_password_never_authenticates(self, auth: AuthService) -> None:
         """Passwords above the bcrypt 72-byte limit are rejected, not truncated."""
@@ -128,7 +128,7 @@ class TestRefreshRotation:
         self, auth: AuthService, sessions: SessionService
     ) -> None:
         """Replaying a refresh token after rotation is rejected."""
-        tokens = auth.register("rot@example.com", "User", "secret123")
+        tokens = auth.register("rot@example.com", "User", "secret123").tokens
         sessions.refresh(tokens.refresh_token)
         with pytest.raises(TokenError, match="revoked"):
             sessions.refresh(tokens.refresh_token)
@@ -137,7 +137,7 @@ class TestRefreshRotation:
         self, auth: AuthService, sessions: SessionService
     ) -> None:
         """Replaying a consumed token kills the chain the thief rotated into."""
-        stolen = auth.register("fam@example.com", "User", "secret123")
+        stolen = auth.register("fam@example.com", "User", "secret123").tokens
         thief = sessions.refresh(stolen.refresh_token)
         with pytest.raises(TokenError):
             sessions.refresh(stolen.refresh_token)  # victim replays the old token
@@ -148,7 +148,7 @@ class TestRefreshRotation:
         self, auth: AuthService, sessions: SessionService
     ) -> None:
         """An access token is rejected by the refresh flow."""
-        tokens = auth.register("typ@example.com", "User", "secret123")
+        tokens = auth.register("typ@example.com", "User", "secret123").tokens
         with pytest.raises(TokenError, match="expected refresh"):
             sessions.refresh(tokens.access_token)
 
@@ -156,7 +156,7 @@ class TestRefreshRotation:
         self, db_session, auth: AuthService, sessions: SessionService
     ) -> None:
         """Blacklist expiry reads back timezone-aware, so comparisons never mix."""
-        tokens = auth.register("tz@example.com", "U", "secret123")
+        tokens = auth.register("tz@example.com", "U", "secret123").tokens
         sessions.logout(tokens.access_token, tokens.refresh_token)
         rows = db_session.query(RevokedToken).all()
         assert len(rows) == 2
@@ -175,7 +175,7 @@ class TestTokenVersion:
         sessions: SessionService,
     ) -> None:
         """A refresh token from before the version bump is revoked."""
-        tokens = auth.register("ver@example.com", "User", "oldpass1")
+        tokens = auth.register("ver@example.com", "User", "oldpass1").tokens
         user = UserRepository(db_session).get_by_email("ver@example.com")
         assert user is not None
         users.change_password(
@@ -188,7 +188,7 @@ class TestTokenVersion:
         self, auth: AuthService, sessions: SessionService
     ) -> None:
         """JWTs minted before the tv claim still refresh while version is 0."""
-        issued = auth.register("legacy@example.com", "User", "secret123")
+        issued = auth.register("legacy@example.com", "User", "secret123").user
         settings = get_settings()
         raw = jwt.encode(
             {
@@ -214,7 +214,7 @@ class TestGoogleLogin:
         self, google: GoogleAuthService
     ) -> None:
         """New Google identity registers a lowercase-email account."""
-        assert google.sign_in("code", "verifier").email == "person@example.com"
+        assert google.sign_in("code", "verifier").user.email == "person@example.com"
 
     def test_returns_same_user_for_same_google_id(
         self, google: GoogleAuthService
@@ -222,7 +222,7 @@ class TestGoogleLogin:
         """Second login by Google ID reuses the account."""
         first = google.sign_in("code", "verifier")
         second = google.sign_in("code", "verifier")
-        assert first.id == second.id
+        assert first.user.id == second.user.id
 
     def test_unverified_email_rejected(
         self, db_session, sessions: SessionService
@@ -249,11 +249,11 @@ class TestGoogleLogin:
 
         owner = google.sign_in("code", "verifier")
 
-        assert owner.id == squatter.id
+        assert owner.user.id == squatter.user.id
         with pytest.raises(UnauthorizedError):
             auth.login("person@example.com", "secret123")
         with pytest.raises(TokenError):
-            sessions.refresh(squatter.refresh_token)
+            sessions.refresh(squatter.tokens.refresh_token)
 
     def test_email_held_by_other_google_identity_conflicts(
         self, db_session, sessions: SessionService

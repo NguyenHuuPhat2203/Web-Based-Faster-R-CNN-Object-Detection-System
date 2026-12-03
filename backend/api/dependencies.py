@@ -21,7 +21,7 @@ from ..config import Settings, get_settings
 from ..core.case_store import CaseStore
 from ..core.database import get_db
 from ..core.oauth import GoogleOAuthClient, OAuthTransactionCodec
-from ..core.passwords import PasswordHasher
+from ..core.passwords import BcryptPasswordHasher
 from ..core.rate_limit import SlidingWindowRateLimiter
 from ..core.storage import ScanFileStorage
 from ..core.tokens import JwtCodec
@@ -67,12 +67,12 @@ SessionServiceDep = Annotated[SessionService, Depends(get_session_service)]
 
 def get_auth_service(db: DbSession, sessions: SessionServiceDep) -> AuthService:
     """Build the local registration and login service."""
-    return AuthService(UserRepository(db), sessions, PasswordHasher())
+    return AuthService(UserRepository(db), sessions, BcryptPasswordHasher())
 
 
 def get_user_service(db: DbSession, sessions: SessionServiceDep) -> UserService:
     """Build the profile and password service."""
-    return UserService(UserRepository(db), sessions, PasswordHasher())
+    return UserService(UserRepository(db), sessions, BcryptPasswordHasher())
 
 
 def get_google_auth_service(

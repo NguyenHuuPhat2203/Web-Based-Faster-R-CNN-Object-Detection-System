@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
+from ...domain.auth import SignedIn, TokenPair
 from ...domain.entities import User
 from ...schemas.auth import (
     LoginRequest,
@@ -29,6 +30,28 @@ from ..dependencies import (
     UserServiceDep,
 )
 
+
+def _user_out(user: User) -> UserOut:
+    """Present a user's public profile."""
+    return UserOut.model_validate(user)
+
+
+def _signed_in(session: SignedIn) -> UserWithTokens:
+    """Present a new session: the profile plus its token pair."""
+    return UserWithTokens(
+        **_user_out(session.user).model_dump(),
+        access_token=session.tokens.access_token,
+        refresh_token=session.tokens.refresh_token,
+    )
+
+
+def _token_pair(tokens: TokenPair) -> TokenResponse:
+    """Present a rotated token pair."""
+    return TokenResponse(
+        access_token=tokens.access_token, refresh_token=tokens.refresh_token
+    )
+
+
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 OAUTH_COOKIE_NAME = "oauth_tx"
@@ -41,7 +64,7 @@ def register(
     body: RegisterRequest, auth: AuthServiceDep, _rate_limit: AuthRateLimit
 ) -> UserWithTokens:
     """Register a new local user account."""
-    return auth.register(body.email, body.username, body.password)
+    return _signed_in(auth.register(body.email, body.username, body.password))
 
 
 @router.post("/login", response_model=UserWithTokens)
@@ -49,7 +72,7 @@ def login(
     body: LoginRequest, auth: AuthServiceDep, _rate_limit: AuthRateLimit
 ) -> UserWithTokens:
     """Authenticate a local user and issue tokens."""
-    return auth.login(body.email, body.password)
+    return _signed_in(auth.login(body.email, body.password))
 
 
 @router.post("/logout")
@@ -71,21 +94,22 @@ def logout_all(
 @router.post("/refresh", response_model=TokenResponse)
 def refresh(body: RefreshRequest, sessions: SessionServiceDep) -> TokenResponse:
     """Rotate a refresh token into a new token pair."""
-    return sessions.refresh(body.refresh_token)
+    return _token_pair(sessions.refresh(body.refresh_token))
 
 
 @router.get("/me", response_model=UserOut)
-def me(current_user: CurrentUser) -> User:
+def me(current_user: CurrentUser) -> UserOut:
     """Return the authenticated user's profile."""
-    return current_user
+    return _user_out(current_user)
 
 
 @router.put("/profile", response_model=UserOut)
 def update_profile(
     body: ProfileUpdateRequest, current_user: CurrentUser, users: UserServiceDep
-) -> User:
+) -> UserOut:
     """Update the authenticated user's profile."""
-    return users.update_profile(current_user, username=body.username, email=body.email)
+    user = users.update_profile(current_user, username=body.username, email=body.email)
+    return _user_out(user)
 
 
 @router.put("/password", response_model=TokenResponse)
@@ -93,17 +117,18 @@ def change_password(
     body: PasswordChangeRequest, current_user: CurrentUser, users: UserServiceDep
 ) -> TokenResponse:
     """Change the authenticated user's password and rotate every session."""
-    return users.change_password(
+    tokens = users.change_password(
         current_user,
         current_password=body.current_password,
         new_password=body.new_password,
     )
+    return _token_pair(tokens)
 
 
 @router.get("/stats", response_model=UserStats)
 def user_stats(current_user: CurrentUser, stats: StatsServiceDep) -> UserStats:
     """Return aggregated scan statistics for the authenticated user."""
-    return stats.get_user_stats(current_user)
+    return UserStats.model_validate(stats.get_user_stats(current_user))
 
 
 @router.get("/google")

@@ -3,34 +3,15 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from enum import StrEnum
 
 import jwt
 
+from ..domain.auth import TokenClaims, TokenType
 from ..domain.clock import utcnow
 from ..domain.errors import TokenError
 
 _REQUIRED_CLAIMS = ["exp", "sub", "jti", "type"]
-
-
-class TokenType(StrEnum):
-    """Values of the JWT ``type`` claim."""
-
-    ACCESS = "access"
-    REFRESH = "refresh"
-
-
-@dataclass(frozen=True)
-class TokenClaims:
-    """Validated claims of a decoded JWT."""
-
-    user_id: int
-    jti: str
-    type: TokenType
-    version: int
-    expires_at: datetime
 
 
 class JwtCodec:

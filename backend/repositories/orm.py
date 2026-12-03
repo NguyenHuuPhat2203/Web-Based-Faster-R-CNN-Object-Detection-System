@@ -25,7 +25,13 @@ from sqlalchemy.orm import registry, relationship
 from sqlalchemy.types import TypeDecorator
 
 from ..domain.clock import utcnow
-from ..domain.entities import Detection, Image, User
+from ..domain.entities import (
+    MAX_EMAIL_LENGTH,
+    MAX_USERNAME_LENGTH,
+    Detection,
+    Image,
+    User,
+)
 
 mapper_registry = registry()
 metadata = mapper_registry.metadata
@@ -60,8 +66,8 @@ users = Table(
     "users",
     metadata,
     Column("id", Integer, primary_key=True, index=True),
-    Column("email", String(255), unique=True, index=True, nullable=False),
-    Column("username", String(100), nullable=False),
+    Column("email", String(MAX_EMAIL_LENGTH), unique=True, index=True, nullable=False),
+    Column("username", String(MAX_USERNAME_LENGTH), nullable=False),
     Column("hashed_password", String(255), nullable=True),
     Column("google_id", String(255), unique=True, nullable=True),
     Column("token_version", Integer, nullable=False, default=0, server_default="0"),

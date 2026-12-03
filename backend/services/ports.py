@@ -1,9 +1,9 @@
 """Ports: what the services need from the outside world.
 
-Services depend on these protocols, never on SQLAlchemy, the disk, Google, or
-a model directly. ``api/dependencies.py`` plugs in the implementations named
-in each docstring; they satisfy the protocols structurally. Each protocol lists
-only the calls its consumers make.
+Services depend on these protocols, never on SQLAlchemy, the disk, bcrypt,
+PyJWT, Google, or a model directly. ``api/dependencies.py`` plugs in the
+implementations named in each docstring; they satisfy the protocols
+structurally. Each protocol lists only the calls its consumers make.
 """
 
 from __future__ import annotations
@@ -16,7 +16,12 @@ import numpy as np
 
 from ml.core.entities import InferenceResult
 
-from ..core.oauth import GoogleProfile
+from ..domain.auth import (
+    AuthorizationRequest,
+    GoogleProfile,
+    TokenClaims,
+    TokenType,
+)
 from ..domain.cases import ExpertSegmentation, PredictedMask, SourceVolumeKind
 from ..domain.entities import Image, User
 from ..domain.inference import ModelInfo
@@ -117,11 +122,51 @@ class Detector(Protocol):
         ...
 
 
+class PasswordHasher(Protocol):
+    """One-way password hashing; implemented by ``BcryptPasswordHasher``."""
+
+    def hash(self, password: str) -> str:
+        """Return a salted hash of ``password``."""
+        ...
+
+    def verify(self, plain: str, hashed: str) -> bool:
+        """Return whether ``plain`` matches ``hashed``."""
+        ...
+
+    def burn(self, plain: str) -> None:
+        """Spend one verification so unknown accounts cost as much as known."""
+        ...
+
+
+class TokenCodec(Protocol):
+    """Signed session tokens; implemented by ``JwtCodec``."""
+
+    def encode(self, user_id: int, token_type: TokenType, version: int) -> str:
+        """Mint a token of ``token_type`` bound to the user's token version."""
+        ...
+
+    def decode(self, token: str, expected_type: TokenType) -> TokenClaims:
+        """Return the claims of a valid token; raise ``TokenError`` otherwise."""
+        ...
+
+
+class TransactionCodec(Protocol):
+    """Tamper-proof sign-in transaction; implemented by ``OAuthTransactionCodec``."""
+
+    def dump(self, state: str, code_verifier: str) -> str:
+        """Seal the state and PKCE verifier of one sign-in attempt."""
+        ...
+
+    def load(self, token: str) -> tuple[str, str]:
+        """Return ``(state, code_verifier)``; raise ``OAuthError`` if invalid."""
+        ...
+
+
 class IdentityProvider(Protocol):
     """An OAuth sign-in provider; implemented by ``GoogleOAuthClient``."""
 
-    def authorization_url(self, state: str, code_challenge: str) -> str:
-        """Return the consent URL bound to this state and PKCE challenge."""
+    def authorization_request(self, state: str) -> AuthorizationRequest:
+        """Return the consent URL bound to ``state`` and its PKCE verifier."""
         ...
 
     def fetch_profile(self, code: str, code_verifier: str) -> GoogleProfile:

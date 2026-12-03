@@ -8,13 +8,13 @@ import hmac
 import json
 import secrets
 import time
-from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any
 from urllib.parse import urlencode
 
 import requests
 
+from ..domain.auth import AuthorizationRequest, GoogleProfile
 from ..domain.errors import OAuthError
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -78,32 +78,22 @@ class OAuthTransactionCodec:
         return hmac.new(self._key, encoded.encode(), hashlib.sha256).hexdigest()
 
 
-@dataclass(frozen=True)
-class GoogleProfile:
-    """Identity fields of a Google account."""
+def profile_from_userinfo(info: dict[str, Any]) -> GoogleProfile:
+    """Parse Google's userinfo payload; the email is normalized to lowercase.
 
-    google_id: str
-    email: str
-    name: str
-    email_verified: bool
-
-    @classmethod
-    def from_userinfo(cls, info: dict[str, Any]) -> GoogleProfile:
-        """Parse Google's userinfo payload; the email is normalized to lowercase.
-
-        Raises:
-            OAuthError: If the payload lacks the account id or email.
-        """
-        google_id = str(info.get("id") or "")
-        email = str(info.get("email") or "").strip().lower()
-        if not google_id or not email:
-            raise OAuthError("Google profile is missing id or email")
-        return cls(
-            google_id=google_id,
-            email=email,
-            name=str(info.get("name") or "").strip(),
-            email_verified=info.get("verified_email") is True,
-        )
+    Raises:
+        OAuthError: If the payload lacks the account id or email.
+    """
+    google_id = str(info.get("id") or "")
+    email = str(info.get("email") or "").strip().lower()
+    if not google_id or not email:
+        raise OAuthError("Google profile is missing id or email")
+    return GoogleProfile(
+        google_id=google_id,
+        email=email,
+        name=str(info.get("name") or "").strip(),
+        email_verified=info.get("verified_email") is True,
+    )
 
 
 class GoogleOAuthClient:
@@ -123,18 +113,21 @@ class GoogleOAuthClient:
         self._redirect_uri = redirect_uri
         self._timeout_seconds = timeout_seconds
 
-    def authorization_url(self, state: str, code_challenge: str) -> str:
-        """Return the consent-screen URL bound to ``state`` and the PKCE challenge."""
+    def authorization_request(self, state: str) -> AuthorizationRequest:
+        """Return the consent URL bound to ``state`` and a fresh PKCE pair."""
+        verifier, challenge = create_pkce_pair()
         params = {
             "client_id": self._client_id,
             "redirect_uri": self._redirect_uri,
             "response_type": "code",
             "scope": "openid email profile",
             "state": state,
-            "code_challenge": code_challenge,
+            "code_challenge": challenge,
             "code_challenge_method": "S256",
         }
-        return f"{GOOGLE_AUTH_URL}?{urlencode(params)}"
+        return AuthorizationRequest(
+            url=f"{GOOGLE_AUTH_URL}?{urlencode(params)}", code_verifier=verifier
+        )
 
     def fetch_profile(self, code: str, code_verifier: str) -> GoogleProfile:
         """Exchange the authorization code, then read the account profile.
@@ -164,7 +157,7 @@ class GoogleOAuthClient:
             "Failed to fetch Google user info",
             headers={"Authorization": f"Bearer {access_token}"},
         )
-        return GoogleProfile.from_userinfo(info)
+        return profile_from_userinfo(info)
 
     def _request(self, method: str, url: str, error: str, **kwargs: Any) -> dict:
         """Call a Google endpoint and return its JSON object payload.

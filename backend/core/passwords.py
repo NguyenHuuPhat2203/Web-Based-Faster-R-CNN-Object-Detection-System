@@ -11,7 +11,7 @@ import bcrypt
 BCRYPT_MAX_PASSWORD_BYTES = 72
 
 
-class PasswordHasher:
+class BcryptPasswordHasher:
     """Hash and verify passwords with bcrypt."""
 
     def hash(self, password: str) -> str:
@@ -43,4 +43,4 @@ class PasswordHasher:
 @functools.cache
 def _dummy_hash() -> str:
     """Return a throwaway bcrypt hash used to equalize login timing."""
-    return PasswordHasher().hash(secrets.token_urlsafe(16))
+    return BcryptPasswordHasher().hash(secrets.token_urlsafe(16))

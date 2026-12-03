@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from ..core.passwords import PasswordHasher
+from ..domain.auth import TokenPair
 from ..domain.entities import User
 from ..domain.errors import ConflictError, UnauthorizedError, ValidationError
-from ..schemas.auth import TokenResponse
-from .ports import UserStore
+from .ports import PasswordHasher, UserStore
 from .session_service import SessionService
 
 
@@ -57,7 +56,7 @@ class UserService:
         *,
         current_password: str,
         new_password: str,
-    ) -> TokenResponse:
+    ) -> TokenPair:
         """Change a local user's password and rotate every session.
 
         Args:

@@ -11,6 +11,9 @@ from datetime import datetime
 
 from .clock import utcnow
 
+MAX_EMAIL_LENGTH = 255
+MAX_USERNAME_LENGTH = 100
+
 
 @dataclass(eq=False, kw_only=True)
 class User:

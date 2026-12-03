@@ -7,11 +7,10 @@ import secrets
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
-from ..core.oauth import GoogleProfile, OAuthTransactionCodec, create_pkce_pair
-from ..domain.entities import User
+from ..domain.auth import GoogleProfile, SignedIn
+from ..domain.entities import MAX_USERNAME_LENGTH, User
 from ..domain.errors import ConflictError, OAuthError
-from ..schemas.auth import MAX_USERNAME_LENGTH, UserWithTokens
-from .ports import IdentityProvider, UserStore
+from .ports import IdentityProvider, TransactionCodec, UserStore
 from .session_service import SessionService
 
 
@@ -32,7 +31,7 @@ class GoogleAuthService:
         users: UserStore,
         sessions: SessionService,
         google: IdentityProvider,
-        transactions: OAuthTransactionCodec,
+        transactions: TransactionCodec,
         *,
         frontend_url: str,
     ) -> None:
@@ -44,13 +43,13 @@ class GoogleAuthService:
         self._frontend_url = frontend_url.rstrip("/")
 
     def start(self) -> OAuthStart:
-        """Create a state + PKCE pair and the consent URL bound to them."""
+        """Create a state and the consent URL bound to it and a PKCE verifier."""
         state = secrets.token_urlsafe(32)
-        verifier, challenge = create_pkce_pair()
+        request = self._google.authorization_request(state)
         return OAuthStart(
-            redirect_url=self._google.authorization_url(state, challenge),
+            redirect_url=request.url,
             state=state,
-            transaction_cookie=self._transactions.dump(state, verifier),
+            transaction_cookie=self._transactions.dump(state, request.code_verifier),
         )
 
     def finish(self, *, code: str, state: str, transaction_cookie: str) -> str:
@@ -65,17 +64,17 @@ class GoogleAuthService:
         # Compare bytes: str comparison raises TypeError on non-ASCII input.
         if not hmac.compare_digest(expected_state.encode(), state.encode()):
             raise OAuthError("Invalid OAuth state")
-        session = self.sign_in(code, verifier)
+        tokens = self.sign_in(code, verifier).tokens
         fragment = urlencode(
             {
-                "access_token": session.access_token,
-                "refresh_token": session.refresh_token,
+                "access_token": tokens.access_token,
+                "refresh_token": tokens.refresh_token,
                 "state": state,
             }
         )
         return f"{self._frontend_url}/oauth-callback#{fragment}"
 
-    def sign_in(self, code: str, code_verifier: str) -> UserWithTokens:
+    def sign_in(self, code: str, code_verifier: str) -> SignedIn:
         """Exchange the code and sign in the matching, claimed, or new account.
 
         Accounts are matched by Google ID first. A local account holding the same

@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from ..core.passwords import PasswordHasher
+from ..domain.auth import SignedIn
 from ..domain.entities import User
 from ..domain.errors import ConflictError, UnauthorizedError
-from ..schemas.auth import UserWithTokens
-from .ports import UserStore
+from .ports import PasswordHasher, UserStore
 from .session_service import SessionService
 
 _INVALID_CREDENTIALS = "Invalid email or password"
@@ -26,7 +25,7 @@ class AuthService:
         self._sessions = sessions
         self._passwords = passwords
 
-    def register(self, email: str, username: str, password: str) -> UserWithTokens:
+    def register(self, email: str, username: str, password: str) -> SignedIn:
         """Create a local account and sign it in.
 
         Args:
@@ -48,7 +47,7 @@ class AuthService:
         )
         return self._sessions.sign_in(user)
 
-    def login(self, email: str, password: str) -> UserWithTokens:
+    def login(self, email: str, password: str) -> SignedIn:
         """Sign in a local account by email and password.
 
         Raises:

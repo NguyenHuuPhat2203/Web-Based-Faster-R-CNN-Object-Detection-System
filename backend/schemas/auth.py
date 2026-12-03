@@ -9,10 +9,9 @@ from typing import Annotated
 from pydantic import AfterValidator, BaseModel
 
 from ..core.passwords import BCRYPT_MAX_PASSWORD_BYTES
+from ..domain.entities import MAX_EMAIL_LENGTH, MAX_USERNAME_LENGTH
 
 MIN_PASSWORD_LENGTH = 6
-MAX_EMAIL_LENGTH = 255
-MAX_USERNAME_LENGTH = 100
 _EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+")
 
 
@@ -120,3 +119,5 @@ class UserStats(BaseModel):
     total_scans: int
     total_detections: int
     scans_this_month: int
+
+    model_config = {"from_attributes": True}

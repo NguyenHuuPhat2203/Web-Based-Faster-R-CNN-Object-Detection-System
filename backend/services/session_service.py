@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from ..core.tokens import JwtCodec, TokenClaims, TokenType
+from ..domain.auth import SignedIn, TokenClaims, TokenPair, TokenType
 from ..domain.entities import User
 from ..domain.errors import TokenError, UnauthorizedError
-from ..schemas.auth import TokenResponse, UserWithTokens
-from .ports import RevokedTokenStore, UserStore
+from .ports import RevokedTokenStore, TokenCodec, UserStore
 
 _REVOKED = "Token has been revoked"
 
@@ -19,32 +18,24 @@ class SessionService:
     """
 
     def __init__(
-        self, users: UserStore, revoked: RevokedTokenStore, codec: JwtCodec
+        self, users: UserStore, revoked: RevokedTokenStore, codec: TokenCodec
     ) -> None:
-        """Wire the user store, the revocation list, and the JWT codec."""
+        """Wire the user store, the revocation list, and the token codec."""
         self._users = users
         self._revoked = revoked
         self._codec = codec
 
-    def issue(self, user: User) -> TokenResponse:
+    def issue(self, user: User) -> TokenPair:
         """Mint an access and refresh pair bound to the user's token version."""
-        version = int(user.token_version)
-        return TokenResponse(
+        version = user.token_version
+        return TokenPair(
             access_token=self._codec.encode(user.id, TokenType.ACCESS, version),
             refresh_token=self._codec.encode(user.id, TokenType.REFRESH, version),
         )
 
-    def sign_in(self, user: User) -> UserWithTokens:
-        """Start a session: the user's profile plus a fresh token pair."""
-        tokens = self.issue(user)
-        return UserWithTokens(
-            id=user.id,
-            email=user.email,
-            username=user.username,
-            created_at=user.created_at,
-            access_token=tokens.access_token,
-            refresh_token=tokens.refresh_token,
-        )
+    def sign_in(self, user: User) -> SignedIn:
+        """Start a session: the user plus a fresh token pair."""
+        return SignedIn(user=user, tokens=self.issue(user))
 
     def authenticate(self, access_token: str) -> User:
         """Return the user an access token belongs to.
@@ -59,7 +50,7 @@ class SessionService:
             raise TokenError(_REVOKED)
         return self._current_user(claims)
 
-    def refresh(self, refresh_token: str) -> TokenResponse:
+    def refresh(self, refresh_token: str) -> TokenPair:
         """Rotate a refresh token into a new pair; each refresh token works once.
 
         Replaying a consumed token means a copy leaked, so every session of the
