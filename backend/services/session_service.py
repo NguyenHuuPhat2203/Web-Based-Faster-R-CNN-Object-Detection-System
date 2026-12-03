@@ -5,9 +5,8 @@ from __future__ import annotations
 from ..core.exceptions import TokenError, UnauthorizedError
 from ..core.tokens import JwtCodec, TokenClaims, TokenType
 from ..models import User
-from ..repositories.token_repository import TokenRepository
-from ..repositories.user_repository import UserRepository
 from ..schemas.auth import TokenResponse, UserWithTokens
+from .ports import RevokedTokenStore, UserStore
 
 _REVOKED = "Token has been revoked"
 
@@ -20,7 +19,7 @@ class SessionService:
     """
 
     def __init__(
-        self, users: UserRepository, revoked: TokenRepository, codec: JwtCodec
+        self, users: UserStore, revoked: RevokedTokenStore, codec: JwtCodec
     ) -> None:
         """Wire the user store, the revocation list, and the JWT codec."""
         self._users = users

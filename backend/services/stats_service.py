@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from ..core.clock import utcnow
 from ..models import User
-from ..repositories.image_repository import ImageRepository
 from ..schemas.auth import UserStats
+from .ports import ScanCounter
 
 
 class StatsService:
     """Compute dashboard statistics for a user."""
 
-    def __init__(self, images: ImageRepository) -> None:
+    def __init__(self, images: ScanCounter) -> None:
         """Wire the image repository that answers the counts."""
         self._images = images
 

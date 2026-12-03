@@ -10,10 +10,9 @@ from PIL import ImageOps
 
 from ml.core.entities import Detection, Scan
 
-from ..core.storage import ScanFileStorage
 from ..models import Detection as DetectionRow
 from ..models import Image, User
-from ..repositories.image_repository import ImageRepository
+from .ports import FileStore, ScanWriter
 
 
 def _detection_row(detection: Detection) -> DetectionRow:
@@ -33,7 +32,7 @@ def _detection_row(detection: Detection) -> DetectionRow:
 class ScanPersistenceService:
     """Save uploaded images and detection rows for a user."""
 
-    def __init__(self, images: ImageRepository, files: ScanFileStorage) -> None:
+    def __init__(self, images: ScanWriter, files: FileStore) -> None:
         """Wire the image repository and the scan file storage."""
         self._images = images
         self._files = files

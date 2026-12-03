@@ -8,8 +8,8 @@ import nibabel as nib
 import numpy as np
 import pytest
 
+from backend.core.case_store import CaseStore
 from backend.core.exceptions import NotFoundError
-from backend.services.case_store import CaseStore
 
 
 def _write_case(root, name: str = "BraTS2021_00001") -> None:

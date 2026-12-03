@@ -10,8 +10,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.api.dependencies import get_case_store
+from backend.core.case_store import CaseStore
 from backend.main import app
-from backend.services.case_store import CaseStore
 
 
 def _make_case(root, name: str = "BraTS2021_00001") -> str:

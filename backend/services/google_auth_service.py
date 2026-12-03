@@ -8,15 +8,10 @@ from dataclasses import dataclass
 from urllib.parse import urlencode
 
 from ..core.exceptions import ConflictError, OAuthError
-from ..core.oauth import (
-    GoogleOAuthClient,
-    GoogleProfile,
-    OAuthTransactionCodec,
-    create_pkce_pair,
-)
+from ..core.oauth import GoogleProfile, OAuthTransactionCodec, create_pkce_pair
 from ..models import User
-from ..repositories.user_repository import UserRepository
 from ..schemas.auth import MAX_USERNAME_LENGTH, UserWithTokens
+from .ports import IdentityProvider, UserStore
 from .session_service import SessionService
 
 
@@ -34,9 +29,9 @@ class GoogleAuthService:
 
     def __init__(
         self,
-        users: UserRepository,
+        users: UserStore,
         sessions: SessionService,
-        google: GoogleOAuthClient,
+        google: IdentityProvider,
         transactions: OAuthTransactionCodec,
         *,
         frontend_url: str,

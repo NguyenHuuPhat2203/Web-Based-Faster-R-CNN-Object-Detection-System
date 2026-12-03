@@ -8,23 +8,11 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
-from pathlib import Path
-from typing import Protocol
-
-import numpy as np
 
 from ml.models.swin_unetr import region_volumes_cm3
 
 from ..core.exceptions import NotFoundError, ServiceUnavailableError
-from .case_store import CaseStore
-
-
-class Segmentor(Protocol):
-    """The model side of segmentation: a BraTS case directory in, a mask out."""
-
-    def segment_volume(self, case_dir: Path) -> tuple[np.ndarray, np.ndarray, float]:
-        """Return ``(mask, affine, seconds)`` for one case directory."""
-        ...
+from .ports import MaskStore, Segmentor
 
 
 class SegmentationService:
@@ -35,7 +23,7 @@ class SegmentationService:
     """
 
     def __init__(
-        self, store: CaseStore, load_segmentor: Callable[[], Segmentor]
+        self, store: MaskStore, load_segmentor: Callable[[], Segmentor]
     ) -> None:
         """Wire the case store and the (lazy) model loader."""
         self._store = store

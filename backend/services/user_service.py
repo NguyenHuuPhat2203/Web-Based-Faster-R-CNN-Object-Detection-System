@@ -5,8 +5,8 @@ from __future__ import annotations
 from ..core.exceptions import ConflictError, UnauthorizedError, ValidationError
 from ..core.passwords import PasswordHasher
 from ..models import User
-from ..repositories.user_repository import UserRepository
 from ..schemas.auth import TokenResponse
+from .ports import UserStore
 from .session_service import SessionService
 
 
@@ -15,7 +15,7 @@ class UserService:
 
     def __init__(
         self,
-        users: UserRepository,
+        users: UserStore,
         sessions: SessionService,
         passwords: PasswordHasher,
     ) -> None:

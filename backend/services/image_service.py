@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from ..core.exceptions import ForbiddenError, NotFoundError
 from ..models import Image, User
-from ..repositories.image_repository import ImageRepository
+from .ports import ScanHistory
 
 
 class ImageService:
     """Manage user-owned image records."""
 
-    def __init__(self, images: ImageRepository) -> None:
+    def __init__(self, images: ScanHistory) -> None:
         """Wire the image repository."""
         self._images = images
 

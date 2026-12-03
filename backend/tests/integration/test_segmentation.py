@@ -9,9 +9,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.api.dependencies import get_case_store, get_segmentation_service
+from backend.core.case_store import CaseStore
 from backend.main import app
-from backend.services.case_store import CaseStore
-from backend.services.segmentation_service import SegmentationService, Segmentor
+from backend.services.ports import Segmentor
+from backend.services.segmentation_service import SegmentationService
 
 _CASE_ID = "BraTS2021_00001"
 _SEGMENT_URL = f"/case-viewer/cases/{_CASE_ID}/segment"

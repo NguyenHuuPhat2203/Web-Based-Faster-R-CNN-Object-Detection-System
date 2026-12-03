@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from ..core.exceptions import ConflictError, UnauthorizedError
 from ..core.passwords import PasswordHasher
-from ..repositories.user_repository import UserRepository
 from ..schemas.auth import UserWithTokens
+from .ports import UserStore
 from .session_service import SessionService
 
 _INVALID_CREDENTIALS = "Invalid email or password"
@@ -16,7 +16,7 @@ class AuthService:
 
     def __init__(
         self,
-        users: UserRepository,
+        users: UserStore,
         sessions: SessionService,
         passwords: PasswordHasher,
     ) -> None:

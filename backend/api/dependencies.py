@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from ml.models.swin_unetr import SwinUNETRSegmentor
 
 from ..config import Settings, get_settings
+from ..core.case_store import CaseStore
 from ..core.database import get_db
 from ..core.exceptions import UnauthorizedError
 from ..core.oauth import GoogleOAuthClient, OAuthTransactionCodec
@@ -32,7 +33,6 @@ from ..repositories.image_repository import ImageRepository
 from ..repositories.token_repository import TokenRepository
 from ..repositories.user_repository import UserRepository
 from ..services.auth_service import AuthService
-from ..services.case_store import CaseStore
 from ..services.google_auth_service import GoogleAuthService
 from ..services.image_service import ImageService
 from ..services.prediction_service import PredictionService
