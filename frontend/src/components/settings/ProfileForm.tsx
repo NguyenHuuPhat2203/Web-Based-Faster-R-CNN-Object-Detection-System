@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { User, Mail } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { updateProfile, type ProfileUpdate } from "../../lib/api/auth";
+import { type ProfileUpdate } from "../../lib/api/auth";
 import { messageOf } from "../../lib/api/http";
 import { StatusBanner, type FormMessage } from "../StatusBanner";
 
 export function ProfileForm() {
-  const { user, setUser } = useAuth();
+  const { user, updateProfile } = useAuth();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState<FormMessage | null>(null);
@@ -25,7 +25,7 @@ export function ProfileForm() {
         setSubmitting(false);
         return;
       }
-      setUser(await updateProfile(data));
+      await updateProfile(data);
       setMsg({ type: "success", text: "Profile updated successfully!" });
       setUsername("");
       setEmail("");

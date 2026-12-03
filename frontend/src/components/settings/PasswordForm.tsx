@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { Lock, Eye, EyeOff } from "lucide-react";
-import { changePassword } from "../../lib/api/auth";
+import { useAuth } from "../../context/AuthContext";
 import { messageOf } from "../../lib/api/http";
 import { StatusBanner, type FormMessage } from "../StatusBanner";
 
 export function PasswordForm() {
+  const { changePassword } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");

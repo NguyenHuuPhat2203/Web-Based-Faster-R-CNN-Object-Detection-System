@@ -12,7 +12,17 @@ import {
   processOAuthTokens,
   refreshTokens,
 } from "../lib/session";
-import { fetchCurrentUser, login as apiLogin, register as apiRegister, type UserInfo } from "../lib/api/auth";
+import {
+  changePassword as apiChangePassword,
+  fetchCurrentUser,
+  login as apiLogin,
+  logoutAll as apiLogoutAll,
+  register as apiRegister,
+  startGoogleLogin as apiStartGoogleLogin,
+  updateProfile as apiUpdateProfile,
+  type ProfileUpdate,
+  type UserInfo,
+} from "../lib/api/auth";
 
 /* ---------- Types ---------- */
 
@@ -23,11 +33,16 @@ interface AuthState {
 
 interface AuthContextValue extends AuthState {
   user: UserInfo | null;
-  setUser: (user: UserInfo) => void;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, username: string, password: string) => Promise<void>;
+  startGoogleLogin: () => Promise<void>;
   logout: () => void;
+  /** Revoke every session of the user on the server, then sign out locally. */
+  logoutAll: () => Promise<void>;
   handleOAuthCallback: () => void;
+  /** Saves the profile and keeps `user` in sync with the server's answer. */
+  updateProfile: (data: ProfileUpdate) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 /* ---------- Context ---------- */
@@ -99,6 +114,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ isAuth: false, loading: false });
   }, []);
 
+  const logoutAll = useCallback(async () => {
+    await apiLogoutAll();
+    logout();
+  }, [logout]);
+
+  const updateProfile = useCallback(async (data: ProfileUpdate) => {
+    setUser(await apiUpdateProfile(data));
+  }, []);
+
   const handleOAuthCallback = useCallback(() => {
     // Rejected callbacks (bad state, or a StrictMode re-run after the fragment
     // was consumed) must not clobber an already-established session.
@@ -107,7 +131,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ ...state, user, setUser, login, register, logout, handleOAuthCallback }}
+      value={{
+        ...state,
+        user,
+        login,
+        register,
+        startGoogleLogin: apiStartGoogleLogin,
+        logout,
+        logoutAll,
+        handleOAuthCallback,
+        updateProfile,
+        changePassword: apiChangePassword,
+      }}
     >
       {children}
     </AuthContext.Provider>

@@ -2,11 +2,10 @@ import React, { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { LogIn, Mail, Lock, AlertCircle, ShieldCheck, Activity } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { startGoogleLogin } from "../lib/api/auth";
 import { messageOf } from "../lib/api/http";
 
 export function Login() {
-  const { login, isAuth } = useAuth();
+  const { login, startGoogleLogin, isAuth } = useAuth();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from || "/";
   const [email, setEmail] = useState("");

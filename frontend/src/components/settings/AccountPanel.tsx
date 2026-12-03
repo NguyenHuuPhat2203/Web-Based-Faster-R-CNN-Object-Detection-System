@@ -1,19 +1,17 @@
 import { useState } from "react";
 import { Info, LogOut, ShieldAlert } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { logoutAll } from "../../lib/api/auth";
 import { messageOf } from "../../lib/api/http";
 import { StatusBanner } from "../StatusBanner";
 
 export function AccountPanel() {
-  const { logout, user } = useAuth();
+  const { logout, logoutAll, user } = useAuth();
   const [error, setError] = useState<string | null>(null);
 
   const handleLogoutAll = async () => {
     setError(null);
     try {
       await logoutAll();
-      logout();
     } catch (err) {
       setError(messageOf(err, "Sign out failed"));
     }

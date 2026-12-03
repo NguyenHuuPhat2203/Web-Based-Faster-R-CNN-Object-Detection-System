@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useState } from "react";
 import {
   Scan,
   AlertCircle,
@@ -9,36 +8,15 @@ import {
   CheckCircle,
 } from "lucide-react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { messageOf } from "../lib/api/http";
-import { listImages, confirmedDetections, imageToPredictionResult, type ImageInfo } from "../lib/api/images";
-import { fetchUserStats, type UserStats } from "../lib/api/stats";
+import { confirmedDetections, imageToPredictionResult, type ImageInfo } from "../lib/api/images";
 import { isTumor } from "../lib/detections";
-import { useImageBlobUrls } from "../lib/useImageBlobUrls";
+import { useDashboard } from "../lib/useDashboard";
 import type { LayoutOutletContext } from "./DashboardLayout";
 
 export function DashboardHome() {
   const navigate = useNavigate();
   const { onViewImage } = useOutletContext<LayoutOutletContext>();
-  const [stats, setStats] = useState<UserStats | null>(null);
-  const [recentImages, setRecentImages] = useState<ImageInfo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const load = useCallback(() => {
-    setLoading(true);
-    setError("");
-    Promise.all([fetchUserStats(), listImages()])
-      .then(([s, imgs]) => {
-        setStats(s);
-        setRecentImages(imgs.slice(0, 5));
-      })
-      .catch((err) => setError(messageOf(err, "Failed to load dashboard")))
-      .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(load, [load]);
-
-  const thumbnails = useImageBlobUrls(recentImages.map((img) => img.id));
+  const { stats, recentImages, thumbnails, loading, error, reload } = useDashboard();
 
   const getStatusBadge = (img: ImageInfo) =>
     confirmedDetections(img).some((d) => isTumor(d.label_name)) ? (
@@ -61,7 +39,7 @@ export function DashboardHome() {
         <div className="error-state">
           <AlertCircle size={24} />
           <p>{error}</p>
-          <button className="btn btn-secondary" onClick={load}>
+          <button className="btn btn-secondary" onClick={reload}>
             Retry
           </button>
         </div>

@@ -1,9 +1,8 @@
-import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
+import { useRef, useEffect, type ReactNode } from "react";
 import { Camera, CameraOff, AlertCircle, RotateCcw } from "lucide-react";
-import { messageOf } from "../lib/api/http";
-import { predict, type PredictionResult, type ModelType } from "../lib/api/predict";
+import type { PredictionResult, ModelType } from "../lib/api/predict";
 import { drawDetections } from "../lib/drawScan";
-import { useIsMounted } from "../lib/useIsMounted";
+import { useWebcamDetection } from "../lib/useWebcamDetection";
 import { useWebcamStream } from "../lib/useWebcamStream";
 
 interface WebcamCaptureProps {
@@ -35,51 +34,17 @@ function CameraProblem({ icon, title, hint, onRetry }: {
 
 export function WebcamCapture({ model, threshold, onResult, onError }: WebcamCaptureProps) {
   const { state, videoRef, start, stop } = useWebcamStream();
-  const [capturing, setCapturing] = useState(false);
-  // Last analysed frame; boxes are in that frame's pixel space.
-  const [shot, setShot] = useState<{ result: PredictionResult; width: number; height: number } | null>(null);
-
+  const { capturing, shot, capture, clearShot } = useWebcamDetection({ model, threshold, onResult, onError });
   const canvasOverlayRef = useRef<HTMLCanvasElement | null>(null);
-  const mountedRef = useIsMounted();
 
   const stopCamera = () => {
     stop();
-    setShot(null);
+    clearShot();
   };
 
-  /* ── Capture frame and predict ────────────────────────────────── */
-
-  const captureAndPredict = useCallback(async () => {
-    const video = videoRef.current;
-    if (!video || !video.videoWidth || capturing) return;
-
-    setCapturing(true);
-    try {
-      // Draw the current video frame to a temp canvas → blob
-      const tempCanvas = document.createElement("canvas");
-      tempCanvas.width = video.videoWidth;
-      tempCanvas.height = video.videoHeight;
-      const tempCtx = tempCanvas.getContext("2d");
-      if (!tempCtx) return;
-      tempCtx.drawImage(video, 0, 0);
-
-      const blob = await new Promise<Blob | null>((resolve) =>
-        tempCanvas.toBlob(resolve, "image/jpeg", 0.85),
-      );
-      if (!blob) return;
-
-      const file = new File([blob], `webcam-${Date.now()}.jpg`, { type: "image/jpeg" });
-      const result = await predict(file, threshold, model, { explain: false });
-
-      if (!mountedRef.current) return;
-      setShot({ result, width: video.videoWidth, height: video.videoHeight });
-      onResult(result);
-    } catch (err) {
-      if (mountedRef.current) onError(messageOf(err, "Detection failed"));
-    } finally {
-      if (mountedRef.current) setCapturing(false);
-    }
-  }, [capturing, threshold, model, onResult, onError, videoRef, mountedRef]);
+  const captureAndPredict = () => {
+    if (videoRef.current) capture(videoRef.current);
+  };
 
   /* ── Overlay: redraw on capture and whenever the confidence slider moves ── */
 
