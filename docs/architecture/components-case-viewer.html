@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Case viewer use cases: component diagram · UML component</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">UML component · Architecture</p>
+    <h1>Case viewer use cases: component diagram</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 648" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="components-case-viewer-title components-case-viewer-desc">
+        <title id="components-case-viewer-title">Case viewer use cases: component diagram</title>
+        <desc id="components-case-viewer-desc">UML component diagram of the case viewer use cases, which require CaseSource and MaskStore from the case store and Segmentor from the SwinUNETR segmentation model, backed by BraTS case folders and SwinUNETR weights.</desc>
+        <defs>
+          <marker id="uml-open" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4 L0,8" fill="none" stroke="#4f5d75" stroke-width="1"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <!-- Interfaces and dependencies (drawn before boxes) -->
+        <line x1="216" y1="96" x2="216" y2="68" stroke="#2d3142" stroke-width="1"/><circle cx="216" cy="62" r="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
+        <line x1="344" y1="128" x2="468" y2="128" stroke="#2d3142" stroke-width="1"/><line x1="512" y1="128" x2="484" y2="128" stroke="#2d3142" stroke-width="1"/><path d="M478,118 A10,10 0 0 0 478,138" fill="none" stroke="#2d3142" stroke-width="1"/><circle cx="478" cy="128" r="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
+        <line x1="344" y1="168" x2="468" y2="168" stroke="#2d3142" stroke-width="1"/><line x1="512" y1="168" x2="484" y2="168" stroke="#2d3142" stroke-width="1"/><path d="M478,158 A10,10 0 0 0 478,178" fill="none" stroke="#2d3142" stroke-width="1"/><circle cx="478" cy="168" r="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
+        <line x1="344" y1="316" x2="468" y2="316" stroke="#bf4520" stroke-width="1"/><line x1="512" y1="316" x2="484" y2="316" stroke="#bf4520" stroke-width="1"/><path d="M478,306 A10,10 0 0 0 478,326" fill="none" stroke="#bf4520" stroke-width="1"/><circle cx="478" cy="316" r="6" fill="#f5f5f5" stroke="#bf4520" stroke-width="1"/>
+        <line x1="760" y1="148" x2="904" y2="148" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#uml-open)"/>
+        <line x1="760" y1="316" x2="904" y2="316" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#uml-open)"/>
+        <path d="M216,380 V452 Q216,460 224,460 H512" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#uml-open)"/>
+        <rect x="230" y="56" width="110" height="12" rx="2" fill="#f5f5f5"/><text x="234" y="65" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">case_viewer router</text>
+        <rect x="376" y="108" width="64" height="12" rx="2" fill="#f5f5f5"/><text x="408" y="117" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">CaseSource</text>
+        <rect x="378" y="148" width="60" height="12" rx="2" fill="#f5f5f5"/><text x="408" y="157" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MaskStore</text>
+        <rect x="378" y="296" width="60" height="12" rx="2" fill="#f5f5f5"/><text x="408" y="305" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Segmentor</text>
+        <rect x="816" y="128" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="832" y="137" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">«use»</text>
+        <rect x="816" y="296" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="832" y="305" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">«use»</text>
+        <rect x="352" y="440" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="368" y="449" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">«use»</text>
+
+        <!-- Components -->
+        <rect x="88" y="96" width="256" height="284" rx="6" fill="#f5f5f5"/><rect x="88" y="96" width="256" height="284" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><rect x="96" y="104" width="68" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/><text x="130" y="113" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text><g aria-hidden="true" fill="#ffffff" stroke="#4f5d75" stroke-width="0.8"><rect x="324" y="104" width="12" height="14" rx="1"/><rect x="321" y="107" width="6" height="3"/><rect x="321" y="112" width="6" height="3"/></g><text x="216" y="136" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Case viewer use cases</text><text x="216" y="152" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">CaseViewerService</text><text x="216" y="166" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SegmentationService</text><text x="216" y="180" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one job at a time (lock)</text>
+        <rect x="512" y="96" width="248" height="104" rx="6" fill="#f5f5f5"/><rect x="512" y="96" width="248" height="104" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><rect x="520" y="104" width="68" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/><text x="554" y="113" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text><g aria-hidden="true" fill="#ffffff" stroke="#4f5d75" stroke-width="0.8"><rect x="740" y="104" width="12" height="14" rx="1"/><rect x="737" y="107" width="6" height="3"/><rect x="737" y="112" width="6" height="3"/></g><text x="636" y="136" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Case store</text><text x="636" y="152" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">CaseStore</text><text x="636" y="166" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">parse + mask caches</text><text x="636" y="180" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">path-traversal guard</text>
+        <rect x="512" y="264" width="248" height="104" rx="6" fill="#f5f5f5"/><rect x="512" y="264" width="248" height="104" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/><rect x="520" y="272" width="68" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/><text x="554" y="281" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text><g aria-hidden="true" fill="#ffffff" stroke="#4f5d75" stroke-width="0.8"><rect x="740" y="272" width="12" height="14" rx="1"/><rect x="737" y="275" width="6" height="3"/><rect x="737" y="280" width="6" height="3"/></g><text x="636" y="304" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Segmentation model</text><text x="636" y="320" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SwinUNETRSegmentor</text><text x="636" y="334" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ml.models.swin_unetr</text><text x="636" y="348" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">loaded on first use</text>
+        <rect x="512" y="420" width="248" height="80" rx="6" fill="#f5f5f5"/><rect x="512" y="420" width="248" height="80" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/><rect x="520" y="428" width="52" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/><text x="546" y="437" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LIBRARY</text><text x="636" y="458" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">ml kernel</text><text x="636" y="474" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ml.core.volumes</text><text x="636" y="488" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">region_volumes_cm3</text>
+        <rect x="904" y="108" width="280" height="80" rx="6" fill="#f5f5f5"/><rect x="904" y="108" width="280" height="80" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/><rect x="912" y="116" width="36" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/><text x="930" y="125" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STORE</text><text x="1044" y="146" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">BraTS case folders</text><text x="1044" y="162" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">data/BraTS2021_Training_Data</text><text x="1044" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">NIfTI T1-CE + expert segmentation</text>
+        <rect x="904" y="276" width="280" height="80" rx="6" fill="#f5f5f5"/><rect x="904" y="276" width="280" height="80" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/><rect x="912" y="284" width="36" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/><text x="930" y="293" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STORE</text><text x="1044" y="314" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">SwinUNETR weights</text><text x="1044" y="330" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">.weights/…/model.pt</text><text x="1044" y="344" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">swin_unetr_weights setting</text>
+
+        <!-- Legend -->
+        <line x1="40" y1="548" x2="1240" y2="548" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><text x="40" y="564" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text><rect x="40" y="580" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text x="60" y="588" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Component</text><rect x="150" y="580" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/><text x="170" y="588" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Store</text><rect x="230" y="580" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/><text x="250" y="588" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Library / external</text><line x1="372" y1="585" x2="388" y2="585" stroke="#2d3142" stroke-width="1"/><circle cx="394" cy="585" r="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/><text x="408" y="588" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Provided interface</text><line x1="540" y1="585" x2="548" y2="585" stroke="#2d3142" stroke-width="1"/><path d="M558,575 A10,10 0 0 0 558,595" fill="none" stroke="#2d3142" stroke-width="1"/><text x="574" y="588" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Required interface</text><line x1="700" y1="585" x2="708" y2="585" stroke="#2d3142" stroke-width="1"/><path d="M718,575 A10,10 0 0 0 718,595" fill="none" stroke="#2d3142" stroke-width="1"/><circle cx="718" cy="585" r="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/><line x1="724" y1="585" x2="732" y2="585" stroke="#2d3142" stroke-width="1"/><text x="744" y="588" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Assembly connector</text><line x1="880" y1="585" x2="908" y2="585" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#uml-open)"/><text x="916" y="588" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">«use» dependency</text>
+        <text x="40" y="632" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif" font-style="italic">Not drawn: the case-viewer router, which renders slice PNGs through api/slice_images.py. SwinUNETRSegmentor is itself part of the ml kernel (ml.models.swin_unetr).</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

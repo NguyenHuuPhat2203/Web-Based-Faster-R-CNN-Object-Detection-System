@@ -40,11 +40,12 @@ Faster R-CNN on the validation split after 10 training epochs:
 
 ## Architecture
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for layers, import rules, data model,
-sessions, deployment, and naming conventions, with Mermaid diagrams that render
-on GitHub. Print-quality diagrams of every view (architecture, dependency graph,
-UML class, sequence, state machine, database schema, deployment, and more) are
-self-contained HTML files in [`docs/architecture/`](docs/architecture/).
+See [ARCHITECTURE.md](ARCHITECTURE.md) for layers, components, import rules,
+data model, sessions, deployment, and naming conventions, with Mermaid diagrams
+that render on GitHub. Print-quality diagrams of every view (architecture, UML
+component, dependency graph, UML class, sequence, state machine, database
+schema, deployment, and more) are self-contained HTML files in
+[`docs/architecture/`](docs/architecture/).
 
 ```
 frontend (React) --HTTP--> backend (FastAPI) --> ml (models, core) --> weights

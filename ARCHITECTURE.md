@@ -99,6 +99,59 @@ flowchart TB
     training --> ml
 ```
 
+## Components
+
+UML component view of the backend. Circles are interfaces: a plain line means
+the component provides it, a dashed arrow means it requires it. The three
+groups of ports are the 15 protocols in `services/ports.py`; the composition
+root (`api/dependencies.py`) plugs one adapter into each.
+
+```mermaid
+flowchart LR
+    spa["«component»<br/>React SPA"]
+    rest(("REST API"))
+    subgraph backend["«subsystem» FastAPI backend"]
+        api["«component»<br/>API layer<br/>routers, composition root"]
+        auth["«component»<br/>Auth and sessions"]
+        scans["«component»<br/>Detection and scans"]
+        cases["«component»<br/>Case viewer"]
+        authports(("auth ports (6)"))
+        scanports(("scan ports (6)"))
+        caseports(("case ports (3)"))
+        adapters["«component»<br/>Adapters<br/>repositories, codecs, InferenceEngine,<br/>CaseStore, ScanFileStorage, PdfReportRenderer"]
+    end
+    sql(("SQL"))
+    files(("File system"))
+    oauth(("OAuth 2.0"))
+    db[("SQLite")]
+    disk[("uploads, BraTS cases,<br/>model weights")]
+    google["«external»<br/>Google Identity"]
+
+    spa -. requires .-> rest
+    rest --- api
+    api -. «use» .-> auth
+    api -. «use» .-> scans
+    api -. «use» .-> cases
+    auth -. requires .-> authports
+    scans -. requires .-> scanports
+    cases -. requires .-> caseports
+    authports --- adapters
+    scanports --- adapters
+    caseports --- adapters
+    adapters -. requires .-> sql
+    adapters -. requires .-> files
+    adapters -. requires .-> oauth
+    sql --- db
+    files --- disk
+    oauth --- google
+```
+
+| Ports group | Protocols | Adapters |
+|---|---|---|
+| auth (6) | `UserStore`, `RevokedTokenStore`, `TokenCodec`, `PasswordHasher`, `IdentityProvider`, `TransactionCodec` | `UserRepository`, `TokenRepository`, `JwtCodec`, `BcryptPasswordHasher`, `GoogleOAuthClient`, `OAuthTransactionCodec` |
+| scan (6) | `Detector`, `ScanWriter`, `ScanHistory`, `ScanCounter`, `FileStore`, `ReportRenderer` | `InferenceEngine` (one per model adapter), `ImageRepository` (the three scan stores), `ScanFileStorage`, `PdfReportRenderer` |
+| case (3) | `CaseSource`, `MaskStore`, `Segmentor` | `CaseStore` (both stores), `SwinUNETRSegmentor` |
+
 ## Design
 
 | Principle or pattern | Where |
@@ -442,6 +495,10 @@ Open these in a browser; each is one self-contained HTML file in
 | File | Type | Shows |
 |---|---|---|
 | `system-architecture.html` | Architecture | Every runtime part and where weights and data come from |
+| `components-overview.html` | UML component | Backend subsystem: API layer, use-case components, adapters, and the interfaces between them |
+| `components-auth.html` | UML component | Auth use cases and the six adapters behind their ports |
+| `components-scans.html` | UML component | Detection and scan use cases and the adapters behind their ports |
+| `components-case-viewer.html` | UML component | Case viewer use cases, `CaseStore`, and SwinUNETR |
 | `clean-architecture.html` | Dependency graph | Allowed imports between packages and the `lint-imports` contracts |
 | `ports-and-adapters.html` | UML class | The detection use case, its ports, and the adapters behind them |
 | `domain-errors.html` | Tree | The `DomainError` hierarchy and the HTTP status of each kind |

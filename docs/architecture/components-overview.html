@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System components and ports · UML component</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">UML component · Architecture</p>
+    <h1>System components and ports</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="components-overview-title components-overview-desc">
+        <title id="components-overview-title">System components and ports</title>
+        <desc id="components-overview-desc">UML component diagram: the React SPA requires the REST API, provided by a port on the FastAPI backend boundary; inside, the API layer uses three use-case components, which require auth, scan and case ports provided by the Adapters component, which requires SQL, File system and OAuth 2.0 from SQLite, disk and Google Identity.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <marker id="uml-open" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4 L0,8" fill="none" stroke="#4f5d75" stroke-width="1"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- Backend boundary (zone) -->
+        <rect x="244" y="56" width="760" height="444" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.30)" stroke-width="1.2"/>
+        <rect x="252" y="64" width="56" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="280.0" y="73" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SUBSYSTEM</text>
+        <g aria-hidden="true" fill="#ffffff" stroke="#4f5d75" stroke-width="0.8"><rect x="984" y="64" width="12" height="14" rx="1"/><rect x="981" y="67" width="6" height="3"/><rect x="981" y="72" width="6" height="3"/></g>
+        <text x="252" y="96" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="start">FastAPI backend</text>
+        <text x="252" y="110" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">backend/</text>
+        <!-- Connectors (before nodes) -->
+        <line x1="268" y1="296" x2="240" y2="296" stroke="#2d3142" stroke-width="1"/>
+        <line x1="168" y1="296" x2="196" y2="296" stroke="#2d3142" stroke-width="1"/><path d="M206,286 A10,10 0 0 0 206,306" fill="none" stroke="#2d3142" stroke-width="1"/><line x1="212" y1="296" x2="240" y2="296" stroke="#2d3142" stroke-width="1"/><circle cx="206" cy="296" r="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
+        <rect x="180" y="268" width="52" height="12" rx="2" fill="#f5f5f5"/><text x="206" y="277" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">REST API</text>
+        <path d="M388,266 H404 Q412,266 412,258 V168 Q412,160 420,160 H476" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#uml-open)"/>
+        <line x1="388" y1="296" x2="476" y2="296" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#uml-open)"/>
+        <path d="M388,326 H404 Q412,326 412,334 V420 Q412,428 420,428 H476" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#uml-open)"/>
+        <rect x="432" y="142" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="448" y="151" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">«use»</text>
+        <rect x="432" y="278" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="448" y="287" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">«use»</text>
+        <rect x="432" y="410" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="448" y="419" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">«use»</text>
+        <line x1="676" y1="160" x2="704" y2="160" stroke="#2d3142" stroke-width="1"/><path d="M714,150 A10,10 0 0 0 714,170" fill="none" stroke="#2d3142" stroke-width="1"/><line x1="720" y1="160" x2="748" y2="160" stroke="#2d3142" stroke-width="1"/><circle cx="714" cy="160" r="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
+        <rect x="683" y="114" width="58" height="28" rx="2" fill="#f5f5f5"/><text x="712" y="125" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">auth ports</text><text x="712" y="137" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">(6)</text>
+        <line x1="676" y1="296" x2="704" y2="296" stroke="#2d3142" stroke-width="1"/><path d="M714,286 A10,10 0 0 0 714,306" fill="none" stroke="#2d3142" stroke-width="1"/><line x1="720" y1="296" x2="748" y2="296" stroke="#2d3142" stroke-width="1"/><circle cx="714" cy="296" r="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
+        <rect x="683" y="250" width="58" height="28" rx="2" fill="#f5f5f5"/><text x="712" y="261" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">scan ports</text><text x="712" y="273" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">(6)</text>
+        <line x1="676" y1="428" x2="704" y2="428" stroke="#2d3142" stroke-width="1"/><path d="M714,418 A10,10 0 0 0 714,438" fill="none" stroke="#2d3142" stroke-width="1"/><line x1="720" y1="428" x2="748" y2="428" stroke="#2d3142" stroke-width="1"/><circle cx="714" cy="428" r="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
+        <rect x="683" y="382" width="58" height="28" rx="2" fill="#f5f5f5"/><text x="712" y="393" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">case ports</text><text x="712" y="405" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">(3)</text>
+        <line x1="980" y1="160" x2="1036" y2="160" stroke="#2d3142" stroke-width="1"/><path d="M1046,150 A10,10 0 0 0 1046,170" fill="none" stroke="#2d3142" stroke-width="1"/><line x1="1052" y1="160" x2="1080" y2="160" stroke="#2d3142" stroke-width="1"/><circle cx="1046" cy="160" r="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
+        <rect x="1016" y="132" width="56" height="12" rx="2" fill="#f5f5f5"/><text x="1044" y="141" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">OAuth 2.0</text>
+        <line x1="980" y1="296" x2="1036" y2="296" stroke="#2d3142" stroke-width="1"/><path d="M1046,286 A10,10 0 0 0 1046,306" fill="none" stroke="#2d3142" stroke-width="1"/><line x1="1052" y1="296" x2="1080" y2="296" stroke="#2d3142" stroke-width="1"/><circle cx="1046" cy="296" r="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
+        <rect x="1028" y="268" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="1044" y="277" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SQL</text>
+        <line x1="980" y1="428" x2="1036" y2="428" stroke="#2d3142" stroke-width="1"/><path d="M1046,418 A10,10 0 0 0 1046,438" fill="none" stroke="#2d3142" stroke-width="1"/><line x1="1052" y1="428" x2="1080" y2="428" stroke="#2d3142" stroke-width="1"/><circle cx="1046" cy="428" r="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
+        <rect x="1012" y="400" width="64" height="12" rx="2" fill="#f5f5f5"/><text x="1044" y="409" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">File system</text>
+        <!-- Nodes -->
+        <rect x="40" y="256" width="128" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="256" width="128" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="48" y="264" width="56" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="76.0" y="273" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+        <g aria-hidden="true" fill="#ffffff" stroke="#4f5d75" stroke-width="0.8"><rect x="148" y="264" width="12" height="14" rx="1"/><rect x="145" y="267" width="6" height="3"/><rect x="145" y="272" width="6" height="3"/></g>
+        <text x="104.0" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">React SPA</text>
+        <text x="104.0" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">frontend/src</text>
+        <text x="104.0" y="322" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">components · lib</text>
+        <rect x="268" y="236" width="120" height="120" rx="6" fill="#f5f5f5"/>
+        <rect x="268" y="236" width="120" height="120" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="276" y="244" width="56" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="304.0" y="253" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+        <g aria-hidden="true" fill="#ffffff" stroke="#4f5d75" stroke-width="0.8"><rect x="368" y="244" width="12" height="14" rx="1"/><rect x="365" y="247" width="6" height="3"/><rect x="365" y="252" width="6" height="3"/></g>
+        <text x="328.0" y="272" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">API layer</text>
+        <text x="328.0" y="288" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">routers/</text>
+        <text x="328.0" y="302" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">dependencies.py</text>
+        <text x="328.0" y="316" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">composition root</text>
+        <text x="328.0" y="330" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">errors.py</text>
+        <text x="328.0" y="344" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">uploads.py</text>
+        <rect x="476" y="120" width="200" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="476" y="120" width="200" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="484" y="128" width="56" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="512.0" y="137" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+        <g aria-hidden="true" fill="#ffffff" stroke="#4f5d75" stroke-width="0.8"><rect x="656" y="128" width="12" height="14" rx="1"/><rect x="653" y="131" width="6" height="3"/><rect x="653" y="136" width="6" height="3"/></g>
+        <text x="576.0" y="156" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Auth &amp; sessions</text>
+        <text x="576.0" y="172" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">AuthService · SessionService</text>
+        <text x="576.0" y="186" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">GoogleAuthService · UserService</text>
+        <rect x="476" y="250" width="200" height="92" rx="6" fill="#f5f5f5"/>
+        <rect x="476" y="250" width="200" height="92" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="484" y="258" width="56" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="512.0" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+        <g aria-hidden="true" fill="#ffffff" stroke="#4f5d75" stroke-width="0.8"><rect x="656" y="258" width="12" height="14" rx="1"/><rect x="653" y="261" width="6" height="3"/><rect x="653" y="266" width="6" height="3"/></g>
+        <text x="576.0" y="286" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Detection &amp; scans</text>
+        <text x="576.0" y="302" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PredictionService · ImageService</text>
+        <text x="576.0" y="316" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">StatsService · ReportService</text>
+        <text x="576.0" y="330" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ScanPersistenceService</text>
+        <rect x="476" y="388" width="200" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="476" y="388" width="200" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="484" y="396" width="56" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="512.0" y="405" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+        <g aria-hidden="true" fill="#ffffff" stroke="#4f5d75" stroke-width="0.8"><rect x="656" y="396" width="12" height="14" rx="1"/><rect x="653" y="399" width="6" height="3"/><rect x="653" y="404" width="6" height="3"/></g>
+        <text x="576.0" y="424" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Case viewer</text>
+        <text x="576.0" y="440" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">CaseViewerService</text>
+        <text x="576.0" y="454" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SegmentationService</text>
+        <rect x="748" y="112" width="232" height="348" rx="6" fill="#f5f5f5"/>
+        <rect x="748" y="112" width="232" height="348" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <rect x="756" y="120" width="56" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+        <text x="784.0" y="129" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+        <g aria-hidden="true" fill="#ffffff" stroke="#4f5d75" stroke-width="0.8"><rect x="960" y="120" width="12" height="14" rx="1"/><rect x="957" y="123" width="6" height="3"/><rect x="957" y="128" width="6" height="3"/></g>
+        <text x="864.0" y="148" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Adapters</text>
+        <text x="864" y="172" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">UserRepository · TokenRepository</text>
+        <text x="864" y="186" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">JwtCodec · BcryptPasswordHasher</text>
+        <text x="864" y="200" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">OAuthTransactionCodec</text>
+        <text x="864" y="214" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">GoogleOAuthClient</text>
+        <line x1="748" y1="232" x2="980" y2="232" stroke="rgba(191,69,32,0.40)" stroke-width="1"/>
+        <text x="864" y="252" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ImageRepository · ScanFileStorage</text>
+        <text x="864" y="266" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PdfReportRenderer</text>
+        <text x="864" y="280" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">InferenceEngine · FasterRCNNAdapter</text>
+        <text x="864" y="294" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">YoloAdapter</text>
+        <line x1="748" y1="362" x2="980" y2="362" stroke="rgba(191,69,32,0.40)" stroke-width="1"/>
+        <text x="864" y="382" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">CaseStore</text>
+        <text x="864" y="396" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SwinUNETRSegmentor</text>
+        <text x="864" y="414" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">InferenceEngine and SwinUNETR</text>
+        <text x="864" y="428" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">load models from ml.models</text>
+        <rect x="1080" y="120" width="160" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="1080" y="120" width="160" height="80" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="1088" y="128" width="52" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+        <text x="1114.0" y="137" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EXTERNAL</text>
+        <text x="1160.0" y="156" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Google Identity</text>
+        <text x="1160.0" y="172" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">accounts.google.com</text>
+        <text x="1160.0" y="186" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">oauth2.googleapis.com</text>
+        <rect x="1080" y="256" width="160" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="1080" y="256" width="160" height="80" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="1088" y="264" width="36" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+        <text x="1106.0" y="273" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STORE</text>
+        <text x="1160.0" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">SQLite</text>
+        <text x="1160.0" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">brain_tumor.db</text>
+        <text x="1160.0" y="322" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SQLAlchemy sessions</text>
+        <rect x="1080" y="382" width="160" height="92" rx="6" fill="#f5f5f5"/>
+        <rect x="1080" y="382" width="160" height="92" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="1088" y="390" width="36" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+        <text x="1106.0" y="399" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STORE</text>
+        <text x="1160.0" y="418" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Disk</text>
+        <text x="1160.0" y="434" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">uploads/ · BraTS cases</text>
+        <text x="1160.0" y="448" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">registry/ · checkpoints/</text>
+        <text x="1160.0" y="462" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">.weights/</text>
+        <!-- Ports on the boundary -->
+        <rect x="240" y="292" width="8" height="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="1000" y="156" width="8" height="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="1000" y="292" width="8" height="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="1000" y="424" width="8" height="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <!-- Legend -->
+        <line x1="40" y1="540" x2="1240" y2="540" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="556" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+        <rect x="40" y="575" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="62" y="583" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Component</text>
+        <rect x="131" y="575" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="153" y="583" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Focal component</text>
+        <rect x="250" y="575" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/><rect x="268" y="575" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="290" y="583" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">External · store</text>
+        <line x1="391" y1="580" x2="407" y2="580" stroke="#2d3142" stroke-width="1"/><circle cx="411" cy="580" r="4" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/>
+        <text x="423" y="583" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Provided interface</text>
+        <line x1="533" y1="580" x2="545" y2="580" stroke="#2d3142" stroke-width="1"/><path d="M553,572 A8,8 0 0 0 553,588" fill="none" stroke="#2d3142" stroke-width="1"/>
+        <text x="565" y="583" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Required interface</text>
+        <path d="M683,572 A8,8 0 0 0 683,588" fill="none" stroke="#2d3142" stroke-width="1"/><circle cx="683" cy="580" r="4" fill="#f5f5f5" stroke="#2d3142" stroke-width="1"/><line x1="687" y1="580" x2="699" y2="580" stroke="#2d3142" stroke-width="1"/>
+        <text x="707" y="583" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Assembly connector</text>
+        <line x1="817" y1="580" x2="845" y2="580" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#uml-open)"/>
+        <text x="853" y="583" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">«use» dependency</text>
+        <rect x="954" y="576" width="8" height="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="970" y="583" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Port</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
