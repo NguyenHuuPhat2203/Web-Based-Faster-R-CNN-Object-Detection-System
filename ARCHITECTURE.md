@@ -149,7 +149,7 @@ flowchart LR
 | Ports group | Protocols | Adapters |
 |---|---|---|
 | auth (6) | `UserStore`, `RevokedTokenStore`, `TokenCodec`, `PasswordHasher`, `IdentityProvider`, `TransactionCodec` | `UserRepository`, `TokenRepository`, `JwtCodec`, `BcryptPasswordHasher`, `GoogleOAuthClient`, `OAuthTransactionCodec` |
-| scan (6) | `Detector`, `ScanWriter`, `ScanHistory`, `ScanCounter`, `FileStore`, `ReportRenderer` | `InferenceEngine` (one per model adapter), `ImageRepository` (the three scan stores), `ScanFileStorage`, `PdfReportRenderer` |
+| scan (6) | `Detector`, `ScanWriter`, `ScanHistory`, `ScanCounter`, `FileStore`, `ReportRenderer` | `InferenceEngine` (one per model adapter), `ScanRepository` (the three scan stores), `ScanFileStorage`, `PdfReportRenderer` |
 | case (3) | `CaseSource`, `MaskStore`, `Segmentor` | `CaseStore` (both stores), `SwinUNETRSegmentor` |
 
 ## Design
@@ -157,19 +157,19 @@ flowchart LR
 | Principle or pattern | Where |
 |---|---|
 | Dependency injection, composition root | `api/dependencies.py` builds services per request from repositories, settings, and infrastructure objects; tests pass fakes to constructors or `app.dependency_overrides` |
-| Ports and adapters (DIP, ISP) | `services/ports.py`: one narrow protocol per role: stores (`UserStore`, `RevokedTokenStore`, `ScanHistory`, `ScanCounter`, `ScanWriter`, `FileStore`, `MaskStore`, `CaseSource`), codecs (`PasswordHasher`, `TokenCodec`, `TransactionCodec`), models (`Detector`, `Segmentor`), `IdentityProvider`, `ReportRenderer`; `ImageRepository` serves three of them, each service sees only its own |
+| Ports and adapters (DIP, ISP) | `services/ports.py`: one narrow protocol per role: stores (`UserStore`, `RevokedTokenStore`, `ScanHistory`, `ScanCounter`, `ScanWriter`, `FileStore`, `MaskStore`, `CaseSource`), codecs (`PasswordHasher`, `TokenCodec`, `TransactionCodec`), models (`Detector`, `Segmentor`), `IdentityProvider`, `ReportRenderer`; `ScanRepository` serves three of them, each service sees only its own |
 | App factory | `backend/main.py` `create_app()` |
 | Data mapper, generic repository | `repositories/orm.py` maps the persistence-ignorant entities of `domain/entities.py` onto tables imperatively; `Repository[EntityT]` owns the session, `get` / `add` / `save`, and commit-or-rollback |
-| Rich entities | `User` revokes its sessions, replaces its password, links a Google identity; `Image` knows its confirmed detections and its owner, and soft-deletes itself |
+| Rich entities | `User` revokes its sessions, replaces its password, links a Google identity; `Scan` knows its confirmed detections and its owner, and soft-deletes itself |
 | Strategy + template method | `pipeline/inference.py`: `InferenceEngine.run` is the fixed algorithm; each `ModelAdapter` supplies `forward` / `explain` and declares `display_name` and `explainable`. `get_detectors()` is the registry behind `GET /v2/models` and `POST /v2/predict/{model_type}`, so serving a new model takes one adapter and one registry line |
 | Parameter object | `PredictionRequest` (model, upload, threshold, floor, explain) for `PredictionService.run`; `PromotionRequest` for `ModelPromotion.promote` |
 | Error mapping at the edge | domain errors carry no HTTP knowledge; `api/errors.py` resolves the status along the error's class hierarchy (plus `Retry-After` for rate limits), so a new subclass needs no handler change |
 | Presenter | routers turn domain results (`SignedIn`, `TokenPair`, `Prediction`, `ScanStats`, `ModelInfo`) into schemas |
 | Builder | `core/pdf_report.py` `PdfReportBuilder` assembles the PDF section by section for `PdfReportRenderer` |
-| Value objects | `domain/auth.py` (`TokenClaims`, `TokenPair`, `SignedIn`, `GoogleProfile`, `AuthorizationRequest`), `ModelInfo`, `ScanReport`, `ImageUpload`; `RawDetections` filters itself (`above`) and maps to a result (`to_result`); `Scan` and `Detection` in `ml.core.entities` |
+| Value objects | `domain/auth.py` (`TokenClaims`, `TokenPair`, `SignedIn`, `GoogleProfile`, `AuthorizationRequest`), `ModelInfo`, `ScanReport`, `ImageUpload`; `RawDetections` filters itself (`above`) and maps to a result (`to_result`); `ScanResult` (an unsaved upload with its detections) in `domain/inference.py`, `Detection` in `ml.core.entities` |
 | Encapsulated process state | `SlidingWindowRateLimiter`, `CaseStore` caches, `SegmentationService` lock, each adapter's primary-device model: no module-level mutable globals |
 | Single responsibility | auth is split into `AuthService` (local login), `SessionService` (JWT lifecycle), `GoogleAuthService` (OAuth), `UserService` (profile, password); `ReportService` decides what a report says, `PdfReportRenderer` lays it out |
-| Strategy (training) | `training/scripts/registry.py` `ModelPromotion` per registry key; `promote_checkpoint`, `promote_yolo`, and `export_safetensors` share one parser and runner; `FasterRCNNTrainer` takes an injectable model factory and any sized batch source |
+| Strategy (training) | `training/scripts/registry.py` `ModelPromotion` per registry key; `promote_checkpoint` promotes every registry key through one parser and runner, selected by `--model`; `FasterRCNNTrainer` takes an injectable model factory and any sized batch source |
 
 The detection slice shows the pattern: the use case knows only ports, the
 adapters implement them, and a new model is one more `ModelAdapter`.
@@ -202,18 +202,18 @@ classDiagram
     class FasterRCNNAdapter
     class YoloAdapter
     class ScanPersistenceService {
-        +save_scan_result(user, scan) Image
+        +save_scan_result(user, result) Scan
     }
     class ScanWriter {
         <<protocol>>
-        +add(image) Image
+        +add(scan) Scan
     }
     class Repository~EntityT~ {
         +get(id) EntityT
         +add(entity) EntityT
         +save(entity) EntityT
     }
-    class ImageRepository
+    class ScanRepository
 
     PredictionService --> "1..*" Detector : detectors
     PredictionService --> ScanPersistenceService : persistence
@@ -222,8 +222,8 @@ classDiagram
     InferenceEngine *-- ModelAdapter
     ModelAdapter <|-- FasterRCNNAdapter
     ModelAdapter <|-- YoloAdapter
-    ScanWriter <|.. ImageRepository
-    Repository <|-- ImageRepository
+    ScanWriter <|.. ScanRepository
+    Repository <|-- ScanRepository
 ```
 
 Services raise `DomainError` subclasses from `domain/errors.py`, never
@@ -316,7 +316,7 @@ classDiagram
         google_id = None
         token_version = 0
     }
-    class img1["img1 : Image"] {
+    class img1["img1 : Scan"] {
         id = 1
         user_id = 1
         original_name = "00054_145.jpg"
@@ -363,7 +363,7 @@ sequenceDiagram
 - `GET /v2/models` lists the served models, Faster R-CNN first; the frontend
   builds its model picker from it.
 - v1 (`/predict`, `/predict-yolo`) filters at `threshold` and returns a bare
-  `PredictionResult`.
+  `PredictionOut`.
 - v2 (`/v2/predict/{model_type}`) keeps detections down to
   `min(threshold, 0.1)` so the client slider can filter; the requested
   threshold is stored with the scan. History, PDF reports, and statistics show
@@ -380,8 +380,8 @@ through these states (access tokens follow the same `jti` and version checks):
 ```mermaid
 stateDiagram-v2
     [*] --> Active : sign-in or refresh issues a pair
-    Active --> Consumed : POST /auth/refresh blacklists the jti, issues a new pair
-    Active --> Revoked : POST /auth/logout blacklists the jti
+    Active --> Consumed : POST /auth/refresh revokes the jti, issues a new pair
+    Active --> Revoked : POST /auth/logout revokes the jti
     Active --> Stale : token_version bumped
     Consumed --> Consumed : reuse is rejected and revoke_all bumps token_version
     Revoked --> Revoked : reuse is rejected and revoke_all bumps token_version
@@ -389,10 +389,10 @@ stateDiagram-v2
     Consumed --> Expired : exp passes
     Revoked --> Expired : exp passes
     Stale --> Expired : exp passes
-    Expired --> [*] : blacklist row purged at startup
+    Expired --> [*] : revoked-token row purged at startup
 ```
 
-`token_version` is bumped by a password change, logout-all, a verified Google
+`token_version` is bumped by a password change, sign out everywhere (`/auth/logout-all`), a verified Google
 identity claiming a local account, and any reuse of a consumed or logged-out
 refresh token.
 
@@ -467,7 +467,7 @@ flowchart LR
     subsample["subsample_dataset<br/>data/raw/v1-smoke"]
     train["train_faster_rcnn / train_yolo<br/>FasterRCNNTrainer, Ultralytics"]
     evaluate["evaluate<br/>validation loss"]
-    promote["promote_checkpoint / promote_yolo<br/>export_safetensors<br/>registry + metadata.json"]
+    promote["promote_checkpoint --model<br/>registry + metadata.json"]
     push["scripts.sync_models push<br/>HF model repo + models.lock.json"]
     download --> verify --> train
     download --> subsample --> train
@@ -479,10 +479,16 @@ flowchart LR
 
 ## Artifacts
 
-- Faster R-CNN: `registry/faster_rcnn/<version>/model.safetensors`, loaded with
-  strict key matching.
-- YOLOv8: `registry/yolo/<version>/yolov8_tumor.pt`, verified against
-  `weights_sha256` in `metadata.json` when present.
+- Faster R-CNN: `registry/faster_rcnn/<version>/faster_rcnn.safetensors`,
+  loaded with strict key matching. `Settings.faster_rcnn_weights` falls back to
+  `checkpoints/faster_rcnn.safetensors`, then `checkpoints/faster_rcnn.pth`.
+- YOLOv8: `registry/yolo/<version>/yolo.pt`, verified against
+  `weights_sha256` in `metadata.json` when present. `Settings.yolo_weights`
+  falls back to `checkpoints/yolo.pt`.
+- SwinUNETR: `.weights/swin_unetr/swin_unetr.pt` (`Settings.swin_unetr_weights`),
+  the MONAI BraTS 2021 fold-0 release renamed after its registry key.
+- `metadata.json` uses snake_case keys: `model_key`, `map50`, `map50_95`,
+  `weights`, `weights_sha256`, `source_checkpoint`.
 - Compose images never contain weights; Compose mounts `./registry`,
   `./checkpoints`, and `./.weights` read-only. The Hugging Face Space image
   (root `Dockerfile`) has no mounts, so its build pulls the weights pinned in
@@ -571,7 +577,15 @@ Open these in a browser; each is one self-contained HTML file in
 | TS modules, functions, variables | `camelCase` | `lib/drawScan.ts`, `downloadReport` |
 | TS types | `PascalCase` | `PredictionResult` |
 | TS tests | `<module>.test.ts` next to the module | `session.test.ts` |
-| Notebooks | `<model>_<purpose>.ipynb` | `yolov8_training.ipynb` |
+| Notebooks | `<model>_<purpose>.ipynb` | `mednext_xs_training.ipynb` |
+| Weight files | `<registry key>.<format>`; trainer output `<model>_best.pth` | `faster_rcnn.safetensors`, `yolo.pt`, `faster_rcnn_best.pth` |
+| Registry metadata keys | `snake_case`, metrics without symbols | `model_key`, `map50`, `map50_95` |
+| Pydantic models | `*Out` for responses, `*Request` for bodies | `ScanOut`, `LoginRequest` |
+| FastAPI dependency aliases | `Annotated[..., Depends(...)]` ends in `Dep` | `CurrentUserDep`, `ScanServiceDep` |
+| CLI flags | `kebab-case` | `--map50-95`, `--registry-dir` |
+| API client modules | named after the route; UI code uses glossary names | `lib/api/images.ts` serves `/images`, the UI says scan |
+| Plans and specs | `docs/plans/<date>-<topic>.md`, `docs/specs/<date>-<topic>.md` | `2026-06-01-user-dashboard.md` |
+| Domain names | the glossary in `CONTEXT.md` decides | Scan, Finding, Threshold |
 | Docs in `docs/` | `kebab-case` | `inference-flow.html` |
 | API model type values | `faster-rcnn`, `yolov8` | |
 | Registry model keys | `faster_rcnn`, `yolo` | |

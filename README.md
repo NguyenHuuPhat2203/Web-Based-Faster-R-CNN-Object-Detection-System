@@ -1,14 +1,16 @@
 ---
-title: Brain Tumor Detector
+title: NeuroScan
 colorFrom: indigo
 colorTo: blue
 sdk: docker
 pinned: false
 ---
 
-# Brain Tumor Detector
+# NeuroScan
 
-End-to-end brain-tumor analysis on MRI:
+Brain-tumor detection on MRI.
+
+The app has two parts:
 
 - 2D detection on uploaded slices with Faster R-CNN (ResNet-50 FPN) or YOLOv8,
   optional Grad-CAM explanation, scan history, and PDF reports.
@@ -22,9 +24,9 @@ Stack: PyTorch, FastAPI, SQLAlchemy/Alembic, React + Vite + TypeScript.
 Faster R-CNN on the validation split after 10 training epochs:
 
 - mAP@0.5: **0.69**
-  ![mAP@0.5](figures/mAP50.png)
+  ![mAP@0.5](figures/map50.png)
 - mAP@0.5:0.95: **0.49**
-  ![mAP@0.5:0.95](figures/mAP5090.png)
+  ![mAP@0.5:0.95](figures/map50_95.png)
 
 ## Dataset
 
@@ -73,7 +75,7 @@ backend/             FastAPI application package (main.py: app factory)
   core/              other adapters: database, bcrypt, JWT, OAuth, file storage,
                      case store, PDF renderer
   alembic/           database migrations
-training/            training, evaluation, export, promotion
+training/            training, evaluation, promotion
   paths.py  data/  trainer/  scripts/  notebooks/  tests/
 registry/            promoted model weights + metadata.json
 scripts/             repo-level tools: sync_models.py (weights <-> Hugging Face)
@@ -105,10 +107,10 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 | Model | Path | Produced by |
 |---|---|---|
-| Faster R-CNN | `registry/faster_rcnn/<version>/model.safetensors` (falls back to `checkpoints/model.safetensors`, then `checkpoints/model.pth`) | `training.scripts.promote_checkpoint` or `export_safetensors` |
-| YOLOv8 | `registry/yolo/<version>/yolov8_tumor.pt` (falls back to `checkpoints/yolov8_tumor.pt`) | `training.scripts.promote_yolo` |
-| SwinUNETR | `.weights/fold0_f48_ep300_4gpu_dice0_8854/model.pt` (`SWIN_UNETR_WEIGHTS`) | MONAI research-contributions BRATS21 fold-0 release |
-| MedNeXt-XS (experiment) | `.weights/mednext_xs/mednext_xs_best.pth` | `training/notebooks/mednext_xs_brats.ipynb` |
+| Faster R-CNN | `registry/faster_rcnn/<version>/faster_rcnn.safetensors` (falls back to `checkpoints/faster_rcnn.safetensors`, then `checkpoints/faster_rcnn.pth`) | `training.scripts.promote_checkpoint --model faster_rcnn` |
+| YOLOv8 | `registry/yolo/<version>/yolo.pt` (falls back to `checkpoints/yolo.pt`) | `training.scripts.promote_checkpoint --model yolo` |
+| SwinUNETR | `.weights/swin_unetr/swin_unetr.pt` (`SWIN_UNETR_WEIGHTS`) | MONAI research-contributions BraTS 2021 fold-0 release `fold0_f48_ep300_4gpu_dice0_8854` (dice 0.8854), renamed |
+| MedNeXt-XS (experiment) | `.weights/mednext_xs/mednext_xs_best.pth` | `training/notebooks/mednext_xs_training.ipynb` |
 
 All of these files live in one Hugging Face model repo at the same paths;
 `models.lock.json` pins the commit that matches the code. Copy `.env.example`
@@ -165,11 +167,14 @@ python -m training.scripts.run_e2e_smoke               # download, subsample, 1-
 python -m training.scripts.train_faster_rcnn           # full Faster R-CNN run on data/raw/v1
 python -m training.scripts.train_yolo                  # full YOLOv8 run
 python -m training.scripts.promote_checkpoint --model faster_rcnn \
-  --checkpoint training/outputs/faster_rcnn/best_model.pth --version v1.1.0
+  --checkpoint training/outputs/faster_rcnn/faster_rcnn_best.pth --version v1.1.0
+python -m training.scripts.promote_checkpoint --model yolo \
+  --checkpoint <path to the YOLOv8 .pt> --version v1.1.0
 ```
 
-Promotion refuses to overwrite `v1.0.0` without `--i-know`. Archived
-experiment notebooks live in `training/notebooks/`.
+One CLI promotes both models into `registry/`; `--map50` and `--map50-95`
+record the metrics. Promotion refuses to overwrite `v1.0.0` without
+`--i-know`. Archived experiment notebooks live in `training/notebooks/`.
 
 ## Checks
 

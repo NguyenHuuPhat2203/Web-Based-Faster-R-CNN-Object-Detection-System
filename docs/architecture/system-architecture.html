@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Brain Tumor Detector system architecture</title>
+  <title>NeuroScan system architecture</title>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -64,11 +64,11 @@
 <body>
   <div class="frame">
     <p class="eyebrow">Architecture · system snapshot</p>
-    <h1>Brain Tumor Detector · system architecture</h1>
+    <h1>NeuroScan · system architecture</h1>
 
     <div class="diagram-container">
       <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="system-architecture-title system-architecture-desc">
-        <title id="system-architecture-title">Brain Tumor Detector system architecture</title>
+        <title id="system-architecture-title">NeuroScan system architecture</title>
         <desc id="system-architecture-desc">Architecture diagram of the React SPA calling a layered FastAPI backend that runs Faster R-CNN, YOLOv8, Grad-CAM and SwinUNETR over the shared ml kernel, with SQLite storage, a training shell that promotes weights into the registry, and a Hugging Face model repo synced by sync_models.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>

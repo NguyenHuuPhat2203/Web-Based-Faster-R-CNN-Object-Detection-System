@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Brain Tumor Detector training pipeline</title>
+  <title>NeuroScan training pipeline</title>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -64,11 +64,11 @@
 <body>
   <div class="frame">
     <p class="eyebrow">Process · training/scripts</p>
-    <h1>Brain Tumor Detector · training pipeline</h1>
+    <h1>NeuroScan · training pipeline</h1>
 
     <div class="diagram-container">
       <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="training-pipeline-title training-pipeline-desc">
-        <title id="training-pipeline-title">Brain Tumor Detector training pipeline</title>
+        <title id="training-pipeline-title">NeuroScan training pipeline</title>
         <desc id="training-pipeline-desc">Process diagram of the offline training flow: download the dataset, verify and subsample it, train Faster R-CNN or YOLOv8, evaluate validation loss, promote the checkpoint into the model registry, and push the weights to the Hugging Face model repo.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
@@ -139,7 +139,7 @@
         <text x="598" y="244" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">train_faster_rcnn.py</text>
         <text x="598" y="258" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">train_yolo.py</text>
         <text x="598" y="272" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">FasterRCNNTrainer.fit</text>
-        <text x="598" y="286" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">best_model.pth (val loss)</text>
+        <text x="598" y="286" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">faster_rcnn_best.pth</text>
         <rect x="700" y="184" width="164" height="112" rx="6" fill="#f5f5f5"/>
         <rect x="700" y="184" width="164" height="112" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
         <rect x="708" y="192" width="24" height="12" rx="2" fill="rgba(45,49,66,0.10)"/>
@@ -154,9 +154,9 @@
         <text x="904" y="329" fill="#2d3142" font-size="7" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">REG</text>
         <text x="966" y="354" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Promote</text>
         <text x="966" y="372" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">promote_checkpoint.py</text>
-        <text x="966" y="386" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">promote_yolo.py</text>
-        <text x="966" y="400" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">export_safetensors.py</text>
-        <text x="966" y="414" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">registry/&lt;model&gt;/&lt;version&gt;</text>
+        <text x="966" y="386" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">--model {faster_rcnn,yolo}</text>
+        <text x="966" y="400" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">registry/&lt;model&gt;/&lt;version&gt;</text>
+        <text x="966" y="414" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">metadata.json</text>
         <rect x="1068" y="440" width="164" height="112" rx="6" fill="#f5f5f5"/>
         <rect x="1068" y="440" width="164" height="112" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
         <rect x="1076" y="448" width="24" height="12" rx="2" fill="rgba(45,49,66,0.10)"/>
@@ -166,7 +166,7 @@
         <text x="1150" y="514" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">one commit to the Hub</text>
         <text x="1150" y="528" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">rewrites models.lock.json</text>
         <text x="164" y="220" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="start">run_e2e_smoke chains download, subsample,</text><text x="164" y="238" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="start">train and evaluate for one epoch on the smoke</text><text x="164" y="256" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="start">set. It never promotes.</text>
-        <text x="164" y="362" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="start">Promotion writes registry/&lt;model&gt;/&lt;version&gt;/ and metadata.json.</text><text x="164" y="380" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="start">v1.0.0 needs --i-know; mAP comes in via --map50 and --map5095.</text>
+        <text x="164" y="362" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="start">Promotion writes registry/&lt;model&gt;/&lt;version&gt;/ and metadata.json.</text><text x="164" y="380" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="start">v1.0.0 needs --i-know; mAP comes in via --map50 and --map50-95.</text>
         <line x1="40" y1="576" x2="1240" y2="576" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><text x="40" y="592" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
         <text x="40" y="612" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">STEPS</text>
         <rect x="120" y="601" width="16" height="16" rx="8" fill="rgba(45,49,66,0.12)"/>

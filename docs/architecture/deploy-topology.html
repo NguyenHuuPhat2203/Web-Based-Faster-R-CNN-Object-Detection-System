@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Brain Tumor Detector deployment topology</title>
+  <title>NeuroScan deployment topology</title>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -64,11 +64,11 @@
 <body>
   <div class="frame">
     <p class="eyebrow">Deployment · Docker Compose and Hugging Face Space</p>
-    <h1>Brain Tumor Detector · deployment topology</h1>
+    <h1>NeuroScan · deployment topology</h1>
 
     <div class="diagram-container">
       <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deploy-topology-title deploy-topology-desc">
-        <title id="deploy-topology-title">Brain Tumor Detector deployment topology</title>
+        <title id="deploy-topology-title">NeuroScan deployment topology</title>
         <desc id="deploy-topology-desc">Deployment diagram placing the frontend and backend containers, named volumes and read-only weight mounts in Docker Compose, and a single nginx plus uvicorn container in a Hugging Face Space that pulls weights from the pinned Hugging Face model repo at build time.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
