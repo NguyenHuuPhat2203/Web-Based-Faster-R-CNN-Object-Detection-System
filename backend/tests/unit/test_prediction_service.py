@@ -10,8 +10,8 @@ import torch
 from PIL import Image as PILImage
 
 from backend.core.storage import ScanFileStorage
-from backend.models import Image, User
 from backend.domain.errors import NotFoundError
+from backend.models import Image, User
 from backend.pipeline.inference import InferenceEngine, ModelAdapter
 from backend.repositories.image_repository import ImageRepository
 from backend.repositories.user_repository import UserRepository
