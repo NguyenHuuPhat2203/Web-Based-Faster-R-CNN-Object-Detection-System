@@ -37,6 +37,7 @@ _PLACEHOLDER_SECRETS = frozenset(
         "change-me-to-a-long-random-secret",
     }
 )
+_MIN_SECRET_KEY_LENGTH = 32
 _REGISTRY_VERSION_RE = re.compile(r"^v[0-9]+(?:\.[0-9]+){1,2}(?:-[A-Za-z0-9.]+)?$")
 
 
@@ -96,9 +97,10 @@ class Settings(BaseSettings):
     @classmethod
     def _require_secret_key(cls, value: str) -> str:
         """Reject missing, placeholder, or short JWT signing keys."""
-        if value in _PLACEHOLDER_SECRETS or len(value) < 32:
+        if value in _PLACEHOLDER_SECRETS or len(value) < _MIN_SECRET_KEY_LENGTH:
             raise ValueError(
-                "SECRET_KEY must be set to a random value of at least 32 characters"
+                "SECRET_KEY must be set to a random value of at least "
+                f"{_MIN_SECRET_KEY_LENGTH} characters"
             )
         return value
 

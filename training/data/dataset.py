@@ -12,6 +12,9 @@ from ml.core.constants import FASTER_RCNN_NUM_CLASSES
 from ml.transforms import image_to_tensor
 from training.data.layout import list_images
 
+# class_id center_x center_y width height
+_YOLO_LABEL_FIELDS = 5
+
 
 def _read_yolo_boxes(
     label_path: Path, width: int, height: int, num_classes: int
@@ -32,8 +35,10 @@ def _read_yolo_boxes(
             if not line.strip():
                 continue
             parts = line.split()
-            if len(parts) != 5:
-                raise ValueError(f"{label_path}: expected 5 fields, got {line!r}")
+            if len(parts) != _YOLO_LABEL_FIELDS:
+                raise ValueError(
+                    f"{label_path}: expected {_YOLO_LABEL_FIELDS} fields, got {line!r}"
+                )
             class_id = int(parts[0])
             center_x, center_y, box_width, box_height = map(float, parts[1:])
             label = class_id + 1

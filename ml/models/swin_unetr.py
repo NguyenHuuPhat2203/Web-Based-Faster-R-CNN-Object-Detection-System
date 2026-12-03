@@ -33,6 +33,7 @@ _CHANNEL_PAINT_ORDER = ((1, 2), (0, 1), (2, 4))  # (channel, BraTS label)
 # ~6min CPU. Bigger sw_batch / overlap 0.5 when latency matters.
 _INFER_OVERLAP = 0.6
 _ROI_SIZE = (128, 128, 128)
+_SIGMOID_THRESHOLD = 0.5
 
 
 def normalize_nonzero(volume: np.ndarray) -> np.ndarray:
@@ -174,7 +175,8 @@ class SwinUNETRSegmentor:
             )
         seconds = time.perf_counter() - start
 
-        binary = torch.sigmoid(logits.float())[0].cpu().numpy() > 0.5
+        probabilities = torch.sigmoid(logits.float())[0].cpu().numpy()
+        binary = probabilities > _SIGMOID_THRESHOLD
         return decode_channels(binary), affine, seconds
 
 

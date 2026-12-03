@@ -6,6 +6,7 @@ import re
 import time
 import uuid
 from collections.abc import Awaitable, Callable
+from http import HTTPStatus
 
 import structlog
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -52,7 +53,7 @@ class ObservabilityMiddleware(BaseHTTPMiddleware):
         response: Response | None = None
         try:
             response = await call_next(request)
-            if response.status_code >= 400:
+            if response.status_code >= HTTPStatus.BAD_REQUEST:
                 error_type = "http_error"
             response.headers["x-correlation-id"] = correlation_id
             return response

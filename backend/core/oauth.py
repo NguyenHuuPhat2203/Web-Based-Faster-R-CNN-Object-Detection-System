@@ -9,6 +9,7 @@ import json
 import secrets
 import time
 from dataclasses import dataclass
+from http import HTTPStatus
 from typing import Any
 from urllib.parse import urlencode
 
@@ -176,7 +177,7 @@ class GoogleOAuthClient:
             resp = requests.request(
                 method, url, timeout=self._timeout_seconds, **kwargs
             )
-            payload = resp.json() if resp.status_code == 200 else None
+            payload = resp.json() if resp.status_code == HTTPStatus.OK else None
         except (requests.RequestException, ValueError):
             raise OAuthError(error) from None
         if not isinstance(payload, dict):

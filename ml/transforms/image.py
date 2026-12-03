@@ -31,6 +31,7 @@ def create_inference_transform() -> v2.Compose:
 
 # Stateless, so one instance serves every call (and every thread).
 _INFERENCE_TRANSFORM = create_inference_transform()
+_RGB_CHANNELS = 3
 
 
 def image_to_tensor(
@@ -48,7 +49,7 @@ def image_to_tensor(
     rgb = pil_to_rgb(image)
     tensor = _INFERENCE_TRANSFORM(rgb)
     assert isinstance(tensor, torch.Tensor)
-    assert tensor.shape[0] == 3, (
+    assert tensor.shape[0] == _RGB_CHANNELS, (
         f"Expected 3-channel RGB, got shape {tuple(tensor.shape)}"
     )
     if device is not None:

@@ -12,6 +12,9 @@ from matplotlib import colormaps
 from PIL import Image as PILImage
 from torch import nn
 
+# A CAM whose values span less than this carries no localisation signal.
+_MIN_CAM_RANGE = 1e-8
+
 
 class GradCAM:
     """Grad-CAM over the last ResNet-50 bottleneck of a torchvision Faster R-CNN."""
@@ -74,7 +77,7 @@ class GradCAM:
         heatmap = cam[0, 0].cpu().numpy()
 
         low, high = float(heatmap.min()), float(heatmap.max())
-        if high - low < 1e-8:
+        if high - low < _MIN_CAM_RANGE:
             return None
         heatmap = (heatmap - low) / (high - low)
 
