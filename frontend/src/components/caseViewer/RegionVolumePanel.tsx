@@ -1,5 +1,5 @@
 import { Layers, Wand2 } from "lucide-react";
-import type { CaseVolume, SegmentationResult } from "../../lib/api";
+import type { CaseVolume, SegmentationResult } from "../../lib/api/caseViewer";
 import type { MaskSource } from "../../lib/niivueCase";
 import type { SegState } from "../../lib/useCaseViewer";
 

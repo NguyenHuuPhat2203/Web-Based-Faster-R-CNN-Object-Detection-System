@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchImageBlob } from "./api";
+import { fetchImageBlob } from "./api/images";
 
 /**
  * Object URLs for protected images (Bearer auth cannot be attached to <img src>).

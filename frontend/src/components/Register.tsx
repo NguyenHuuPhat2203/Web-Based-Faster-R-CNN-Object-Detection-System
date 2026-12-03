@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { UserPlus, Mail, Lock, User, AlertCircle, ShieldCheck, Activity } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { messageOf } from "../lib/api";
+import { messageOf } from "../lib/api/http";
 
 export function Register() {
   const { register, isAuth } = useAuth();

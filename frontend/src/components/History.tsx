@@ -1,6 +1,6 @@
 import { Image as ImageIcon, Upload } from "lucide-react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { imageToPredictionResult } from "../lib/api";
+import { imageToPredictionResult } from "../lib/api/images";
 import { useHistory } from "../lib/useHistory";
 import type { LayoutOutletContext } from "./DashboardLayout";
 import { StatusBanner } from "./StatusBanner";

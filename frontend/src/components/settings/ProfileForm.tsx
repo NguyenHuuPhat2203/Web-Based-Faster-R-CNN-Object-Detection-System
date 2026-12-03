@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { User, Mail } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { messageOf, updateProfile, type ProfileUpdate } from "../../lib/api";
+import { updateProfile, type ProfileUpdate } from "../../lib/api/auth";
+import { messageOf } from "../../lib/api/http";
 import { StatusBanner, type FormMessage } from "../StatusBanner";
 
 export function ProfileForm() {

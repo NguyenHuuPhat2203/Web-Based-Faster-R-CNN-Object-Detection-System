@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Niivue } from "@niivue/niivue";
-import {
-  listCaseViewerCases,
-  messageOf,
-  segmentCaseViewerCase,
-  type CaseViewerCase,
-  type SegmentationResult,
-} from "./api";
+import { listCaseViewerCases, segmentCaseViewerCase, type CaseViewerCase, type SegmentationResult } from "./api/caseViewer";
+import { messageOf } from "./api/http";
 import { applyView, loadCaseVolumes, type MaskSource } from "./niivueCase";
 
 export type LoadState = "idle" | "loading" | "done" | "error";

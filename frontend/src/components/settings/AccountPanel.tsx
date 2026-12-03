@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Info, LogOut, ShieldAlert } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { logoutAll, messageOf } from "../../lib/api";
+import { logoutAll } from "../../lib/api/auth";
+import { messageOf } from "../../lib/api/http";
 import { StatusBanner } from "../StatusBanner";
 
 export function AccountPanel() {

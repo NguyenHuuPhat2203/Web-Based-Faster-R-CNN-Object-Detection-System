@@ -1,5 +1,5 @@
 import { Activity, Camera, Cpu } from "lucide-react";
-import type { ModelType } from "../../lib/api";
+import type { ModelType } from "../../lib/api/predict";
 
 const MODELS: { value: ModelType; label: string }[] = [
   { value: "faster-rcnn", label: "Faster R-CNN" },

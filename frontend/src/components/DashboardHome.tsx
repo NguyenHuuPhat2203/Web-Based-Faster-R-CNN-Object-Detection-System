@@ -9,15 +9,9 @@ import {
   CheckCircle,
 } from "lucide-react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import {
-  messageOf,
-  fetchUserStats,
-  listImages,
-  confirmedDetections,
-  imageToPredictionResult,
-  type UserStats,
-  type ImageInfo,
-} from "../lib/api";
+import { messageOf } from "../lib/api/http";
+import { listImages, confirmedDetections, imageToPredictionResult, type ImageInfo } from "../lib/api/images";
+import { fetchUserStats, type UserStats } from "../lib/api/stats";
 import { isTumor } from "../lib/detections";
 import { useImageBlobUrls } from "../lib/useImageBlobUrls";
 import type { LayoutOutletContext } from "./DashboardLayout";

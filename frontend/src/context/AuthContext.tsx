@@ -12,12 +12,7 @@ import {
   processOAuthTokens,
   refreshTokens,
 } from "../lib/session";
-import {
-  fetchCurrentUser,
-  login as apiLogin,
-  register as apiRegister,
-  type UserInfo,
-} from "../lib/api";
+import { fetchCurrentUser, login as apiLogin, register as apiRegister, type UserInfo } from "../lib/api/auth";
 
 /* ---------- Types ---------- */
 

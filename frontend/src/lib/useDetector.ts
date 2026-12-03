@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { downloadReport, messageOf, predict, type ModelType, type PredictionResult } from "./api";
+import { messageOf } from "./api/http";
+import { downloadReport } from "./api/images";
+import { predict, type ModelType, type PredictionResult } from "./api/predict";
 import { DEFAULT_CONFIDENCE } from "./detections";
 
 /** State and actions of the detector page: selected scan, prediction lifecycle, report download. */

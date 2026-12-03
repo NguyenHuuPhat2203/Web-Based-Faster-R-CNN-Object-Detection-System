@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Lock, Eye, EyeOff } from "lucide-react";
-import { messageOf, changePassword } from "../../lib/api";
+import { changePassword } from "../../lib/api/auth";
+import { messageOf } from "../../lib/api/http";
 import { StatusBanner, type FormMessage } from "../StatusBanner";
 
 export function PasswordForm() {

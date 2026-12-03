@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { LogIn, Mail, Lock, AlertCircle, ShieldCheck, Activity } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { messageOf, startGoogleLogin } from "../lib/api";
+import { startGoogleLogin } from "../lib/api/auth";
+import { messageOf } from "../lib/api/http";
 
 export function Login() {
   const { login, isAuth } = useAuth();

@@ -1,4 +1,5 @@
-import { confirmedDetections, type ImageInfo, type ModelType } from "./api";
+import { confirmedDetections, type ImageInfo } from "./api/images";
+import { type ModelType } from "./api/predict";
 
 export type HistoryModelFilter = "all" | ModelType;
 export type HistoryDetectionFilter = "all" | "with" | "without";

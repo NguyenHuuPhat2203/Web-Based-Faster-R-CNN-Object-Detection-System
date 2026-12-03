@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Outlet, useSearchParams } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { ImageViewer } from "./ImageViewer";
-import { type PredictionResult } from "../lib/api";
+import { type PredictionResult } from "../lib/api/predict";
 
 export interface LayoutOutletContext {
   onViewImage: (imageId: number, results: PredictionResult | null) => void;

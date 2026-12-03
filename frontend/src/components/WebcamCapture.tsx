@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
 import { Camera, CameraOff, AlertCircle, RotateCcw } from "lucide-react";
-import { messageOf, predict, type PredictionResult, type ModelType } from "../lib/api";
+import { messageOf } from "../lib/api/http";
+import { predict, type PredictionResult, type ModelType } from "../lib/api/predict";
 import { drawDetections } from "../lib/drawScan";
 import { useIsMounted } from "../lib/useIsMounted";
 import { useWebcamStream } from "../lib/useWebcamStream";

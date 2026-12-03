@@ -1,6 +1,6 @@
 import type React from "react";
 import { FileText, RotateCcw, Trash2 } from "lucide-react";
-import { confirmedDetections, type ImageInfo } from "../../lib/api";
+import { confirmedDetections, type ImageInfo } from "../../lib/api/images";
 import { otherModel, scanBadge } from "../../lib/historyList";
 
 interface HistoryRowProps {

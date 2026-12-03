@@ -1,13 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { X, Download, FileText, AlertCircle } from "lucide-react";
-import {
-  messageOf,
-  downloadReport,
-  fetchImageBlob,
-  listImages,
-  imageToPredictionResult,
-  type PredictionResult,
-} from "../lib/api";
+import { messageOf } from "../lib/api/http";
+import { downloadReport, fetchImageBlob, listImages, imageToPredictionResult } from "../lib/api/images";
+import { type PredictionResult } from "../lib/api/predict";
 import { DEFAULT_CONFIDENCE, displayLabel, visibleDetections } from "../lib/detections";
 import { downloadBlob } from "../lib/download";
 import { drawScan } from "../lib/drawScan";

@@ -1,5 +1,5 @@
 import type { Niivue } from "@niivue/niivue";
-import { getCaseViewerVolume } from "./api";
+import { getCaseViewerVolume } from "./api/caseViewer";
 
 export type MaskSource = "expert" | "model";
 

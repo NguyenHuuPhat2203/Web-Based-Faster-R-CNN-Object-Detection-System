@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confirmedDetections, type ImageInfo } from "./api";
+import { confirmedDetections, type ImageInfo } from "./api/images";
 import { filterHistory, otherModel, scanBadge } from "./historyList";
 
 function img(over: Partial<ImageInfo> & Pick<ImageInfo, "id" | "original_name">): ImageInfo {

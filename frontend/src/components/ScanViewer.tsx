@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Eye, Ruler, Thermometer } from "lucide-react";
-import type { PredictionResult } from "../lib/api";
+import type { PredictionResult } from "../lib/api/predict";
 import { downloadBlob } from "../lib/download";
 import { drawScan } from "../lib/drawScan";
 import {

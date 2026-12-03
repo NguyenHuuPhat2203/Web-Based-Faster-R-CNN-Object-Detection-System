@@ -6,7 +6,7 @@ Labels follow the dataset vocabulary ("negative" / "positive"); a box is not
 necessarily a tumor.
 */
 
-import type { PredictionResult } from "./api";
+import type { PredictionResult } from "./api/predict";
 
 /** Lowest score the server is guaranteed to return; the slider must not go below it. */
 export const CONFIDENCE_MIN = 0.1;

@@ -1,4 +1,4 @@
-import type { CaseViewerCase } from "../../lib/api";
+import type { CaseViewerCase } from "../../lib/api/caseViewer";
 
 interface CaseListProps {
   cases: CaseViewerCase[];

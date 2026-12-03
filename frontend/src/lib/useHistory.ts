@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  deleteImage,
-  downloadReport,
-  fetchImageBlob,
-  listImages,
-  messageOf,
-  predict,
-  type ImageInfo,
-} from "./api";
+import { messageOf } from "./api/http";
+import { deleteImage, downloadReport, fetchImageBlob, listImages, type ImageInfo } from "./api/images";
+import { predict } from "./api/predict";
 import { filterHistory, otherModel, type HistoryFilters } from "./historyList";
 import { useImageBlobUrls } from "./useImageBlobUrls";
 
