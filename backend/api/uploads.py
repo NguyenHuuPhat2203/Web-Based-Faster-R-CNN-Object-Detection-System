@@ -6,7 +6,7 @@ Uploads are validated at the HTTP edge; services only ever see plain bytes.
 from __future__ import annotations
 
 import io
-from typing import Annotated
+from typing import Annotated, Protocol
 
 from fastapi import Depends, File, UploadFile
 from PIL import Image as PILImage
@@ -22,11 +22,24 @@ MAX_IMAGE_SIDE = 4096
 MAX_IMAGE_PIXELS = MAX_IMAGE_SIDE * MAX_IMAGE_SIDE
 
 
-async def read_image_upload(file: UploadFile, *, max_size_mb: int) -> bytes:
+class UploadStream(Protocol):
+    """What the reader needs from an upload; ``UploadFile`` provides it."""
+
+    @property
+    def content_type(self) -> str | None:
+        """The declared MIME type, if any."""
+        ...
+
+    async def read(self, size: int = -1) -> bytes:
+        """Read up to ``size`` bytes; empty at the end of the stream."""
+        ...
+
+
+async def read_image_upload(file: UploadStream, *, max_size_mb: int) -> bytes:
     """Read an image upload in 64 KiB chunks, enforcing every upload rule.
 
     Args:
-        file: Incoming FastAPI upload.
+        file: Incoming upload stream.
         max_size_mb: Upload size cap in megabytes.
 
     Returns:

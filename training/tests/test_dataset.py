@@ -10,7 +10,7 @@ from PIL import Image
 
 from ml.config import TrainConfig
 from training.data.dataset import YoloDetectionDataset
-from training.trainer.trainer import FasterRCNNTrainer
+from training.trainer.trainer import Batch, FasterRCNNTrainer
 
 
 def _make_dataset(tmp_path: Path, label_text: str) -> YoloDetectionDataset:
@@ -59,7 +59,7 @@ class _ScalarModel(torch.nn.Module):
 
 def test_partial_accumulation_window_still_steps(tmp_path) -> None:
     """3 batches with accumulation 2: the trailing batch must update the weights."""
-    batches = [([torch.zeros(3, 4, 4)], [{}])] * 3
+    batches: list[Batch] = [([torch.zeros(3, 4, 4)], [{}])] * 3
     config = TrainConfig(
         learning_rate=1.0,
         momentum=0.0,

@@ -83,7 +83,9 @@ class CaseStore:
 
     def base_slice(self, case_id: str, z: int) -> np.ndarray:
         """Axial slice ``z`` of the T1-CE volume as float32."""
-        base_image = nib.load(_find_case_file(self.case_dir(case_id), _BASE_SUFFIX))
+        base_image = nib.Nifti1Image.from_filename(
+            _find_case_file(self.case_dir(case_id), _BASE_SUFFIX)
+        )
         return np.asarray(base_image.dataobj[..., z], dtype=np.float32)
 
     def volume_path(self, case_id: str, kind: SourceVolumeKind) -> Path:
@@ -120,7 +122,7 @@ class CaseStore:
         """Load a case's expert segmentation."""
         path = _find_case_file(self.case_dir(case_id), _SEG_SUFFIX)
         try:
-            seg_image = nib.load(path)
+            seg_image = nib.Nifti1Image.from_filename(path)
             zooms = seg_image.header.get_zooms()
             return ExpertSegmentation(
                 seg=np.asarray(seg_image.dataobj, dtype=np.uint8),

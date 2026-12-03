@@ -77,7 +77,9 @@ def predict_volume(
     images: list[np.ndarray] = []
     affine: np.ndarray | None = None
     for modality in _MODALITIES:
-        img = nib.load(sorted(case_dir.glob(f"*_{modality}.nii*"))[0])
+        img = nib.Nifti1Image.from_filename(
+            sorted(case_dir.glob(f"*_{modality}.nii*"))[0]
+        )
         images.append(img.get_fdata(dtype=np.float32))
         affine = img.affine
     assert affine is not None
@@ -166,11 +168,13 @@ def main(argv: list[str] | None = None) -> int:
     nib.save(nib.Nifti1Image(mask, affine), pred_path)
     print("saved:", pred_path)
 
-    flair = nib.load(sorted(args.case.glob("*_flair.nii*"))[0]).get_fdata()
+    flair = nib.Nifti1Image.from_filename(
+        sorted(args.case.glob("*_flair.nii*"))[0]
+    ).get_fdata()
     gt = None
     gt_files = sorted(args.case.glob("*_seg.nii*"))
     if gt_files:
-        gt = nib.load(gt_files[0]).get_fdata().astype(np.uint8)
+        gt = nib.Nifti1Image.from_filename(gt_files[0]).get_fdata().astype(np.uint8)
         print(
             "dice vs expert:",
             {

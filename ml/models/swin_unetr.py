@@ -9,7 +9,9 @@ window -> sigmoid > 0.5 -> BraTS labels 1=NCR, 2=ED, 4=ET in the native grid.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any, cast
 
 import nibabel as nib
 import numpy as np
@@ -103,8 +105,8 @@ class SwinUNETRSegmentor:
         )
         # The MONAI release checkpoint stores ``best_acc`` as a numpy float32
         # scalar; allow exactly those globals so weights_only stays on.
-        numpy_scalar = np.float32(0).__reduce__()[0]
-        allowed = [
+        numpy_scalar = cast(Callable[..., Any], np.float32(0).__reduce__()[0])
+        allowed: list[Callable[..., Any] | tuple[Callable[..., Any], str]] = [
             (numpy_scalar, "numpy.core.multiarray.scalar"),
             np.dtype,
             np.dtypes.Float32DType,
@@ -142,7 +144,7 @@ class SwinUNETRSegmentor:
             matches = sorted(Path(case_dir).glob(f"*_{modality}.nii*"))
             if not matches:
                 raise FileNotFoundError(f"missing {modality} modality in {case_dir}")
-            image = nib.load(matches[0])
+            image = nib.Nifti1Image.from_filename(matches[0])
             images.append(image.get_fdata(dtype=np.float32))
             affine = image.affine
         volume = normalize_nonzero(np.stack(images, axis=0))
@@ -165,6 +167,7 @@ class SwinUNETRSegmentor:
                 overlap=overlap,
             )
         seconds = time.perf_counter() - start
+        assert isinstance(logits, torch.Tensor)  # a single-tensor predictor
 
         probabilities = torch.sigmoid(logits.float())[0].cpu().numpy()
         binary = probabilities > _SIGMOID_THRESHOLD
@@ -184,7 +187,7 @@ if __name__ == "__main__":
     print("volumes cm3:", {name: round(v, 1) for name, v in volumes.items()})
     expert = sorted(case.glob("*_seg.nii*"))
     if expert:
-        truth = nib.load(expert[0]).get_fdata().astype(np.uint8)
+        truth = nib.Nifti1Image.from_filename(expert[0]).get_fdata().astype(np.uint8)
         scores = {
             r.name: round(dice(predicted == r.label, truth == r.label), 3)
             for r in REGIONS

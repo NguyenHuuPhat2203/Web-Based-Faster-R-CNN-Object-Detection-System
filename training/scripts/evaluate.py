@@ -31,14 +31,15 @@ def main(argv: list[str] | None = None) -> int:
     load_state_dict(model, args.checkpoint, device=device)
     model.to(device)
 
+    dataset = YoloDetectionDataset(args.images, args.labels)
     loader = DataLoader(
-        YoloDetectionDataset(args.images, args.labels),
+        dataset,
         batch_size=args.batch_size,
         shuffle=False,
         collate_fn=detection_collate,
     )
     val_loss = evaluate_loss(model, loader, device)
-    print(f"val_loss={val_loss:.6f} images={len(loader.dataset)}")
+    print(f"val_loss={val_loss:.6f} images={len(dataset)}")
     return 0
 
 

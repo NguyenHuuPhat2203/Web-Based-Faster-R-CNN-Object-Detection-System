@@ -66,7 +66,7 @@ def test_list_cases_sorts_by_tumor_volume_desc(tmp_path, viewer) -> None:
     _write_case(tmp_path, "BraTS2021_00001")
     _write_case(tmp_path, "BraTS2021_00002")
     seg_path = tmp_path / "BraTS2021_00002" / "BraTS2021_00002_seg.nii.gz"
-    seg = nib.load(seg_path).get_fdata().astype(np.uint8)
+    seg = nib.Nifti1Image.from_filename(seg_path).get_fdata().astype(np.uint8)
     seg[5:8, 5:8, 0:4] = 4
     nib.save(nib.Nifti1Image(seg, affine=np.eye(4)), seg_path)
     (tmp_path / "no_seg_case").mkdir()

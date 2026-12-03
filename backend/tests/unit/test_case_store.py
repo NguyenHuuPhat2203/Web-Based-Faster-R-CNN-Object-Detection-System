@@ -114,7 +114,9 @@ def test_put_mask_and_mask_bytes_roundtrip(tmp_path, store: CaseStore) -> None:
 
     assert store.get_mask("BraTS2021_00001") is stored
     assert stored.seconds == 12.5
-    img = nib.Nifti1Image.from_bytes(store.mask_bytes("BraTS2021_00001"))
+    data = store.mask_bytes("BraTS2021_00001")
+    assert data is not None
+    img = nib.Nifti1Image.from_bytes(data)
     assert img.get_fdata()[2, 2, 1] == 4
     assert store.mask_bytes("BraTS2021_99999") is None
 

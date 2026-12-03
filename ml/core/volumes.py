@@ -17,7 +17,7 @@ _MM3_PER_CM3 = 1000.0
 
 def spacing_from_affine(affine: np.ndarray) -> np.ndarray:
     """Voxel spacing in mm: the length of each affine column."""
-    return np.linalg.norm(affine[:3, :3], axis=0)
+    return np.asarray(np.linalg.norm(affine[:3, :3], axis=0), dtype=np.float64)
 
 
 def region_volumes_cm3(

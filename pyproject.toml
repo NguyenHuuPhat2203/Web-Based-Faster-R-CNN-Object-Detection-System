@@ -31,22 +31,71 @@ convention = "google"
 
 [tool.mypy]
 python_version = "3.12"
-strict = false
 ignore_missing_imports = true
-plugins = ["sqlalchemy.ext.mypy.plugin"]
+warn_unused_ignores = true
+# Settings fields come from the environment, which only this plugin models.
+plugins = ["pydantic.mypy"]
 
+# The inner layers and the shared kernel are fully typed. ``strict`` is a
+# global-only switch, so the per-module equivalents are listed.
 [[tool.mypy.overrides]]
-module = [
-    "backend.services.*",
-    "backend.repositories.*",
-    "ml.core.*",
-    "backend.schemas.*",
+module = ["backend.domain.*", "backend.services.*", "ml.core.*", "backend.schemas.*"]
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_calls = true
+disallow_any_generics = true
+warn_return_any = true
+no_implicit_reexport = true
+strict_equality = true
+
+# Dependency rules, checked by ``lint-imports``.
+[tool.importlinter]
+root_packages = ["backend", "ml", "training"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "ml is the shared kernel and imports no application"
+type = "forbidden"
+source_modules = ["ml"]
+forbidden_modules = ["backend", "training"]
+
+[[tool.importlinter.contracts]]
+name = "Serving and training never import each other"
+type = "independence"
+modules = ["backend", "training"]
+
+[[tool.importlinter.contracts]]
+name = "Backend layers point inward"
+type = "layers"
+layers = ["backend.main", "backend.api", "backend.services", "backend.domain"]
+
+[[tool.importlinter.contracts]]
+name = "Domain and use cases know ports, not adapters or frameworks"
+type = "forbidden"
+source_modules = ["backend.domain", "backend.services"]
+forbidden_modules = [
+    "backend.core",
+    "backend.repositories",
+    "backend.pipeline",
+    "backend.schemas",
+    "backend.config",
+    "fastapi",
+    "starlette",
+    "pydantic",
+    "sqlalchemy",
+    "reportlab",
+    "jwt",
+    "bcrypt",
+    "httpx",
+    "nibabel",
+    "torch",
 ]
-disable_error_code = ["assignment", "arg-type"]
 
-[[tool.mypy.overrides]]
-module = ["ml.core.*", "backend.schemas.*"]
-strict = true
+[[tool.importlinter.contracts]]
+name = "Adapters never reach up into delivery"
+type = "forbidden"
+source_modules = ["backend.core", "backend.repositories", "backend.pipeline"]
+forbidden_modules = ["backend.api", "backend.schemas", "backend.main"]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests", "training/tests", "scripts/tests"]

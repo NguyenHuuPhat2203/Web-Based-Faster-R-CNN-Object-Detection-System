@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
 
 import structlog
 import torch
-from torch.utils.data import DataLoader
 from torch.utils.tensorboard import SummaryWriter
 
 from ml.config import TrainConfig
@@ -19,6 +19,18 @@ from training.trainer.seed import set_seed
 logger = structlog.get_logger()
 
 Batch = tuple[list[torch.Tensor], list[dict[str, torch.Tensor]]]
+
+
+class Batches(Protocol):
+    """Detection batches that know their count, e.g. a ``DataLoader`` or a list."""
+
+    def __iter__(self) -> Iterator[Batch]:
+        """Yield ``(images, targets)`` batches."""
+        ...
+
+    def __len__(self) -> int:
+        """Return the number of batches."""
+        ...
 
 
 def _batch_loss(
@@ -34,7 +46,7 @@ def _batch_loss(
 
 @torch.inference_mode()
 def evaluate_loss(
-    model: torch.nn.Module, dataloader: DataLoader, device: torch.device
+    model: torch.nn.Module, dataloader: Batches, device: torch.device
 ) -> float:
     """Return the mean per-image detection loss of ``model`` over ``dataloader``.
 
@@ -94,8 +106,8 @@ class FasterRCNNTrainer:
 
     def fit(
         self,
-        train_loader: DataLoader,
-        val_loader: DataLoader,
+        train_loader: Batches,
+        val_loader: Batches,
         resume_from: Path | None = None,
     ) -> Path:
         """Run all epochs and return the path of the best ``.pth`` checkpoint.
@@ -155,7 +167,7 @@ class FasterRCNNTrainer:
             weight_decay=self.config.weight_decay,
         )
 
-    def _train_epoch(self, session: _Session, loader: DataLoader) -> float:
+    def _train_epoch(self, session: _Session, loader: Batches) -> float:
         """Train one epoch; return the mean batch loss."""
         accumulation_steps = self.config.gradient_accumulation_steps
         num_batches = len(loader)

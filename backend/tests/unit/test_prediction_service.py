@@ -10,7 +10,7 @@ import torch
 from PIL import Image as PILImage
 
 from backend.core.storage import ScanFileStorage
-from backend.domain.entities import Image, User
+from backend.domain.entities import User
 from backend.domain.errors import NotFoundError
 from backend.pipeline.inference import InferenceEngine, ModelAdapter
 from backend.repositories.image_repository import ImageRepository
@@ -89,7 +89,7 @@ def test_run_persists_scan_with_injected_detector(db_session, tmp_path) -> None:
 
     assert prediction.result.boxes == [[10.0, 20.0, 60.0, 80.0]]
     assert prediction.result.scores == pytest.approx([0.95])
-    saved = db_session.query(Image).filter(Image.user_id == user.id).one()
+    [saved] = ImageRepository(db_session).list_for_user(user.id)
     assert prediction.image_id == saved.id
     assert saved.original_name == "mri.png"
     assert saved.model_type == "fake"
