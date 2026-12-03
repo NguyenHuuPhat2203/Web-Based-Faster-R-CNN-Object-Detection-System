@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-  type ReactNode,
-} from "react";
+import { useState, useEffect, useCallback, type ReactNode } from "react";
 import {
   isAuthenticated,
   logout as apiLogout,
@@ -23,45 +16,19 @@ import {
   type ProfileUpdate,
   type UserInfo,
 } from "../lib/api/auth";
-
-/* ---------- Types ---------- */
-
-interface AuthState {
-  isAuth: boolean;
-  loading: boolean; // true while we check / refresh on mount
-}
-
-interface AuthContextValue extends AuthState {
-  user: UserInfo | null;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, username: string, password: string) => Promise<void>;
-  startGoogleLogin: () => Promise<void>;
-  logout: () => void;
-  /** Revoke every session of the user on the server, then sign out locally. */
-  logoutAll: () => Promise<void>;
-  handleOAuthCallback: () => void;
-  /** Saves the profile and keeps `user` in sync with the server's answer. */
-  updateProfile: (data: ProfileUpdate) => Promise<void>;
-  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
-}
-
-/* ---------- Context ---------- */
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+import { AuthContext, type AuthState } from "./useAuth";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({
+  // Without a stored token there is nothing to validate, so no loading phase.
+  const [state, setState] = useState<AuthState>(() => ({
     isAuth: false,
-    loading: true,
-  });
+    loading: isAuthenticated(),
+  }));
   const [user, setUser] = useState<UserInfo | null>(null);
 
   // On mount: if we have a token, try to refresh it (validates it's still good)
   useEffect(() => {
-    if (!isAuthenticated()) {
-      setState({ isAuth: false, loading: false });
-      return;
-    }
+    if (!isAuthenticated()) return;
     refreshTokens()
       .then((ok) => {
         if (!ok) apiLogout();
@@ -73,10 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Load the signed-in user's profile whenever a session becomes active.
   useEffect(() => {
-    if (!state.isAuth) {
-      setUser(null);
-      return;
-    }
+    if (!state.isAuth) return;
     let cancelled = false;
     fetchCurrentUser()
       .then((u) => {
@@ -88,13 +52,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [state.isAuth]);
 
+  const signedOut = useCallback(() => {
+    setState({ isAuth: false, loading: false });
+    setUser(null);
+  }, []);
+
   // Session died mid-request (refresh failed in authFetch) → force logout state
   // so RequireAuth redirects to /login.
   useEffect(() => {
-    const onExpired = () => setState({ isAuth: false, loading: false });
-    window.addEventListener("auth:expired", onExpired);
-    return () => window.removeEventListener("auth:expired", onExpired);
-  }, []);
+    window.addEventListener("auth:expired", signedOut);
+    return () => window.removeEventListener("auth:expired", signedOut);
+  }, [signedOut]);
 
   const login = useCallback(async (email: string, password: string) => {
     await apiLogin(email, password);
@@ -111,8 +79,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     apiLogout();
-    setState({ isAuth: false, loading: false });
-  }, []);
+    signedOut();
+  }, [signedOut]);
 
   const logoutAll = useCallback(async () => {
     await apiLogoutAll();
@@ -147,10 +115,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
-  return ctx;
 }

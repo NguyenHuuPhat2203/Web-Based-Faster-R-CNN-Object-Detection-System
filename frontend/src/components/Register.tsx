@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { UserPlus, Mail, Lock, User, AlertCircle, ShieldCheck, Activity } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { messageOf } from "../lib/api/http";
 
 export function Register() {

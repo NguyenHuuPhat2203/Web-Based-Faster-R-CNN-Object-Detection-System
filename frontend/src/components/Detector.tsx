@@ -41,7 +41,7 @@ export function Detector() {
               <UploadZone inputRef={fileInputRef} onFile={d.loadFile} />
             ) : (
               <div className="text-center">
-                <ScanViewer imageUrl={d.preview} results={d.results} threshold={d.threshold} />
+                <ScanViewer key={d.preview} imageUrl={d.preview} results={d.results} threshold={d.threshold} />
                 {thresholdRow}
                 <ScanActions
                   loading={d.loadingPred}

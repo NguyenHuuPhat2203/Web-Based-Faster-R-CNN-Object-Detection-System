@@ -9,10 +9,11 @@ export function useImageBlobUrls(imageIds: number[]): Record<number, string> {
   const [urls, setUrls] = useState<Record<number, string>>({});
   const requested = useRef(new Set<number>());
   const live = useRef(new Map<number, string>());
+  // A primitive key keeps the effect from re-running when the caller passes a new array each render.
   const idsKey = imageIds.join(",");
 
   useEffect(() => {
-    const wanted = new Set(imageIds);
+    const wanted = new Set(idsKey ? idsKey.split(",").map(Number) : []);
 
     for (const id of requested.current) {
       if (wanted.has(id)) continue;
@@ -22,7 +23,8 @@ export function useImageBlobUrls(imageIds: number[]): Record<number, string> {
         URL.revokeObjectURL(url);
         live.current.delete(id);
         setUrls((prev) => {
-          const { [id]: _removed, ...rest } = prev;
+          const rest = { ...prev };
+          delete rest[id];
           return rest;
         });
       }
@@ -41,7 +43,6 @@ export function useImageBlobUrls(imageIds: number[]): Record<number, string> {
         })
         .catch(() => requested.current.delete(id));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idsKey]);
 
   useEffect(() => {

@@ -13,9 +13,7 @@ export function useDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const reload = useCallback(() => {
-    setLoading(true);
-    setError("");
+  const load = useCallback(() => {
     Promise.all([fetchUserStats(), listImages()])
       .then(([s, imgs]) => {
         setStats(s);
@@ -25,7 +23,14 @@ export function useDashboard() {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(reload, [reload]);
+  // The first load starts from the initial `loading` state; only retries reset it.
+  useEffect(load, [load]);
+
+  const reload = useCallback(() => {
+    setLoading(true);
+    setError("");
+    load();
+  }, [load]);
 
   const thumbnails = useImageBlobUrls(recentImages.map((img) => img.id));
 

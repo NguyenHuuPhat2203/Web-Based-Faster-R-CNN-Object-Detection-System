@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Eye, Ruler, Thermometer } from "lucide-react";
 import type { PredictionResult } from "../lib/api/predict";
 import { downloadBlob } from "../lib/download";
@@ -26,41 +26,33 @@ interface ScanViewerProps {
   threshold: number;
 }
 
+// The parent re-keys this component per scan, so every state below starts fresh for a new image.
 export function ScanViewer({ imageUrl, results, threshold }: ScanViewerProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("annotated");
   const [showHeatmap, setShowHeatmap] = useState(false);
-  const [heatmapImg, setHeatmapImg] = useState<HTMLImageElement | null>(null);
+  const [decodedHeatmap, setDecodedHeatmap] = useState<{ src: string; img: HTMLImageElement } | null>(null);
   const [measuring, setMeasuring] = useState(false);
   const [measure, setMeasure] = useState<MeasureState>(EMPTY_MEASURE);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
-  useEffect(() => {
-    setViewMode("annotated");
-    setShowHeatmap(false);
-    setMeasuring(false);
-    setMeasure(EMPTY_MEASURE);
-  }, [imageUrl]);
-
   // Decode the heatmap once per result instead of on every redraw.
   const heatmap = results?.heatmap;
   useEffect(() => {
-    if (!heatmap) {
-      setHeatmapImg(null);
-      return;
-    }
+    if (!heatmap) return;
     let cancelled = false;
     const img = new window.Image();
     img.onload = () => {
-      if (!cancelled) setHeatmapImg(img);
+      if (!cancelled) setDecodedHeatmap({ src: heatmap, img });
     };
     img.src = `data:image/png;base64,${heatmap}`;
     return () => {
       cancelled = true;
     };
   }, [heatmap]);
+  const heatmapImg = heatmap && decodedHeatmap?.src === heatmap ? decodedHeatmap.img : null;
 
-  const render = (current?: { x: number; y: number }) => {
+  const render = useCallback((current?: { x: number; y: number }) => {
     const img = imgRef.current;
     const ctx = canvasRef.current?.getContext("2d");
     if (!img || !img.naturalWidth || !ctx) return;
@@ -77,13 +69,12 @@ export function ScanViewer({ imageUrl, results, threshold }: ScanViewerProps) {
         ? { x1: start.x, y1: start.y, x2: current?.x ?? start.x, y2: current?.y ?? start.y }
         : null,
     });
-  };
+  }, [results, threshold, showHeatmap, heatmapImg, measure]);
 
+  // viewMode is not read by render: switching it shows or hides the canvas, which needs a redraw.
   useEffect(() => {
     render();
-    // render reads the same state listed here; it is recreated every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [results, threshold, viewMode, measure, showHeatmap, heatmapImg]);
+  }, [render, viewMode]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!measuring || !canvasRef.current) return;

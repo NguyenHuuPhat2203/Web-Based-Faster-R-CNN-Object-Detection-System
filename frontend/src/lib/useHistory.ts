@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { messageOf } from "./api/http";
 import { deleteImage, downloadReport, fetchImageBlob, listImages, type ImageInfo } from "./api/images";
-import { type ModelInfo } from "./api/models";
 import { predict } from "./api/predict";
 import { filterHistory, otherModel, type HistoryFilters } from "./historyList";
 import { useImageBlobUrls } from "./useImageBlobUrls";
@@ -26,16 +25,21 @@ export function useHistory() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [rerunningId, setRerunningId] = useState<number | null>(null);
 
-  const reload = useCallback((showSpinner = true) => {
-    if (showSpinner) setLoading(true);
-    setError("");
+  const load = useCallback(() => {
     listImages()
       .then(setImages)
       .catch((err) => setError(messageOf(err, "Failed to load images")))
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => { reload(); }, [reload]);
+  // The first load starts from the initial `loading` state; only reloads reset it.
+  useEffect(load, [load]);
+
+  const reload = useCallback((showSpinner = true) => {
+    if (showSpinner) setLoading(true);
+    setError("");
+    load();
+  }, [load]);
 
   const thumbnails = useImageBlobUrls(images.map((img) => img.id));
 

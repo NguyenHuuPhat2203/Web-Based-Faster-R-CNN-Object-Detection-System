@@ -8,8 +8,7 @@ import { useModels } from "./useModels";
 /** State and actions of the detector page: selected scan, prediction lifecycle, report download. */
 export function useDetector() {
   const [useWebcam, setUseWebcam] = useState(false);
-  const [image, setImage] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [scan, setScan] = useState<{ file: File; url: string } | null>(null);
   const [loadingPred, setLoadingPred] = useState(false);
   const [results, setResults] = useState<PredictionResult | null>(null);
   const [detectError, setDetectError] = useState("");
@@ -19,20 +18,14 @@ export function useDetector() {
   // The server lists models by preference: the first is the default until the user picks one.
   const model = models.find((m) => m.model_type === modelId) ?? models[0] ?? null;
   const [latestImageId, setLatestImageId] = useState<number | null>(null);
-  const [imageFileName, setImageFileName] = useState("");
+  const image = scan?.file ?? null;
+  const preview = scan?.url ?? null;
+  const imageFileName = scan?.file.name ?? "";
   // Identifies the latest detect request so a stale response cannot overwrite a newer scan.
   const runId = useRef(0);
 
-  // Object URL lives exactly as long as the selected file.
-  useEffect(() => {
-    if (!image) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(image);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [image]);
+  // The selected file's object URL lives until the file is replaced, cleared or the page unmounts.
+  useEffect(() => (scan ? () => URL.revokeObjectURL(scan.url) : undefined), [scan]);
 
   const clearOutcome = () => {
     runId.current += 1;
@@ -44,14 +37,12 @@ export function useDetector() {
 
   const loadFile = (file: File) => {
     clearOutcome();
-    setImage(file);
-    setImageFileName(file.name);
+    setScan({ file, url: URL.createObjectURL(file) });
   };
 
   const reset = () => {
     clearOutcome();
-    setImage(null);
-    setImageFileName("");
+    setScan(null);
   };
 
   const toggleWebcam = () => {

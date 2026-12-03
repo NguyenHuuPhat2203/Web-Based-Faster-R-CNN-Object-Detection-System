@@ -14,7 +14,7 @@ interface ImageViewerProps {
 }
 
 export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
-  const [imageReady, setImageReady] = useState(false);
+  const [decodedUrl, setDecodedUrl] = useState<string | null>(null);
   const [threshold, setThreshold] = useState(DEFAULT_CONFIDENCE);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -34,8 +34,8 @@ export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
     null,
   );
 
-  // A new image must decode again before it can be drawn.
-  useEffect(() => setImageReady(false), [imageId]);
+  // A new image (new object URL) must decode again before it can be drawn.
+  const imageReady = blobUrl !== null && decodedUrl === blobUrl;
 
   // Draw the scan (annotated when results exist) once the image has decoded.
   useEffect(() => {
@@ -101,7 +101,7 @@ export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
                 src={blobUrl}
                 alt="Scan"
                 className="viewer-source-image"
-                onLoad={() => setImageReady(true)}
+                onLoad={() => setDecodedUrl(blobUrl)}
               />
               <canvas ref={canvasRef} className="viewer-canvas" />
             </>

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { useAuth } from "./context/AuthContext";
+import { useAuth } from "./context/useAuth";
 import { Login } from "./components/Login";
 import { Register } from "./components/Register";
 import { OAuthCallback } from "./components/OAuthCallback";

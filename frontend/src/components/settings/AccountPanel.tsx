@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Info, LogOut, ShieldAlert } from "lucide-react";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 import { messageOf } from "../../lib/api/http";
 import { StatusBanner } from "../StatusBanner";
 

@@ -3,27 +3,31 @@ import { messageOf } from "./api/http";
 import { downloadReport, fetchImageBlob, imageToPredictionResult, listImages } from "./api/images";
 import type { PredictionResult } from "./api/predict";
 
+/** Outcome of loading one image; ignored once the viewer shows a different `id`. */
+interface LoadedImage {
+  id: number;
+  blobUrl: string | null;
+  error: string;
+}
+
 /**
  * A stored scan for the viewer: its protected image as an object URL, its detections
  * (the given in-memory results, else those persisted on the backend) and the report download.
  */
 export function useScanImage(imageId: number, results: PredictionResult | null) {
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [fallbackResults, setFallbackResults] = useState<PredictionResult | null>(null);
+  const [loaded, setLoaded] = useState<LoadedImage | null>(null);
+  const [fallback, setFallback] = useState<{ id: number; results: PredictionResult } | null>(null);
 
   // When opened via URL (deep link / refresh) no in-memory results exist;
   // fall back to the detections persisted on the backend.
   useEffect(() => {
-    setFallbackResults(null);
     if (results) return;
     let cancelled = false;
     listImages()
       .then((images) => {
         const img = images.find((i) => i.id === imageId);
         if (!cancelled && img) {
-          setFallbackResults(imageToPredictionResult(img));
+          setFallback({ id: imageId, results: imageToPredictionResult(img) });
         }
       })
       .catch(() => {
@@ -38,20 +42,16 @@ export function useScanImage(imageId: number, results: PredictionResult | null) 
   useEffect(() => {
     let cancelled = false;
     let url: string | null = null;
-    setBlobUrl(null);
-    setError("");
-    setLoading(true);
     fetchImageBlob(imageId)
       .then((blob) => {
         if (cancelled) return;
         url = URL.createObjectURL(blob);
-        setBlobUrl(url);
+        setLoaded({ id: imageId, blobUrl: url, error: "" });
       })
       .catch((err) => {
-        if (!cancelled) setError(messageOf(err, "Failed to load image"));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoaded({ id: imageId, blobUrl: null, error: messageOf(err, "Failed to load image") });
+        }
       });
     return () => {
       cancelled = true;
@@ -63,9 +63,18 @@ export function useScanImage(imageId: number, results: PredictionResult | null) 
     try {
       await downloadReport(imageId);
     } catch (err) {
-      setError(messageOf(err, "Failed to generate report"));
+      const error = messageOf(err, "Failed to generate report");
+      setLoaded((prev) => ({ id: imageId, blobUrl: prev?.id === imageId ? prev.blobUrl : null, error }));
     }
   };
 
-  return { blobUrl, loading, error, results: results ?? fallbackResults, downloadImageReport };
+  const current = loaded?.id === imageId ? loaded : null;
+  const persisted = fallback?.id === imageId ? fallback.results : null;
+  return {
+    blobUrl: current?.blobUrl ?? null,
+    loading: !current,
+    error: current?.error ?? "",
+    results: results ?? persisted,
+    downloadImageReport,
+  };
 }

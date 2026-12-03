@@ -11,7 +11,7 @@ import {
   Menu,
   Boxes,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 export function Sidebar() {
   const { logout, user } = useAuth();
