@@ -21,7 +21,7 @@ interface VolumeCanvasProps {
 /** NiiVue canvas on the stage: the T1-CE volume with the chosen tumor mask. */
 export function VolumeCanvas({ canvasRef, loadState, maskSource, view3d, onSetView }: VolumeCanvasProps) {
   return (
-    <section className="stage scan-stage" aria-label="Volume">
+    <section className="stage volume-stage" aria-label="Volume">
       <div className="stage-bar">
         <span className="stage-title">
           T1 contrast-enhanced, {maskSource === "expert" ? "expert mask" : "SwinUNETR mask"}

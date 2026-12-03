@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf } from "./api/http";
 import { downloadReport } from "./api/images";
 import { predict, type PredictionResult } from "./api/predict";
-import { DEFAULT_CONFIDENCE } from "./detections";
+import { DEFAULT_THRESHOLD } from "./detections";
 import { useModels } from "./useModels";
 
 /** State and actions of the detector page: selected scan, prediction lifecycle, report download. */
@@ -12,15 +12,15 @@ export function useDetector() {
   const [loadingPred, setLoadingPred] = useState(false);
   const [results, setResults] = useState<PredictionResult | null>(null);
   const [detectError, setDetectError] = useState("");
-  const [threshold, setThreshold] = useState(DEFAULT_CONFIDENCE);
+  const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
   const { models, error: modelsError } = useModels();
   const [modelId, setModelId] = useState<string | null>(null);
   // The server lists models by preference: the first is the default until the user picks one.
   const model = models.find((m) => m.model_type === modelId) ?? models[0] ?? null;
-  const [latestImageId, setLatestImageId] = useState<number | null>(null);
+  const [latestScanId, setLatestScanId] = useState<number | null>(null);
   const image = scan?.file ?? null;
   const preview = scan?.url ?? null;
-  const imageFileName = scan?.file.name ?? "";
+  const scanFileName = scan?.file.name ?? "";
   // Identifies the latest detect request so a stale response cannot overwrite a newer scan.
   const runId = useRef(0);
 
@@ -32,7 +32,7 @@ export function useDetector() {
     setLoadingPred(false);
     setResults(null);
     setDetectError("");
-    setLatestImageId(null);
+    setLatestScanId(null);
   };
 
   const loadFile = (file: File) => {
@@ -52,7 +52,7 @@ export function useDetector() {
 
   const acceptResult = useCallback((result: PredictionResult) => {
     setResults(result);
-    setLatestImageId(result.image_id ?? null);
+    setLatestScanId(result.image_id ?? null);
   }, []);
 
   const detect = async () => {
@@ -60,7 +60,7 @@ export function useDetector() {
     const id = ++runId.current;
     setDetectError("");
     setLoadingPred(true);
-    setLatestImageId(null);
+    setLatestScanId(null);
     try {
       const data = await predict(image, threshold, model.model_type, {
         explain: model.explainable,
@@ -75,9 +75,9 @@ export function useDetector() {
   };
 
   const downloadLatestReport = async () => {
-    if (!latestImageId) return;
+    if (!latestScanId) return;
     try {
-      await downloadReport(latestImageId);
+      await downloadReport(latestScanId);
     } catch (err) {
       setDetectError(messageOf(err, "Failed to generate report"));
     }
@@ -87,7 +87,7 @@ export function useDetector() {
     useWebcam,
     toggleWebcam,
     preview,
-    imageFileName,
+    scanFileName,
     loadingPred,
     results,
     detectError,
@@ -98,7 +98,7 @@ export function useDetector() {
     models,
     modelsError,
     setModel: setModelId,
-    latestImageId,
+    latestScanId,
     loadFile,
     reset,
     acceptResult,

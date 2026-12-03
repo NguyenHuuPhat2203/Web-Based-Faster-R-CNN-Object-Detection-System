@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { messageOf } from "./api/http";
-import { deleteImage, downloadReport, fetchImageBlob, listImages, type ImageInfo } from "./api/images";
+import { deleteImage, downloadReport, fetchImageBlob, listImages, type ScanInfo } from "./api/images";
 import { predict } from "./api/predict";
 import { filterHistory, otherModel, type HistoryFilters } from "./historyList";
 import { useImageBlobUrls } from "./useImageBlobUrls";
@@ -16,7 +16,7 @@ const DEFAULT_FILTERS: HistoryFilters = {
 /** Scan history: loading, filtering, and the per-row delete / report / re-run actions. */
 export function useHistory() {
   const { models, error: modelsError } = useModels();
-  const [images, setImages] = useState<ImageInfo[]>([]);
+  const [scans, setScans] = useState<ScanInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   // Row-level failures (delete, report, re-run) must not hide the loaded list.
@@ -27,7 +27,7 @@ export function useHistory() {
 
   const load = useCallback(() => {
     listImages()
-      .then(setImages)
+      .then(setScans)
       .catch((err) => setError(messageOf(err, "Failed to load images")))
       .finally(() => setLoading(false));
   }, []);
@@ -41,7 +41,7 @@ export function useHistory() {
     load();
   }, [load]);
 
-  const thumbnails = useImageBlobUrls(images.map((img) => img.id));
+  const thumbnails = useImageBlobUrls(scans.map((scan) => scan.id));
 
   const updateFilters = (patch: Partial<HistoryFilters>) =>
     setFilters((prev) => ({ ...prev, ...patch }));
@@ -51,7 +51,7 @@ export function useHistory() {
     setDeletingId(id);
     try {
       await deleteImage(id);
-      setImages((prev) => prev.filter((img) => img.id !== id));
+      setScans((prev) => prev.filter((scan) => scan.id !== id));
     } catch (err) {
       setActionError(messageOf(err, "Failed to delete image"));
     } finally {
@@ -59,7 +59,7 @@ export function useHistory() {
     }
   };
 
-  const downloadImageReport = async (id: number) => {
+  const downloadScanReport = async (id: number) => {
     try {
       await downloadReport(id);
     } catch (err) {
@@ -67,19 +67,19 @@ export function useHistory() {
     }
   };
 
-  const rerunTarget = (img: ImageInfo) => otherModel(models, img.model_type);
+  const rerunTarget = (scan: ScanInfo) => otherModel(models, scan.model_type);
 
-  const rerun = async (img: ImageInfo) => {
-    const target = rerunTarget(img);
+  const rerun = async (scan: ScanInfo) => {
+    const target = rerunTarget(scan);
     if (!target) return;
-    setRerunningId(img.id);
+    setRerunningId(scan.id);
     setActionError("");
     try {
-      const blob = await fetchImageBlob(img.id);
-      const file = new File([blob], img.original_name, {
-        type: img.mime_type || "image/png",
+      const blob = await fetchImageBlob(scan.id);
+      const file = new File([blob], scan.original_name, {
+        type: scan.mime_type || "image/png",
       });
-      await predict(file, img.threshold ?? 0.5, target.model_type);
+      await predict(file, scan.threshold ?? 0.5, target.model_type);
       reload(false);
     } catch (err) {
       setActionError(messageOf(err, "Re-run failed"));
@@ -89,10 +89,10 @@ export function useHistory() {
   };
 
   return {
-    images,
+    scans,
     models,
     modelsError,
-    filtered: filterHistory(images, filters),
+    filtered: filterHistory(scans, filters),
     hasFilters:
       Boolean(filters.search.trim()) || filters.model !== "all" || filters.detections !== "all",
     loading,
@@ -106,7 +106,7 @@ export function useHistory() {
     deletingId,
     rerunningId,
     remove,
-    downloadImageReport,
+    downloadScanReport,
     rerunTarget,
     rerun,
   };

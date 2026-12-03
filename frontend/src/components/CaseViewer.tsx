@@ -4,7 +4,7 @@ import { StatusBanner } from "./StatusBanner";
 import { CaseList } from "./caseViewer/CaseList";
 import { VolumeCanvas } from "./caseViewer/VolumeCanvas";
 import { RegionVolumePanel } from "./caseViewer/RegionVolumePanel";
-import { RegionLegend } from "./caseViewer/regions";
+import { RegionLegend } from "./caseViewer/RegionLegend";
 
 export function CaseViewer() {
   const v = useCaseViewer();
@@ -41,7 +41,7 @@ export function CaseViewer() {
             maskSource={v.maskSource}
             segState={v.segState}
             maskBusy={v.maskBusy}
-            predMetrics={v.predMetrics}
+            predictedMetrics={v.predictedMetrics}
             onSwitchMask={v.switchMask}
             onRunSegmentation={v.runSegmentation}
           />

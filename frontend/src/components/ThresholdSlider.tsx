@@ -1,10 +1,10 @@
 import {
-  CONFIDENCE_MAX,
-  CONFIDENCE_MIN,
-  CONFIDENCE_STEP,
+  THRESHOLD_MAX,
+  SCORE_FLOOR,
+  THRESHOLD_STEP,
 } from "../lib/detections";
 
-interface ConfidenceSliderProps {
+interface ThresholdSliderProps {
   value: number;
   onChange: (value: number) => void;
   /** Accessible name when no visible label points at the slider. */
@@ -12,15 +12,15 @@ interface ConfidenceSliderProps {
   id?: string;
 }
 
-/** Client-side confidence filter; the range matches what the server returns. */
-export function ConfidenceSlider({ value, onChange, label, id }: ConfidenceSliderProps) {
+/** Client-side threshold filter; the range matches what the server returns. */
+export function ThresholdSlider({ value, onChange, label, id }: ThresholdSliderProps) {
   return (
     <input
       id={id}
       type="range"
-      min={CONFIDENCE_MIN}
-      max={CONFIDENCE_MAX}
-      step={CONFIDENCE_STEP}
+      min={SCORE_FLOOR}
+      max={THRESHOLD_MAX}
+      step={THRESHOLD_STEP}
       value={value}
       aria-label={label}
       aria-valuetext={`${Math.round(value * 100)}%`}

@@ -1,16 +1,16 @@
 import { useCallback, useState } from "react";
 import { Outlet, useSearchParams } from "react-router-dom";
 import { AppHeader } from "./AppHeader";
-import { ImageViewer } from "./ImageViewer";
+import { ScanLightbox } from "./ScanLightbox";
 import { type PredictionResult } from "../lib/api/predict";
 
 export interface LayoutOutletContext {
-  onViewImage: (imageId: number, results: PredictionResult | null) => void;
+  onViewScan: (scanId: number, results: PredictionResult | null) => void;
 }
 
 export function DashboardLayout() {
   const [searchParams, setSearchParams] = useSearchParams();
-  // In-memory annotations for images opened this session; URL only carries the id.
+  // In-memory annotations for scans opened this session; URL only carries the id.
   const [resultsCache, setResultsCache] = useState<
     Record<number, PredictionResult | null>
   >({});
@@ -19,10 +19,10 @@ export function DashboardLayout() {
   const viewParam = Number(searchParams.get("view"));
   const viewId = Number.isInteger(viewParam) && viewParam > 0 ? viewParam : null;
 
-  const handleViewImage = useCallback(
-    (imageId: number, results: PredictionResult | null) => {
-      setResultsCache((prev) => ({ ...prev, [imageId]: results }));
-      setSearchParams({ view: String(imageId) }, { replace: true });
+  const handleViewScan = useCallback(
+    (scanId: number, results: PredictionResult | null) => {
+      setResultsCache((prev) => ({ ...prev, [scanId]: results }));
+      setSearchParams({ view: String(scanId) }, { replace: true });
     },
     [setSearchParams],
   );
@@ -41,11 +41,11 @@ export function DashboardLayout() {
     <div className="app">
       <AppHeader />
       <main className="app-main" id="main">
-        <Outlet context={{ onViewImage: handleViewImage }} />
+        <Outlet context={{ onViewScan: handleViewScan }} />
       </main>
       {viewId != null && (
-        <ImageViewer
-          imageId={viewId}
+        <ScanLightbox
+          scanId={viewId}
           results={resultsCache[viewId] ?? null}
           onClose={closeViewer}
         />

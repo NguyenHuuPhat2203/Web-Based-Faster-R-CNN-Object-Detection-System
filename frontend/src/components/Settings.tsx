@@ -1,7 +1,7 @@
 import { useAuth } from "../context/useAuth";
 import { ProfileForm } from "./settings/ProfileForm";
 import { PasswordForm } from "./settings/PasswordForm";
-import { AccountPanel } from "./settings/AccountPanel";
+import { SessionsPanel } from "./settings/SessionsPanel";
 
 export function Settings() {
   const { user } = useAuth();
@@ -17,7 +17,7 @@ export function Settings() {
         {/* Remount once the profile arrives so the fields start from the saved values. */}
         <ProfileForm key={user?.id ?? "loading"} />
         <PasswordForm />
-        <AccountPanel />
+        <SessionsPanel />
       </div>
     </div>
   );

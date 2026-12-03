@@ -1,7 +1,7 @@
-/* Client-side view of a PredictionResult: confidence filtering and label semantics.
+/* Client-side view of a PredictionResult: threshold filtering and label semantics.
 
 The server returns every detection with score >= min(requested threshold, 0.1),
-so the confidence slider can filter locally anywhere in [CONFIDENCE_MIN, CONFIDENCE_MAX].
+so the threshold slider can filter locally anywhere in [SCORE_FLOOR, THRESHOLD_MAX].
 Labels follow the dataset vocabulary ("negative" / "positive"); a box is not
 necessarily a tumor.
 */
@@ -9,10 +9,10 @@ necessarily a tumor.
 import type { PredictionResult } from "./api/predict";
 
 /** Lowest score the server is guaranteed to return; the slider must not go below it. */
-export const CONFIDENCE_MIN = 0.1;
-export const CONFIDENCE_MAX = 0.95;
-export const CONFIDENCE_STEP = 0.05;
-export const DEFAULT_CONFIDENCE = 0.5;
+export const SCORE_FLOOR = 0.1;
+export const THRESHOLD_MAX = 0.95;
+export const THRESHOLD_STEP = 0.05;
+export const DEFAULT_THRESHOLD = 0.5;
 
 export interface VisibleDetection {
   index: number;
@@ -27,7 +27,7 @@ export function labelNameAt(
   return result.label_names?.[index] || `Class ${result.labels[index] ?? 0}`;
 }
 
-/** Findings that are not explicitly negative count as tumors (older records say "Brain tumor"). */
+/** Detections that are not explicitly negative count as tumors. */
 export function isTumor(labelName: string): boolean {
   return labelName.toLowerCase() !== "negative";
 }

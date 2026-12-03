@@ -4,14 +4,14 @@ import { useAuth } from "../../context/useAuth";
 import { messageOf } from "../../lib/api/http";
 import { StatusBanner } from "../StatusBanner";
 
-export function AccountPanel() {
-  const { logout, logoutAll, user } = useAuth();
+export function SessionsPanel() {
+  const { signOut, signOutEverywhere, user } = useAuth();
   const [error, setError] = useState<string | null>(null);
 
-  const handleLogoutAll = async () => {
+  const handleSignOutEverywhere = async () => {
     setError(null);
     try {
-      await logoutAll();
+      await signOutEverywhere();
     } catch (err) {
       setError(messageOf(err, "Signing out everywhere failed. Try again."));
     }
@@ -20,7 +20,7 @@ export function AccountPanel() {
   return (
     <section className="settings-row" aria-labelledby="sessions-title">
       <div className="settings-intro">
-        <h2 className="section-title" id="sessions-title">Sign-in</h2>
+        <h2 className="section-title" id="sessions-title">Sessions</h2>
         <p>
           Signing out everywhere ends every session, this one included. Use it after signing in on
           a shared computer.
@@ -35,11 +35,11 @@ export function AccountPanel() {
           </dl>
         )}
         <div className="btn-row">
-          <button className="btn" onClick={logout}>
+          <button className="btn" onClick={signOut}>
             <LogOut size={16} /> Sign out
           </button>
-          <button className="btn btn-danger" onClick={handleLogoutAll}>
-            Sign out on all devices
+          <button className="btn btn-danger" onClick={handleSignOutEverywhere}>
+            Sign out everywhere
           </button>
         </div>
       </div>

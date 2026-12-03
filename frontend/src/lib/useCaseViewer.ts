@@ -18,7 +18,7 @@ export function useCaseViewer() {
   const [segState, setSegState] = useState<SegState>("idle");
   const [maskSource, setMaskSource] = useState<MaskSource>("expert");
   const [maskBusy, setMaskBusy] = useState(false);
-  const [predMetrics, setPredMetrics] = useState<SegmentationResult | null>(null);
+  const [predictedMetrics, setPredictedMetrics] = useState<SegmentationResult | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const nvRef = useRef<Niivue | null>(null);
 
@@ -40,7 +40,7 @@ export function useCaseViewer() {
     setLoadState("loading");
     setView3d(true);
     setMaskSource("expert");
-    setPredMetrics(null);
+    setPredictedMetrics(null);
     setSegState("idle");
 
     (async () => {
@@ -109,8 +109,8 @@ export function useCaseViewer() {
     try {
       const metrics = await segmentCaseViewerCase(selected.case_id);
       if (nvRef.current !== nv) return;
-      setPredMetrics(metrics);
-      if (await showMask(nv, selected.case_id, "model")) setSegState("done");
+      setPredictedMetrics(metrics);
+      if (await showMask(nv, selected.case_id, "predicted")) setSegState("done");
     } catch (err) {
       if (nvRef.current !== nv) return;
       setError(messageOf(err, "Segmentation failed"));
@@ -121,7 +121,7 @@ export function useCaseViewer() {
   const switchMask = async (source: MaskSource) => {
     const nv = nvRef.current;
     if (!nv || !selected || source === maskSource || maskBusy || segState === "running") return;
-    if (source === "model" && !predMetrics) {
+    if (source === "predicted" && !predictedMetrics) {
       await runSegmentation();
       return;
     }
@@ -137,8 +137,8 @@ export function useCaseViewer() {
   };
 
   const volumes =
-    selected && maskSource === "model" && predMetrics
-      ? predMetrics.volumes_cm3
+    selected && maskSource === "predicted" && predictedMetrics
+      ? predictedMetrics.volumes_cm3
       : selected?.volumes_cm3;
 
   return {
@@ -151,7 +151,7 @@ export function useCaseViewer() {
     segState,
     maskSource,
     maskBusy,
-    predMetrics,
+    predictedMetrics,
     volumes,
     canvasRef,
     selectCase,

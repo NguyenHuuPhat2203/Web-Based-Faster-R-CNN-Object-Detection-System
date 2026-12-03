@@ -48,8 +48,8 @@ export function Detector() {
               imageUrl={d.preview}
               results={d.results}
               threshold={d.threshold}
-              fileName={d.imageFileName}
-              scanId={d.latestImageId}
+              fileName={d.scanFileName}
+              scanId={d.latestScanId}
               modelLabel={`${modelName} ${version ?? ""}`.trim()}
             />
           ) : (
@@ -77,8 +77,8 @@ export function Detector() {
           )}
           <Findings results={d.results} summary={summary} threshold={d.threshold} />
           <ScanDetails
-            scanId={d.latestImageId}
-            fileName={d.imageFileName}
+            scanId={d.latestScanId}
+            fileName={d.scanFileName}
             model={modelName}
             version={version}
             onDownloadReport={d.downloadLatestReport}

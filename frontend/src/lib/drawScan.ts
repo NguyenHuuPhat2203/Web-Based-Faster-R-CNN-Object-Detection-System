@@ -1,6 +1,6 @@
 /* Shared canvas rendering for scan annotation (boxes, heatmap, measurements).
 
-One place for how an annotated scan is drawn. Detector, ImageViewer and the
+One place for how an annotated scan is drawn. ScanViewer, ScanLightbox and the
 webcam overlay all draw through here; annotation style changes here and nowhere else.
 Boxes are xyxy in original image pixels, so the canvas is sized to the image.
 Colours follow the app's palette: marker yellow means a tumor finding.
@@ -16,7 +16,7 @@ export interface ScanOverlays {
   threshold: number;
   heatmap?: HTMLImageElement | null;
   measurements?: { x1: number; y1: number; x2: number; y2: number }[];
-  measure_start?: { x1: number; y1: number; x2: number; y2: number } | null;
+  measureStart?: { x1: number; y1: number; x2: number; y2: number } | null;
 }
 
 const FINDING_COLOR = "#f6e016";
@@ -77,6 +77,17 @@ export function drawDetections(
   }
 }
 
+/** True when drawing these overlays puts anything on the image besides the scan itself. */
+export function isAnnotated(
+  overlays: Pick<ScanOverlays, "scores" | "threshold" | "heatmap" | "measurements">,
+): boolean {
+  return (
+    overlays.scores.some((score) => score >= overlays.threshold) ||
+    Boolean(overlays.heatmap) ||
+    (overlays.measurements?.length ?? 0) > 0
+  );
+}
+
 export function drawScan(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
@@ -131,8 +142,8 @@ export function drawScan(
   }
   ctx.setLineDash([]);
 
-  if (overlays.measure_start) {
-    const m = overlays.measure_start;
+  if (overlays.measureStart) {
+    const m = overlays.measureStart;
     ctx.strokeStyle = MEASURE_COLOR;
     ctx.lineWidth = 2 * scale;
     ctx.setLineDash([6 * scale, 4 * scale]);

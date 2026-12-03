@@ -28,7 +28,7 @@ export function isAuthenticated(): boolean {
 export function logout(): void {
   const access = getAccessToken();
   const refresh = getRefreshToken();
-  // Fire-and-forget logout to the backend (blacklist the tokens)
+  // Fire-and-forget logout to the backend (revoke the tokens)
   if (access && refresh) {
     fetch(`${API_BASE}/auth/logout`, {
       method: "POST",

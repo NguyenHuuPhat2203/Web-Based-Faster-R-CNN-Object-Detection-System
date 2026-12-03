@@ -1,14 +1,14 @@
 import { Link, useOutletContext } from "react-router-dom";
-import { imageToPredictionResult } from "../lib/api/images";
+import { scanToPredictionResult } from "../lib/api/images";
 import { count, scanDate } from "../lib/format";
 import { useDashboard } from "../lib/useDashboard";
 import type { LayoutOutletContext } from "./DashboardLayout";
 import { FindingLabel, ScanThumb } from "./ScanThumb";
 import { StatusBanner } from "./StatusBanner";
 
-export function DashboardHome() {
-  const { onViewImage } = useOutletContext<LayoutOutletContext>();
-  const { stats, recentImages, thumbnails, loading, error, reload } = useDashboard();
+export function Overview() {
+  const { onViewScan } = useOutletContext<LayoutOutletContext>();
+  const { stats, recentScans, thumbnails, loading, error, reload } = useDashboard();
 
   if (loading) {
     return (
@@ -55,7 +55,7 @@ export function DashboardHome() {
         </div>
       </header>
 
-      {recentImages.length === 0 ? (
+      {recentScans.length === 0 ? (
         <div className="start-grid">
           <section className="empty reticle">
             <h2 className="panel-title">No scans yet</h2>
@@ -89,16 +89,16 @@ export function DashboardHome() {
             </Link>
           </div>
           <ul className="scan-grid">
-            {recentImages.map((img) => (
-              <li key={img.id}>
+            {recentScans.map((scan) => (
+              <li key={scan.id}>
                 <button
                   className="scan-tile"
-                  onClick={() => onViewImage(img.id, imageToPredictionResult(img))}
+                  onClick={() => onViewScan(scan.id, scanToPredictionResult(scan))}
                 >
-                  <ScanThumb image={img} url={thumbnails[img.id]} />
-                  <span className="scan-tile-name">{img.original_name}</span>
-                  <span className="scan-tile-date">{scanDate(img.uploaded_at)}</span>
-                  <FindingLabel image={img} />
+                  <ScanThumb scan={scan} url={thumbnails[scan.id]} />
+                  <span className="scan-tile-name">{scan.original_name}</span>
+                  <span className="scan-tile-date">{scanDate(scan.uploaded_at)}</span>
+                  <FindingLabel scan={scan} />
                 </button>
               </li>
             ))}

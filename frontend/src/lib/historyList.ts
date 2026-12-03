@@ -1,4 +1,4 @@
-import { confirmedDetections, type ImageInfo } from "./api/images";
+import { confirmedDetections, type ScanInfo } from "./api/images";
 import { type ModelInfo } from "./api/models";
 
 /** "all" or the `model_type` of a catalog model. */
@@ -36,18 +36,18 @@ export function sequenceLabel(filename: string): string | null {
 }
 
 export function filterHistory(
-  images: ImageInfo[],
+  scans: ScanInfo[],
   filters: HistoryFilters,
-): ImageInfo[] {
+): ScanInfo[] {
   const query = filters.search.trim().toLowerCase();
-  const filtered = images.filter((image) => {
-    if (query && !image.original_name.toLowerCase().includes(query)) {
+  const filtered = scans.filter((scan) => {
+    if (query && !scan.original_name.toLowerCase().includes(query)) {
       return false;
     }
-    if (filters.model !== "all" && image.model_type !== filters.model) {
+    if (filters.model !== "all" && scan.model_type !== filters.model) {
       return false;
     }
-    const hasDetections = confirmedDetections(image).length > 0;
+    const hasDetections = confirmedDetections(scan).length > 0;
     if (filters.detections === "with" && !hasDetections) return false;
     if (filters.detections === "without" && hasDetections) return false;
     return true;

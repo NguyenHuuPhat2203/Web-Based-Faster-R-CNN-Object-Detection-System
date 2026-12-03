@@ -11,9 +11,9 @@ export interface AuthContextValue extends AuthState {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, username: string, password: string) => Promise<void>;
   startGoogleLogin: () => Promise<void>;
-  logout: () => void;
+  signOut: () => void;
   /** Revoke every session of the user on the server, then sign out locally. */
-  logoutAll: () => Promise<void>;
+  signOutEverywhere: () => Promise<void>;
   handleOAuthCallback: () => void;
   /** Saves the profile and keeps `user` in sync with the server's answer. */
   updateProfile: (data: ProfileUpdate) => Promise<void>;

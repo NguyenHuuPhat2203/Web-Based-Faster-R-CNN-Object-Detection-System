@@ -1,23 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { X, Download, FileText } from "lucide-react";
 import { type PredictionResult } from "../lib/api/predict";
-import { DEFAULT_CONFIDENCE, displayLabel, isTumor, visibleDetections } from "../lib/detections";
+import { DEFAULT_THRESHOLD, displayLabel, isTumor, visibleDetections } from "../lib/detections";
 import { downloadBlob } from "../lib/download";
-import { drawScan } from "../lib/drawScan";
+import { drawScan, isAnnotated } from "../lib/drawScan";
 import { count, percent, scanNumber } from "../lib/format";
 import { useScanImage } from "../lib/useScanImage";
-import { ConfidenceSlider } from "./ConfidenceSlider";
+import { ThresholdSlider } from "./ThresholdSlider";
 
-interface ImageViewerProps {
-  imageId: number;
+interface ScanLightboxProps {
+  scanId: number;
   results: PredictionResult | null;
   onClose: () => void;
 }
 
 /** A stored scan, full size on the dark stage, with its boxes at an adjustable threshold. */
-export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
+export function ScanLightbox({ scanId, results, onClose }: ScanLightboxProps) {
   const [decodedUrl, setDecodedUrl] = useState<string | null>(null);
-  const [threshold, setThreshold] = useState(DEFAULT_CONFIDENCE);
+  const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -40,7 +40,7 @@ export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
     };
   }, []);
 
-  const { blobUrl, loading, error, results: effectiveResults, downloadImageReport } = useScanImage(imageId, results);
+  const { blobUrl, loading, error, results: effectiveResults, downloadScanReport } = useScanImage(scanId, results);
   const visible = effectiveResults ? visibleDetections(effectiveResults, threshold) : [];
   const strongest = visible.reduce<(typeof visible)[number] | null>(
     (best, d) => (!best || d.score > best.score ? d : best),
@@ -66,8 +66,10 @@ export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
   }, [effectiveResults, imageReady, threshold]);
 
   const handleDownloadAnnotated = () => {
+    const annotated = effectiveResults && isAnnotated({ scores: effectiveResults.scores, threshold });
+    const kind = annotated ? "annotated" : "original";
     canvasRef.current?.toBlob((blob) => {
-      if (blob) downloadBlob(blob, `scan-${imageId}.png`);
+      if (blob) downloadBlob(blob, `${scanNumber(scanId)}-${kind}.png`);
     });
   };
 
@@ -82,18 +84,18 @@ export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
       >
         <div className="stage-bar">
           <h2 className="stage-title mono" id="lightbox-title">
-            {scanNumber(imageId)}
+            {scanNumber(scanId)}
           </h2>
           <div className="lightbox-tools">
             <label className="lightbox-threshold">
               Threshold
-              <ConfidenceSlider value={threshold} onChange={setThreshold} />
+              <ThresholdSlider value={threshold} onChange={setThreshold} />
               <output className="num">{Math.round(threshold * 100)}%</output>
             </label>
             <button className="btn btn-sm" onClick={handleDownloadAnnotated} disabled={!imageReady}>
               <Download size={16} /> Download PNG
             </button>
-            <button className="btn btn-sm" onClick={downloadImageReport}>
+            <button className="btn btn-sm" onClick={downloadScanReport}>
               <FileText size={16} /> Download report
             </button>
             <button ref={closeRef} className="btn btn-sm btn-icon" onClick={onClose} aria-label="Close">
@@ -112,7 +114,7 @@ export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
           {blobUrl && (
             <>
               <img ref={imgRef} src={blobUrl} alt="" hidden onLoad={() => setDecodedUrl(blobUrl)} />
-              <canvas ref={canvasRef} role="img" aria-label={`Scan ${scanNumber(imageId)} with its detections`} />
+              <canvas ref={canvasRef} role="img" aria-label={`Scan ${scanNumber(scanId)} with its detections`} />
             </>
           )}
         </div>

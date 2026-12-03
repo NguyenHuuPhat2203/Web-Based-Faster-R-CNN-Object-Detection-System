@@ -5,6 +5,6 @@
 @import "./scan.css";
 @import "./detector.css";
 @import "./history.css";
-@import "./viewer.css";
-@import "./cases.css";
+@import "./lightbox.css";
+@import "./case-viewer.css";
 @import "./settings.css";

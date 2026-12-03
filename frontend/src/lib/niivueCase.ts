@@ -1,7 +1,7 @@
 import type { Niivue } from "@niivue/niivue";
 import { getCaseViewerVolume } from "./api/caseViewer";
 
-export type MaskSource = "expert" | "model";
+export type MaskSource = "expert" | "predicted";
 
 // BraTS labels 1=NCR, 2=ED, 4=ET as a discrete NiiVue colormap, in the app's region
 // colours (--ncr #ff5d4f, --ed #2ec4a5, --et #f6e016).
@@ -24,7 +24,7 @@ export async function loadCaseVolumes(nv: Niivue, caseId: string, mask: MaskSour
   try {
     await nv.loadVolumes([
       { url: urls[0], name: "t1ce.nii.gz" },
-      // The model mask is served uncompressed, the expert mask gzipped; NiiVue keys on the name.
+      // The predicted mask is served uncompressed, the expert mask gzipped; NiiVue keys on the name.
       { url: urls[1], name: mask === "expert" ? "seg.nii.gz" : "seg.nii" },
     ]);
   } finally {

@@ -1,12 +1,12 @@
 import { FileText, RotateCcw, Trash2 } from "lucide-react";
-import type { ImageInfo } from "../../lib/api/images";
+import type { ScanInfo } from "../../lib/api/images";
 import type { ModelInfo } from "../../lib/api/models";
 import { scanDate } from "../../lib/format";
 import { sequenceLabel } from "../../lib/historyList";
 import { FindingLabel, ScanThumb } from "../ScanThumb";
 
 interface HistoryRowProps {
-  image: ImageInfo;
+  scan: ScanInfo;
   thumbnailUrl: string | undefined;
   /** Display name of the model that produced the stored result. */
   modelName: string | null;
@@ -21,7 +21,7 @@ interface HistoryRowProps {
 }
 
 export function HistoryRow({
-  image,
+  scan,
   thumbnailUrl,
   modelName,
   rerunning,
@@ -32,23 +32,23 @@ export function HistoryRow({
   onDownloadReport,
   onDelete,
 }: HistoryRowProps) {
-  const sequence = sequenceLabel(image.original_name);
+  const sequence = sequenceLabel(scan.original_name);
   return (
     <li className="history-row">
-      <ScanThumb image={image} url={thumbnailUrl} />
+      <ScanThumb scan={scan} url={thumbnailUrl} />
       <div className="history-main">
         {/* Stretched over the whole row; the action buttons sit above it. */}
         <button className="history-open" onClick={onOpen}>
-          {image.original_name}
+          {scan.original_name}
         </button>
         {sequence && <span className="chip">{sequence}</span>}
       </div>
-      <FindingLabel image={image} />
+      <FindingLabel scan={scan} />
       <span className="history-model">
         {modelName ?? "Unknown model"}
-        {image.model_version && <span className="mono"> {image.model_version}</span>}
+        {scan.model_version && <span className="mono"> {scan.model_version}</span>}
       </span>
-      <span className="history-date">{scanDate(image.uploaded_at)}</span>
+      <span className="history-date">{scanDate(scan.uploaded_at)}</span>
       <div className="history-actions">
         <button
           className="btn btn-sm btn-icon"

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
-import { Mark } from "./Mark";
+import { Mark } from "./Brand";
 
 export function OAuthCallback() {
   const { handleOAuthCallback } = useAuth();

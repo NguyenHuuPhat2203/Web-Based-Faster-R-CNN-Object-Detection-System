@@ -1,6 +1,6 @@
 import type { CaseViewerCase } from "../../lib/api/caseViewer";
 import { REGIONS } from "../../lib/regions";
-import { CompositionBar } from "./regions";
+import { CompositionBar } from "./CompositionBar";
 
 interface CaseListProps {
   cases: CaseViewerCase[];

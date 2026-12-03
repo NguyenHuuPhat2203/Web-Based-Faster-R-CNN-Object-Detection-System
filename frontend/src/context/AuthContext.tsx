@@ -52,17 +52,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [state.isAuth]);
 
-  const signedOut = useCallback(() => {
+  const clearSession = useCallback(() => {
     setState({ isAuth: false, loading: false });
     setUser(null);
   }, []);
 
-  // Session died mid-request (refresh failed in authFetch) → force logout state
+  // Session died mid-request (refresh failed in authFetch) → force the signed-out state
   // so RequireAuth redirects to /login.
   useEffect(() => {
-    window.addEventListener("auth:expired", signedOut);
-    return () => window.removeEventListener("auth:expired", signedOut);
-  }, [signedOut]);
+    window.addEventListener("auth:expired", clearSession);
+    return () => window.removeEventListener("auth:expired", clearSession);
+  }, [clearSession]);
 
   const login = useCallback(async (email: string, password: string) => {
     await apiLogin(email, password);
@@ -77,15 +77,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const logout = useCallback(() => {
+  const signOut = useCallback(() => {
     apiLogout();
-    signedOut();
-  }, [signedOut]);
+    clearSession();
+  }, [clearSession]);
 
-  const logoutAll = useCallback(async () => {
+  const signOutEverywhere = useCallback(async () => {
     await apiLogoutAll();
-    logout();
-  }, [logout]);
+    signOut();
+  }, [signOut]);
 
   const updateProfile = useCallback(async (data: ProfileUpdate) => {
     setUser(await apiUpdateProfile(data));
@@ -105,8 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         startGoogleLogin: apiStartGoogleLogin,
-        logout,
-        logoutAll,
+        signOut,
+        signOutEverywhere,
         handleOAuthCallback,
         updateProfile,
         changePassword: apiChangePassword,

@@ -5,12 +5,12 @@ import { Login } from "./components/Login";
 import { Register } from "./components/Register";
 import { OAuthCallback } from "./components/OAuthCallback";
 import { DashboardLayout } from "./components/DashboardLayout";
-import { DashboardHome } from "./components/DashboardHome";
+import { Overview } from "./components/Overview";
 import { Detector } from "./components/Detector";
 import { CaseViewer } from "./components/CaseViewer";
 import { History } from "./components/History";
 import { Settings } from "./components/Settings";
-import { Mark } from "./components/Mark";
+import { Mark } from "./components/Brand";
 
 function LoadingScreen() {
   return (
@@ -58,7 +58,7 @@ function App() {
           </RequireAuth>
         }
       >
-        <Route index element={<DashboardHome />} />
+        <Route index element={<Overview />} />
         <Route path="detector" element={<Detector />} />
         <Route path="history" element={<History />} />
         <Route path="case-viewer" element={<CaseViewer />} />

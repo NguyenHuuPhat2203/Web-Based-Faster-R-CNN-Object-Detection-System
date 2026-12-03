@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { confirmedDetections, type ImageInfo } from "./api/images";
+import { confirmedDetections, type ScanInfo } from "./api/images";
 import type { ModelInfo } from "./api/models";
 import { filterHistory, otherModel, sequenceLabel } from "./historyList";
 
-function img(over: Partial<ImageInfo> & Pick<ImageInfo, "id" | "original_name">): ImageInfo {
+function scanInfo(over: Partial<ScanInfo> & Pick<ScanInfo, "id" | "original_name">): ScanInfo {
   return {
     mime_type: "image/png",
     uploaded_at: "2026-01-02T00:00:00Z",
@@ -18,15 +18,15 @@ function img(over: Partial<ImageInfo> & Pick<ImageInfo, "id" | "original_name">)
   };
 }
 
-const rows: ImageInfo[] = [
-  img({
+const rows: ScanInfo[] = [
+  scanInfo({
     id: 1,
     original_name: "t1_scan.png",
     uploaded_at: "2026-01-01T00:00:00Z",
     model_type: "faster-rcnn",
     detections: [{ label: 1, label_name: "t", score: 0.9, x1: 0, y1: 0, x2: 1, y2: 1 }],
   }),
-  img({
+  scanInfo({
     id: 2,
     original_name: "flair.png",
     uploaded_at: "2026-01-03T00:00:00Z",
@@ -96,15 +96,15 @@ describe("confirmedDetections", () => {
   const detection = (score: number) => ({
     label: 2, label_name: "positive", score, x1: 0, y1: 0, x2: 1, y2: 1,
   });
-  const image = (threshold: number | null) =>
-    ({ threshold, detections: [detection(0.9), detection(0.2)] }) as unknown as ImageInfo;
+  const scanWith = (threshold: number | null) =>
+    ({ threshold, detections: [detection(0.9), detection(0.2)] }) as unknown as ScanInfo;
 
-  it("drops detections stored below the image threshold", () => {
-    expect(confirmedDetections(image(0.5))).toHaveLength(1);
+  it("drops detections stored below the scan threshold", () => {
+    expect(confirmedDetections(scanWith(0.5))).toHaveLength(1);
   });
 
   it("keeps everything when the threshold is unknown", () => {
-    expect(confirmedDetections(image(null))).toHaveLength(2);
+    expect(confirmedDetections(scanWith(null))).toHaveLength(2);
   });
 });
 

@@ -1,4 +1,4 @@
-import { ConfidenceSlider } from "../ConfidenceSlider";
+import { ThresholdSlider } from "../ThresholdSlider";
 
 interface ThresholdControlProps {
   value: number;
@@ -16,7 +16,7 @@ export function ThresholdControl({ value, onChange }: ThresholdControlProps) {
           {Math.round(value * 100)}%
         </output>
       </div>
-      <ConfidenceSlider id="threshold" value={value} onChange={onChange} />
+      <ThresholdSlider id="threshold" value={value} onChange={onChange} />
       <p className="control-note">
         Boxes scored below this are hidden. The value you detect with is saved with the scan.
       </p>

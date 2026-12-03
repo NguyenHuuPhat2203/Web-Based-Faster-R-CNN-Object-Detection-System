@@ -2,7 +2,8 @@
 
 /* ── Stage: bar, black viewport, tool bar ─────────────────────────── */
 
-.scan-stage {
+.scan-stage,
+.volume-stage {
   /* Tall enough for a 512 px slice at native size; the tool bar stays on screen. */
   --stage-h: clamp(420px, calc(100vh - 390px), 680px);
   display: flex;
@@ -210,7 +211,8 @@
 }
 
 @media (max-width: 639px) {
-  .scan-stage {
+  .scan-stage,
+  .volume-stage {
     --stage-h: min(96vw, 440px);
   }
 

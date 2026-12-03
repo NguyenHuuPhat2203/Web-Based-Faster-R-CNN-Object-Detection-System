@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import sampleSlice from "../../assets/sample-slice.jpg";
-import { Brand } from "../Mark";
+import { Brand } from "../Brand";
 
 /**
  * Sign-in frame: the product at work on the left (a validation-split slice with the

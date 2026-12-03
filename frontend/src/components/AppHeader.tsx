@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { LogOut, Menu, Settings as SettingsIcon, X } from "lucide-react";
 import { useAuth } from "../context/useAuth";
-import { Brand } from "./Mark";
+import { Brand } from "./Brand";
 
 const NAV: { to: string; end?: boolean; label: string }[] = [
   { to: "/", end: true, label: "Overview" },
@@ -29,7 +29,7 @@ function usePageScopedToggle() {
 }
 
 function UserMenu() {
-  const { user, logout } = useAuth();
+  const { user, signOut } = useAuth();
   const { open, toggle, close } = usePageScopedToggle();
   const ref = useRef<HTMLDivElement>(null);
   const name = user?.username ?? "Account";
@@ -70,7 +70,7 @@ function UserMenu() {
           <Link className="menu-item" to="/settings" onClick={close}>
             <SettingsIcon size={16} /> Settings
           </Link>
-          <button className="menu-item" onClick={logout}>
+          <button className="menu-item" onClick={signOut}>
             <LogOut size={16} /> Sign out
           </button>
         </div>
@@ -80,7 +80,7 @@ function UserMenu() {
 }
 
 export function AppHeader() {
-  const { logout } = useAuth();
+  const { signOut } = useAuth();
   const { pathname } = useLocation();
   const sheet = usePageScopedToggle();
 
@@ -126,7 +126,7 @@ export function AppHeader() {
               {label}
             </NavLink>
           ))}
-          <button className="sheet-link sheet-signout" onClick={logout}>
+          <button className="sheet-link sheet-signout" onClick={signOut}>
             <LogOut size={18} /> Sign out
           </button>
         </nav>

@@ -5,12 +5,12 @@ import { fetchImageBlob } from "./api/images";
  * Object URLs for protected images (Bearer auth cannot be attached to <img src>).
  * Fetches each id once, drops URLs for ids that leave the list, and revokes everything on unmount.
  */
-export function useImageBlobUrls(imageIds: number[]): Record<number, string> {
+export function useImageBlobUrls(scanIds: number[]): Record<number, string> {
   const [urls, setUrls] = useState<Record<number, string>>({});
   const requested = useRef(new Set<number>());
   const live = useRef(new Map<number, string>());
   // A primitive key keeps the effect from re-running when the caller passes a new array each render.
-  const idsKey = imageIds.join(",");
+  const idsKey = scanIds.join(",");
 
   useEffect(() => {
     const wanted = new Set(idsKey ? idsKey.split(",").map(Number) : []);

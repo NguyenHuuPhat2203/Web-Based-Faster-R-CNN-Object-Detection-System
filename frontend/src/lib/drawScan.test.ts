@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drawScan, type ScanOverlays } from "./drawScan";
+import { drawScan, isAnnotated, type ScanOverlays } from "./drawScan";
 
 function fakeCtx() {
   const calls: string[] = [];
@@ -103,7 +103,7 @@ describe("drawScan", () => {
     drawScan(
       ctx,
       img,
-      overlays({ measure_start: { x1: 5, y1: 5, x2: 20, y2: 20 } }),
+      overlays({ measureStart: { x1: 5, y1: 5, x2: 20, y2: 20 } }),
     );
     calls.splice(0, 0, ...previewCalls);
     expect(calls.filter((c) => c === "stroke").length).toBe(1);
@@ -115,5 +115,20 @@ describe("drawScan", () => {
     drawScan(ctx, img, overlays({ heatmap }));
     expect(ctx.globalAlpha).toBe(1);
     expect(calls.filter((c) => c === "drawImage").length).toBe(2);
+  });
+});
+
+describe("isAnnotated", () => {
+  it("is false for a scan with nothing at or above the threshold", () => {
+    expect(isAnnotated(overlays({ scores: [0.3] }))).toBe(false);
+    expect(isAnnotated(overlays({ boxes: [], scores: [] }))).toBe(false);
+  });
+
+  it("is true for a visible detection, a heatmap or a measurement", () => {
+    expect(isAnnotated(overlays())).toBe(true);
+    expect(isAnnotated(overlays({ scores: [0.3], heatmap: img }))).toBe(true);
+    expect(
+      isAnnotated(overlays({ scores: [0.3], measurements: [{ x1: 0, y1: 0, x2: 1, y2: 1 }] })),
+    ).toBe(true);
   });
 });

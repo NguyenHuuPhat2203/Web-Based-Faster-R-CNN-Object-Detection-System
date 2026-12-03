@@ -1,11 +1,11 @@
-import { confirmedDetections, strongestDetection, type ImageInfo } from "../lib/api/images";
+import { confirmedDetections, strongestDetection, type ScanInfo } from "../lib/api/images";
 import { displayLabel, isTumor } from "../lib/detections";
 import { percent } from "../lib/format";
 
 /** A stored scan on its black well, with the boxes its threshold confirmed drawn over it. */
-export function ScanThumb({ image, url }: { image: ImageInfo; url: string | undefined }) {
-  const { width, height } = image;
-  const boxes = url && width && height ? confirmedDetections(image) : [];
+export function ScanThumb({ scan, url }: { scan: ScanInfo; url: string | undefined }) {
+  const { width, height } = scan;
+  const boxes = url && width && height ? confirmedDetections(scan) : [];
   return (
     <span className="thumb">
       {url && (
@@ -32,8 +32,8 @@ export function ScanThumb({ image, url }: { image: ImageInfo; url: string | unde
 }
 
 /** The scan's strongest confirmed detection as "Tumor 96.5%", or that there is none. */
-export function FindingLabel({ image }: { image: ImageInfo }) {
-  const top = strongestDetection(image);
+export function FindingLabel({ scan }: { scan: ScanInfo }) {
+  const top = strongestDetection(scan);
   if (!top) {
     return (
       <span className="finding-label">

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, Ruler, Thermometer } from "lucide-react";
 import type { PredictionResult } from "../lib/api/predict";
 import { downloadBlob } from "../lib/download";
-import { drawScan } from "../lib/drawScan";
+import { drawScan, isAnnotated } from "../lib/drawScan";
 import { scanNumber } from "../lib/format";
 import {
   canvasPointFromEvent,
@@ -60,12 +60,9 @@ export function ScanViewer({ imageUrl, results, threshold, fileName, scanId, mod
   }, [heatmap]);
   const heatmapImg = heatmap && decodedHeatmap?.src === heatmap ? decodedHeatmap.img : null;
 
-  const render = useCallback((current?: { x: number; y: number }) => {
-    const img = imgRef.current;
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!img || !img.naturalWidth || !ctx) return;
-    const start = measure.start;
-    drawScan(ctx, img, {
+  // Everything drawn except the live measurement preview.
+  const overlays = useMemo(
+    () => ({
       boxes: results?.boxes ?? [],
       labels: results?.labels ?? [],
       scores: results?.scores ?? [],
@@ -73,11 +70,22 @@ export function ScanViewer({ imageUrl, results, threshold, fileName, scanId, mod
       threshold,
       heatmap: showHeatmap ? heatmapImg : null,
       measurements: measure.list,
-      measure_start: start
+    }),
+    [results, threshold, showHeatmap, heatmapImg, measure.list],
+  );
+
+  const render = useCallback((current?: { x: number; y: number }) => {
+    const img = imgRef.current;
+    const ctx = canvasRef.current?.getContext("2d");
+    if (!img || !img.naturalWidth || !ctx) return;
+    const start = measure.start;
+    drawScan(ctx, img, {
+      ...overlays,
+      measureStart: start
         ? { x1: start.x, y1: start.y, x2: current?.x ?? start.x, y2: current?.y ?? start.y }
         : null,
     });
-  }, [results, threshold, showHeatmap, heatmapImg, measure]);
+  }, [overlays, measure.start]);
 
   // viewMode is not read by render: switching it shows or hides the canvas, which needs a redraw.
   useEffect(() => {
@@ -100,9 +108,12 @@ export function ScanViewer({ imageUrl, results, threshold, fileName, scanId, mod
     render(canvasPointFromEvent(e, canvasRef.current));
   };
 
-  const downloadAnnotated = () => {
+  const downloadPng = () => {
+    // Named by the saved scan number; "scan" until the detector has stored it.
+    const name = scanId ? scanNumber(scanId) : "scan";
+    const kind = isAnnotated(overlays) ? "annotated" : "original";
     canvasRef.current?.toBlob((blob) => {
-      if (blob) downloadBlob(blob, "annotated-scan.png");
+      if (blob) downloadBlob(blob, `${name}-${kind}.png`);
     });
   };
 
@@ -173,7 +184,7 @@ export function ScanViewer({ imageUrl, results, threshold, fileName, scanId, mod
               Clear measurements
             </button>
           )}
-          <button className="btn btn-sm stage-tools-end" onClick={downloadAnnotated}>
+          <button className="btn btn-sm stage-tools-end" onClick={downloadPng}>
             <Download size={16} /> Download PNG
           </button>
         </div>

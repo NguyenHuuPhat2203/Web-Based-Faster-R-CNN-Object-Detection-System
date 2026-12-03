@@ -3,11 +3,11 @@ import type { MaskSource } from "../../lib/niivueCase";
 import type { SegState } from "../../lib/useCaseViewer";
 import { Segmented } from "../Segmented";
 import { REGIONS } from "../../lib/regions";
-import { CompositionBar } from "./regions";
+import { CompositionBar } from "./CompositionBar";
 
 const MASKS: { value: MaskSource; label: string }[] = [
   { value: "expert", label: "Expert" },
-  { value: "model", label: "SwinUNETR" },
+  { value: "predicted", label: "SwinUNETR" },
 ];
 
 interface RegionVolumePanelProps {
@@ -15,7 +15,7 @@ interface RegionVolumePanelProps {
   maskSource: MaskSource;
   segState: SegState;
   maskBusy: boolean;
-  predMetrics: SegmentationResult | null;
+  predictedMetrics: SegmentationResult | null;
   onSwitchMask: (source: MaskSource) => void;
   onRunSegmentation: () => void;
 }
@@ -26,12 +26,12 @@ export function RegionVolumePanel({
   maskSource,
   segState,
   maskBusy,
-  predMetrics,
+  predictedMetrics,
   onSwitchMask,
   onRunSegmentation,
 }: RegionVolumePanelProps) {
   const busy = maskBusy || segState === "running";
-  const model = predMetrics?.volumes_cm3;
+  const predicted = predictedMetrics?.volumes_cm3;
   const cell = (source: MaskSource) => (source === maskSource ? "num shown" : "num");
 
   return (
@@ -49,19 +49,19 @@ export function RegionVolumePanel({
         <p className="control-note">
           {maskSource === "expert"
             ? "Manual segmentation from the BraTS 2021 release."
-            : `Predicted by SwinUNETR in ${predMetrics?.seconds ?? "–"} s on the server.`}
+            : `Predicted by SwinUNETR in ${predictedMetrics?.seconds ?? "–"} s on the server.`}
         </p>
       </section>
 
       <section className="control">
         <h2 className="control-title">Region volumes</h2>
-        <CompositionBar volumes={maskSource === "model" && model ? model : expert} />
+        <CompositionBar volumes={maskSource === "predicted" && predicted ? predicted : expert} />
         <table className="region-table">
           <thead>
             <tr>
               <th scope="col">Region</th>
               <th scope="col" className={cell("expert")}>Expert</th>
-              {model && <th scope="col" className={cell("model")}>SwinUNETR</th>}
+              {predicted && <th scope="col" className={cell("predicted")}>SwinUNETR</th>}
             </tr>
           </thead>
           <tbody>
@@ -74,7 +74,7 @@ export function RegionVolumePanel({
                   </span>
                 </th>
                 <td className={cell("expert")}>{expert[r.key].toFixed(1)}</td>
-                {model && <td className={cell("model")}>{model[r.key].toFixed(1)}</td>}
+                {predicted && <td className={cell("predicted")}>{predicted[r.key].toFixed(1)}</td>}
               </tr>
             ))}
           </tbody>
@@ -82,14 +82,14 @@ export function RegionVolumePanel({
             <tr>
               <th scope="row">Total</th>
               <td className={cell("expert")}>{expert.total.toFixed(1)}</td>
-              {model && <td className={cell("model")}>{model.total.toFixed(1)}</td>}
+              {predicted && <td className={cell("predicted")}>{predicted.total.toFixed(1)}</td>}
             </tr>
           </tfoot>
         </table>
         <p className="control-note">Volumes in cm³.</p>
       </section>
 
-      {!model && (
+      {!predicted && (
         <section className="control">
           <button className="btn btn-primary btn-block" onClick={onRunSegmentation} disabled={busy}>
             {segState === "running" && <span className="spinner spinner-sm" />}
