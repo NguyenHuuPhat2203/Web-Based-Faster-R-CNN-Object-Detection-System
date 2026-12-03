@@ -59,10 +59,11 @@ ml/                  shared model kernel (no FastAPI, no training loop)
   transforms/        inference image transforms
   config/            shared Pydantic training configs
 backend/             FastAPI application package (main.py: app factory)
-  api/               dependencies.py (composition root), errors.py
+  api/               dependencies.py (composition root), errors.py, uploads.py
   api/routers/       health, auth, predict (v1 + v2), images, case_viewer
   pipeline/          inference engine, model adapters, Grad-CAM
-  services/          business logic (auth, sessions, prediction, reports, cases)
+  services/          use cases and their ports (auth, sessions, prediction, reports)
+  core/              infrastructure: database, JWT, OAuth, file storage, case store
   repositories/      database access (generic Repository base)
   models/            SQLAlchemy ORM models
   schemas/           Pydantic request/response models

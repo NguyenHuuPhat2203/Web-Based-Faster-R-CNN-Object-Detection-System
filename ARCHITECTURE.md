@@ -13,20 +13,28 @@ backend/             inference and web shell
   main.py            app factory: create_app() wires middleware, errors, routers
   api/dependencies.py  composition root: builds every service for a request
   api/errors.py      one handler maps every DomainError to its status code
+  api/uploads.py     upload intake: size cap, MIME family, decodable image
   api/routers/       HTTP layer only: parse request, call an injected service
   pipeline/          InferenceEngine (decode, OOM fallback, score floor) + adapters
-  services/          business logic; no FastAPI types except UploadFile reading
+  services/          use cases; no FastAPI types, sessions, or queries; ports.py
+                     declares what they need from the outside world
   repositories/      SQLAlchemy queries, one Repository subclass per ORM model
   models/            ORM models
   schemas/           Pydantic HTTP schemas
   core/              infrastructure: db session, exceptions, passwords, JWT,
-                     Google OAuth, rate limiter, file storage, logging; only
-                     database.py reads settings, the rest is configured by
-                     api/dependencies.py
+                     Google OAuth, rate limiter, file storage, BraTS case store,
+                     logging; only database.py reads settings, the rest is
+                     configured by api/dependencies.py
 training/            training shell: paths, data, FasterRCNNTrainer, scripts,
                      notebooks, tests
 registry/            promoted weights (gitignored) + metadata.json (committed)
 scripts/             repo-level tools; sync_models.py syncs weights with Hugging Face
+frontend/src/        React app
+  components/        presentation only: no network calls
+  lib/use*.ts        hooks own state and server calls (detector, history, ...)
+  context/           AuthContext: session, sign-in, profile and password changes
+  lib/api/           one module per backend domain over http.ts (errors, JSON)
+  lib/session.ts     token storage, refresh, authFetch
 ```
 
 ## Import rules
@@ -36,26 +44,33 @@ scripts/             repo-level tools; sync_models.py syncs weights with Hugging
 - `ml` imports neither.
 - `scripts` imports no project package; it needs only `huggingface_hub` and
   `python-dotenv`.
-- Routers call services; services call repositories and `pipeline`; only
+- Routers call services; services call ports and `pipeline`; only
   repositories build queries.
+- Services depend on the protocols in `services/ports.py`, never on a
+  repository, the disk, Google, or a model class. Repositories and `core`
+  classes satisfy those protocols structurally.
 - Routers get services only through the `*Dep` aliases of
   `api/dependencies.py`. Services receive their collaborators in the
   constructor and never read settings or create repositories themselves.
+- Frontend components call no `lib/api/*` request function; they go through a
+  hook or `AuthContext`.
 
 ## Design
 
 | Principle or pattern | Where |
 |---|---|
 | Dependency injection, composition root | `api/dependencies.py` builds services per request from repositories, settings, and infrastructure objects; tests pass fakes to constructors or `app.dependency_overrides` |
+| Ports and adapters (DIP, ISP) | `services/ports.py`: one narrow protocol per role (`UserStore`, `RevokedTokenStore`, `ScanHistory`, `ScanCounter`, `ScanWriter`, `FileStore`, `IdentityProvider`, `MaskStore`, `Segmentor`); `ImageRepository` serves three of them, each service sees only its own |
 | App factory | `backend/main.py` `create_app()` |
-| Repository (generic base) | `repositories/base.py` `Repository[ModelT]`; `UserRepository`, `ImageRepository`, `TokenRepository` |
-| Strategy + template method | `pipeline/inference.py`: `InferenceEngine.run` is the fixed algorithm, each `ModelAdapter` (Faster R-CNN, YOLO) supplies `forward` / `explain`; `get_model_adapters` is the registry |
+| Repository (generic base) | `repositories/base.py` `Repository[ModelT]` owns the session, `get`, and commit-or-rollback; `UserRepository`, `ImageRepository`, `TokenRepository` |
+| Strategy + template method | `pipeline/inference.py`: `InferenceEngine.run` is the fixed algorithm, each `ModelAdapter` (Faster R-CNN, YOLO) supplies `forward` / `explain`; `get_model_adapters` is the process-wide registry |
+| Parameter object | `PredictionRequest` (model, upload, threshold, floor, explain) for `PredictionService.run`; `PromotionRequest` for `ModelPromotion.promote` |
 | Polymorphic error mapping | each `DomainError` subclass declares `status_code` (and `headers`, e.g. `Retry-After`); adding an error needs no handler change |
 | Builder | `services/report_service.py` `PdfReportBuilder` assembles the PDF section by section |
-| Value objects | `TokenClaims`, `GoogleProfile`, `RawDetections`; `Scan` and `Detection` in `ml.core.entities` |
-| Encapsulated process state | `SlidingWindowRateLimiter`, `CaseStore` caches, `SegmentationService` lock, `lru_cache` model loaders: no module-level mutable globals |
+| Value objects | `TokenClaims`, `GoogleProfile`, `ImageUpload`; `RawDetections` filters itself (`above`) and maps to a result (`to_result`); `Scan` and `Detection` in `ml.core.entities` |
+| Encapsulated process state | `SlidingWindowRateLimiter`, `CaseStore` caches, `SegmentationService` lock, each adapter's primary-device model: no module-level mutable globals |
 | Single responsibility | auth is split into `AuthService` (local login), `SessionService` (JWT lifecycle), `GoogleAuthService` (OAuth), `UserService` (profile, password) |
-| Strategy (training) | `training/scripts/registry.py` `ModelPromotion` per registry key; `FasterRCNNTrainer` takes an injectable model factory |
+| Strategy (training) | `training/scripts/registry.py` `ModelPromotion` per registry key; `promote_checkpoint`, `promote_yolo`, and `export_safetensors` share one parser and runner; `FasterRCNNTrainer` takes an injectable model factory |
 
 Services raise `DomainError` subclasses from `core/exceptions.py`, never
 `HTTPException`; routers contain no error mapping.
@@ -70,8 +85,8 @@ sequenceDiagram
     participant Engine as InferenceEngine
     participant Adapter as Faster R-CNN / YOLO adapter
     Client->>Router: POST /v2/predict?threshold=
-    Router->>Router: read_image_upload (size cap, decodable image)
-    Router->>Service: run() in threadpool
+    Router->>Router: ImageUploadDep checks size cap and decodable image
+    Router->>Service: run(user, PredictionRequest) in threadpool
     Service->>Engine: run(bytes, score_floor)
     Engine->>Adapter: forward (GPU, retry, then CPU on OOM)
     Engine->>Engine: keep scores >= floor, optional Grad-CAM
@@ -85,8 +100,8 @@ sequenceDiagram
   `min(threshold, 0.1)` so the client slider can filter; the requested
   threshold is stored with the scan. History, PDF reports, and statistics show
   only detections at or above that stored threshold.
-- Models are cached per process on the primary device; an OOM fallback loads a
-  fresh CPU copy without touching the cache.
+- Each adapter loads its model on first use and keeps the primary-device copy
+  for the process; an OOM fallback loads a fresh CPU copy that is not kept.
 
 ## Segmentation flow
 

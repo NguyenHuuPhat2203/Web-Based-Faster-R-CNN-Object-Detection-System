@@ -1,5 +1,5 @@
 // Session and token-aware transport: token storage, refresh, and authFetch.
-// Endpoint helpers live in api.ts and import from here.
+// Endpoint helpers live in api/*.ts and import from here.
 
 export const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
