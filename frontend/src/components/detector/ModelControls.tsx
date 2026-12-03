@@ -1,14 +1,11 @@
 import { Activity, Camera, Cpu } from "lucide-react";
-import type { ModelType } from "../../lib/api/predict";
-
-const MODELS: { value: ModelType; label: string }[] = [
-  { value: "faster-rcnn", label: "Faster R-CNN" },
-  { value: "yolov8", label: "YOLOv8" },
-];
+import type { ModelInfo } from "../../lib/api/models";
 
 interface ModelControlsProps {
-  model: ModelType;
-  onModelChange: (model: ModelType) => void;
+  models: ModelInfo[];
+  /** Selected model, null until the catalog has loaded. */
+  model: ModelInfo | null;
+  onModelChange: (modelType: string) => void;
   useWebcam: boolean;
   onToggleWebcam: () => void;
   processing: boolean;
@@ -16,6 +13,7 @@ interface ModelControlsProps {
 
 /** Architecture picker, upload/webcam switch and processing status. */
 export function ModelControls({
+  models,
   model,
   onModelChange,
   useWebcam,
@@ -32,10 +30,13 @@ export function ModelControls({
         <span className="control-label">Architecture</span>
         <select
           className="control-select"
-          value={model}
-          onChange={(e) => onModelChange(e.target.value as ModelType)}
+          value={model?.model_type ?? ""}
+          disabled={!model}
+          onChange={(e) => onModelChange(e.target.value)}
         >
-          {MODELS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+          {models.map((m) => (
+            <option key={m.model_type} value={m.model_type}>{m.display_name}</option>
+          ))}
         </select>
       </div>
       <div className="control-row">

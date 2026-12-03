@@ -22,7 +22,7 @@ export function History() {
           </p>
         </div>
         {!h.loading && h.images.length > 0 && (
-          <HistoryToolbar filters={h.filters} onChange={h.updateFilters} />
+          <HistoryToolbar models={h.models} filters={h.filters} onChange={h.updateFilters} />
         )}
       </div>
 
@@ -41,6 +41,8 @@ export function History() {
           {h.error || h.actionError}
         </StatusBanner>
       )}
+
+      {h.modelsError && <StatusBanner spaced>{h.modelsError}</StatusBanner>}
 
       {h.loading && (
         <div className="loading-state">
@@ -71,6 +73,7 @@ export function History() {
               rerunning={h.rerunningId === img.id}
               deleting={h.deletingId === img.id}
               onOpen={() => onViewImage(img.id, imageToPredictionResult(img))}
+              rerunModel={h.rerunTarget(img)}
               onRerun={() => h.rerun(img)}
               onDownloadReport={() => h.downloadImageReport(img.id)}
               onDelete={() => h.remove(img.id)}

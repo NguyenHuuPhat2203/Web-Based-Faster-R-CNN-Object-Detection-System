@@ -1,4 +1,5 @@
 import { ArrowUpDown, Search } from "lucide-react";
+import type { ModelInfo } from "../../lib/api/models";
 import type {
   HistoryDetectionFilter,
   HistoryFilters,
@@ -6,12 +7,13 @@ import type {
 } from "../../lib/historyList";
 
 interface HistoryToolbarProps {
+  models: ModelInfo[];
   filters: HistoryFilters;
   onChange: (patch: Partial<HistoryFilters>) => void;
 }
 
 /** Search box, model and detection filters, and the sort toggle. */
-export function HistoryToolbar({ filters, onChange }: HistoryToolbarProps) {
+export function HistoryToolbar({ models, filters, onChange }: HistoryToolbarProps) {
   return (
     <div className="history-toolbar">
       <div className="search-bar">
@@ -31,8 +33,9 @@ export function HistoryToolbar({ filters, onChange }: HistoryToolbarProps) {
         title="Filter by model"
       >
         <option value="all">All models</option>
-        <option value="faster-rcnn">Faster R-CNN</option>
-        <option value="yolov8">YOLOv8</option>
+        {models.map((m) => (
+          <option key={m.model_type} value={m.model_type}>{m.display_name}</option>
+        ))}
       </select>
       <select
         className="search-input history-select"

@@ -6,7 +6,8 @@ import { useWebcamDetection } from "../lib/useWebcamDetection";
 import { useWebcamStream } from "../lib/useWebcamStream";
 
 interface WebcamCaptureProps {
-  model: ModelType;
+  /** Null until the model catalog has loaded. */
+  model: ModelType | null;
   threshold: number;
   onResult: (result: PredictionResult) => void;
   onError: (error: string) => void;
@@ -109,7 +110,7 @@ export function WebcamCapture({ model, threshold, onResult, onError }: WebcamCap
         <button
           className="btn btn-primary"
           onClick={captureAndPredict}
-          disabled={capturing}
+          disabled={capturing || !model}
         >
           {capturing ? (
             <><span className="spinner-small" /> Analyzing&hellip;</>

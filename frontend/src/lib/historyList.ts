@@ -1,7 +1,8 @@
 import { confirmedDetections, type ImageInfo } from "./api/images";
-import { type ModelType } from "./api/predict";
+import { type ModelInfo } from "./api/models";
 
-export type HistoryModelFilter = "all" | ModelType;
+/** "all" or the `model_type` of a catalog model. */
+export type HistoryModelFilter = string;
 export type HistoryDetectionFilter = "all" | "with" | "without";
 export type HistorySort = "newest" | "oldest";
 
@@ -12,8 +13,12 @@ export interface HistoryFilters {
   sort: HistorySort;
 }
 
-export function otherModel(model: string | null | undefined): ModelType {
-  return model === "yolov8" ? "faster-rcnn" : "yolov8";
+/** Model a re-run switches to: the catalog's most preferred one that differs from `current`. */
+export function otherModel(
+  models: ModelInfo[],
+  current: string | null | undefined,
+): ModelInfo | undefined {
+  return models.find((m) => m.model_type !== current);
 }
 
 const SCAN_TYPES = [

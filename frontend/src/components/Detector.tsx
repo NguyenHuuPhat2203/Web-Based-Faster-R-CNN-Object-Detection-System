@@ -25,6 +25,7 @@ export function Detector() {
       <h1 className="page-title">Brain Tumor Analysis</h1>
 
       {d.detectError && <StatusBanner spaced>{d.detectError}</StatusBanner>}
+      {d.modelsError && <StatusBanner spaced>{d.modelsError}</StatusBanner>}
 
       <div className="detector-layout">
         {/* ─── Main viewer ─── */}
@@ -32,7 +33,7 @@ export function Detector() {
           <div className="glass-card">
             {d.useWebcam ? (
               <>
-                <WebcamCapture model={d.model} threshold={d.threshold}
+                <WebcamCapture model={d.model?.model_type ?? null} threshold={d.threshold}
                   onResult={d.acceptResult} onError={d.setDetectError} />
                 {thresholdRow}
               </>
@@ -44,6 +45,7 @@ export function Detector() {
                 {thresholdRow}
                 <ScanActions
                   loading={d.loadingPred}
+                  canDetect={!!d.model}
                   hasResults={!!d.results}
                   canDownloadReport={!!d.latestImageId}
                   onReset={d.reset}
@@ -63,10 +65,11 @@ export function Detector() {
           <ScanMetadata
             scanId={d.latestImageId}
             fileName={d.imageFileName}
-            model={d.results?.model_type || d.model}
+            model={d.results?.model_type || d.model?.model_type || "—"}
             version={d.results?.model_version}
           />
           <ModelControls
+            models={d.models}
             model={d.model}
             onModelChange={d.setModel}
             useWebcam={d.useWebcam}

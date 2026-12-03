@@ -2,6 +2,8 @@ import { FileText, RotateCcw } from "lucide-react";
 
 interface ScanActionsProps {
   loading: boolean;
+  /** False until the model catalog has loaded. */
+  canDetect: boolean;
   hasResults: boolean;
   canDownloadReport: boolean;
   onReset: () => void;
@@ -11,6 +13,7 @@ interface ScanActionsProps {
 
 export function ScanActions({
   loading,
+  canDetect,
   hasResults,
   canDownloadReport,
   onReset,
@@ -20,7 +23,7 @@ export function ScanActions({
   return (
     <div className="action-row">
       <button className="btn btn-secondary" onClick={onReset}><RotateCcw size={18} /> Reset</button>
-      <button className="btn btn-primary" onClick={onDetect} disabled={loading}>
+      <button className="btn btn-primary" onClick={onDetect} disabled={loading || !canDetect}>
         {loading ? <><span className="spinner-small" /> Processing&hellip;</> : "Detect"}
       </button>
       {hasResults && (

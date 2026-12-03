@@ -7,13 +7,14 @@ export interface PredictionResult {
   labels: number[];
   scores: number[];
   label_names: string[];
-  heatmap?: string | null; // base64 PNG, only for Faster R-CNN
+  heatmap?: string | null; // base64 PNG, only from explainable models
   model_type?: string | null;
   model_version?: string | null;
   image_id?: number | null;
 }
 
-export type ModelType = "faster-rcnn" | "yolov8";
+/** Server-defined model id (`model_type` of a catalog entry, see `listModels`). */
+export type ModelType = string;
 
 type ApiVersion = "v1" | "v2";
 
@@ -22,7 +23,7 @@ const API_VERSION: ApiVersion =
   import.meta.env.VITE_API_VERSION === "v1" ? "v1" : "v2";
 
 export interface PredictOptions {
-  /** Grad-CAM for Faster R-CNN on v2 only. Webcam should pass false. */
+  /** Grad-CAM heatmap, v2 only and only for explainable models. Webcam should pass false. */
   explain?: boolean;
 }
 
@@ -54,29 +55,38 @@ function unwrapV2Prediction(data: unknown, res: Response): PredictionResult {
   throw formatPredictError("Unexpected prediction response shape", res);
 }
 
+/** The v1 rollback only knows the two models that existed before the generic route. */
+const V1_PATHS = new Map([
+  ["faster-rcnn", "/predict"],
+  ["yolov8", "/predict-yolo"],
+]);
+
+/** Predict endpoint with its query string. The server reads threshold only from the query. */
+export function predictEndpoint(
+  version: ApiVersion,
+  model: ModelType,
+  threshold: number,
+  explain: boolean,
+): string {
+  const params = new URLSearchParams({ threshold: String(threshold) });
+  if (version === "v2") {
+    params.set("explain", String(explain));
+    return `/v2/predict/${encodeURIComponent(model)}?${params}`;
+  }
+  const path = V1_PATHS.get(model);
+  if (!path) throw new Error(`Model "${model}" is not available on the v1 API`);
+  return `${path}?${params}`;
+}
+
 export async function predict(
   file: File,
-  threshold = 0.5,
-  model: ModelType = "faster-rcnn",
+  threshold: number,
+  model: ModelType,
   options: PredictOptions = {},
 ): Promise<PredictionResult> {
+  const endpoint = predictEndpoint(API_VERSION, model, threshold, options.explain ?? false);
   const formData = new FormData();
   formData.append("file", file);
-
-  // The server reads threshold only from the query string, on every endpoint.
-  const params = new URLSearchParams({ threshold: String(threshold) });
-  let path: string;
-  if (API_VERSION === "v2") {
-    if (model === "faster-rcnn") {
-      params.set("explain", options.explain ? "true" : "false");
-      path = "/v2/predict";
-    } else {
-      path = "/v2/predict/yolo";
-    }
-  } else {
-    path = model === "yolov8" ? "/predict-yolo" : "/predict";
-  }
-  const endpoint = `${path}?${params.toString()}`;
 
   const res = await authFetch(endpoint, { method: "POST", body: formData });
 

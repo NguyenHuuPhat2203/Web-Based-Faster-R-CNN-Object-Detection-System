@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf } from "./api/http";
 import { downloadReport } from "./api/images";
-import { predict, type ModelType, type PredictionResult } from "./api/predict";
+import { predict, type PredictionResult } from "./api/predict";
 import { DEFAULT_CONFIDENCE } from "./detections";
+import { useModels } from "./useModels";
 
 /** State and actions of the detector page: selected scan, prediction lifecycle, report download. */
 export function useDetector() {
@@ -13,7 +14,10 @@ export function useDetector() {
   const [results, setResults] = useState<PredictionResult | null>(null);
   const [detectError, setDetectError] = useState("");
   const [threshold, setThreshold] = useState(DEFAULT_CONFIDENCE);
-  const [model, setModel] = useState<ModelType>("faster-rcnn");
+  const { models, error: modelsError } = useModels();
+  const [modelId, setModelId] = useState<string | null>(null);
+  // The server lists models by preference: the first is the default until the user picks one.
+  const model = models.find((m) => m.model_type === modelId) ?? models[0] ?? null;
   const [latestImageId, setLatestImageId] = useState<number | null>(null);
   const [imageFileName, setImageFileName] = useState("");
   // Identifies the latest detect request so a stale response cannot overwrite a newer scan.
@@ -61,14 +65,14 @@ export function useDetector() {
   }, []);
 
   const detect = async () => {
-    if (!image) return;
+    if (!image || !model) return;
     const id = ++runId.current;
     setDetectError("");
     setLoadingPred(true);
     setLatestImageId(null);
     try {
-      const data = await predict(image, threshold, model, {
-        explain: model === "faster-rcnn",
+      const data = await predict(image, threshold, model.model_type, {
+        explain: model.explainable,
       });
       if (id !== runId.current) return;
       acceptResult(data);
@@ -100,7 +104,9 @@ export function useDetector() {
     threshold,
     setThreshold,
     model,
-    setModel,
+    models,
+    modelsError,
+    setModel: setModelId,
     latestImageId,
     loadFile,
     reset,

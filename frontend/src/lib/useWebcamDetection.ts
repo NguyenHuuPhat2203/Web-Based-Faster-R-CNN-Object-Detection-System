@@ -11,7 +11,7 @@ export interface WebcamShot {
 }
 
 interface WebcamDetectionOptions {
-  model: ModelType;
+  model: ModelType | null;
   threshold: number;
   onResult: (result: PredictionResult) => void;
   onError: (error: string) => void;
@@ -25,7 +25,7 @@ export function useWebcamDetection({ model, threshold, onResult, onError }: Webc
 
   const capture = useCallback(
     async (video: HTMLVideoElement) => {
-      if (!video.videoWidth || capturing) return;
+      if (!model || !video.videoWidth || capturing) return;
 
       setCapturing(true);
       try {

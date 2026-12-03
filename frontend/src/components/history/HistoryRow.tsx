@@ -1,7 +1,8 @@
 import type React from "react";
 import { FileText, RotateCcw, Trash2 } from "lucide-react";
 import { confirmedDetections, type ImageInfo } from "../../lib/api/images";
-import { otherModel, scanBadge } from "../../lib/historyList";
+import type { ModelInfo } from "../../lib/api/models";
+import { scanBadge } from "../../lib/historyList";
 
 interface HistoryRowProps {
   image: ImageInfo;
@@ -9,6 +10,8 @@ interface HistoryRowProps {
   rerunning: boolean;
   deleting: boolean;
   onOpen: () => void;
+  /** Model a re-run would switch to; none when the catalog offers no alternative. */
+  rerunModel: ModelInfo | undefined;
   onRerun: () => void;
   onDownloadReport: () => void;
   onDelete: () => void;
@@ -28,6 +31,7 @@ export function HistoryRow({
   rerunning,
   deleting,
   onOpen,
+  rerunModel,
   onRerun,
   onDownloadReport,
   onDelete,
@@ -64,8 +68,8 @@ export function HistoryRow({
         <button
           className="btn btn-tiny"
           onClick={stop(onRerun)}
-          disabled={rerunning}
-          title={`Re-run with ${otherModel(image.model_type)}`}
+          disabled={rerunning || !rerunModel}
+          title={rerunModel ? `Re-run with ${rerunModel.display_name}` : "No other model available"}
         >
           {rerunning ? <span className="spinner-small" /> : <RotateCcw size={14} />}
         </button>

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { messageOf } from "./api/http";
 import { deleteImage, downloadReport, fetchImageBlob, listImages, type ImageInfo } from "./api/images";
+import { type ModelInfo } from "./api/models";
 import { predict } from "./api/predict";
 import { filterHistory, otherModel, type HistoryFilters } from "./historyList";
 import { useImageBlobUrls } from "./useImageBlobUrls";
+import { useModels } from "./useModels";
 
 const DEFAULT_FILTERS: HistoryFilters = {
   search: "",
@@ -14,6 +16,7 @@ const DEFAULT_FILTERS: HistoryFilters = {
 
 /** Scan history: loading, filtering, and the per-row delete / report / re-run actions. */
 export function useHistory() {
+  const { models, error: modelsError } = useModels();
   const [images, setImages] = useState<ImageInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -60,7 +63,11 @@ export function useHistory() {
     }
   };
 
+  const rerunTarget = (img: ImageInfo) => otherModel(models, img.model_type);
+
   const rerun = async (img: ImageInfo) => {
+    const target = rerunTarget(img);
+    if (!target) return;
     setRerunningId(img.id);
     setActionError("");
     try {
@@ -68,7 +75,7 @@ export function useHistory() {
       const file = new File([blob], img.original_name, {
         type: img.mime_type || "image/png",
       });
-      await predict(file, img.threshold ?? 0.5, otherModel(img.model_type));
+      await predict(file, img.threshold ?? 0.5, target.model_type);
       reload(false);
     } catch (err) {
       setActionError(messageOf(err, "Re-run failed"));
@@ -79,6 +86,8 @@ export function useHistory() {
 
   return {
     images,
+    models,
+    modelsError,
     filtered: filterHistory(images, filters),
     hasFilters:
       Boolean(filters.search.trim()) || filters.model !== "all" || filters.detections !== "all",
@@ -94,6 +103,7 @@ export function useHistory() {
     rerunningId,
     remove,
     downloadImageReport,
+    rerunTarget,
     rerun,
   };
 }

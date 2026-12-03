@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { confirmedDetections, type ImageInfo } from "./api/images";
+import type { ModelInfo } from "./api/models";
 import { filterHistory, otherModel, scanBadge } from "./historyList";
 
 function img(over: Partial<ImageInfo> & Pick<ImageInfo, "id" | "original_name">): ImageInfo {
@@ -67,10 +68,27 @@ describe("filterHistory", () => {
 });
 
 describe("otherModel", () => {
-  it("swaps Faster R-CNN and YOLO", () => {
-    expect(otherModel("faster-rcnn")).toBe("yolov8");
-    expect(otherModel("yolov8")).toBe("faster-rcnn");
-    expect(otherModel(null)).toBe("yolov8");
+  const model = (model_type: string): ModelInfo => ({
+    model_type,
+    model_version: "v1",
+    display_name: model_type.toUpperCase(),
+    explainable: false,
+  });
+  const catalog = [model("a"), model("b"), model("c")];
+
+  it("picks the first catalog model that differs from the current one", () => {
+    expect(otherModel(catalog, "a")?.model_type).toBe("b");
+    expect(otherModel(catalog, "c")?.model_type).toBe("a");
+  });
+
+  it("falls back to the default model when the current one is unknown", () => {
+    expect(otherModel(catalog, null)?.model_type).toBe("a");
+    expect(otherModel(catalog, "retired")?.model_type).toBe("a");
+  });
+
+  it("has no alternative with a single-model or empty catalog", () => {
+    expect(otherModel([model("a")], "a")).toBeUndefined();
+    expect(otherModel([], "a")).toBeUndefined();
   });
 });
 
