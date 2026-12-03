@@ -25,6 +25,7 @@ from ..domain.auth import (
 from ..domain.cases import ExpertSegmentation, PredictedMask, SourceVolumeKind
 from ..domain.entities import Image, User
 from ..domain.inference import ModelInfo
+from ..domain.reports import ScanReport
 
 
 class UserStore(Protocol):
@@ -104,6 +105,14 @@ class FileStore(Protocol):
 
     def save(self, user_id: int, contents: bytes, extension: str) -> Path:
         """Store a user's file under a fresh name and return its path."""
+        ...
+
+
+class ReportRenderer(Protocol):
+    """Lays report content out as a document; implemented by ``PdfReportRenderer``."""
+
+    def render(self, report: ScanReport) -> bytes:
+        """Return the rendered document bytes."""
         ...
 
 

@@ -22,6 +22,7 @@ from ..core.case_store import CaseStore
 from ..core.database import get_db
 from ..core.oauth import GoogleOAuthClient, OAuthTransactionCodec
 from ..core.passwords import BcryptPasswordHasher
+from ..core.pdf_report import PdfReportRenderer
 from ..core.rate_limit import SlidingWindowRateLimiter
 from ..core.storage import ScanFileStorage
 from ..core.tokens import JwtCodec
@@ -150,8 +151,8 @@ def get_stats_service(db: DbSession) -> StatsService:
 
 
 def get_report_service() -> ReportService:
-    """Build the PDF report service."""
-    return ReportService()
+    """Build the report service with the PDF renderer."""
+    return ReportService(PdfReportRenderer())
 
 
 @lru_cache(maxsize=1)

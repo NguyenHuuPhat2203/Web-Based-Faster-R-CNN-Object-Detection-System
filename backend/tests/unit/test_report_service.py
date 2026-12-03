@@ -4,15 +4,13 @@ from __future__ import annotations
 
 import io
 from datetime import UTC, datetime
+from typing import Any
 
 from PIL import Image as PILImage
 
+from backend.core.pdf_report import annotated_preview_bytes
 from backend.domain.entities import Detection, Image
-from backend.services.report_service import (
-    annotated_preview_bytes,
-    finding_rows,
-    meta_rows,
-)
+from backend.services.report_service import finding_rows, meta_rows
 
 
 def _black_png(path, size: int = 32) -> None:
@@ -24,8 +22,8 @@ def _detection(score: float, **box: float) -> Detection:
     return Detection(label=2, label_name="positive", score=score, **corners)
 
 
-def _image(**fields) -> Image:
-    stored = {
+def _image(**fields: Any) -> Image:
+    stored: dict[str, Any] = {
         "user_id": 1,
         "original_name": "scan.png",
         "stored_name": "scan.png",
@@ -45,7 +43,8 @@ def test_annotated_preview_draws_box_outline(tmp_path) -> None:
         detections=[_detection(0.9, x1=5.0, y1=5.0, x2=20.0, y2=20.0)],
     )
 
-    painted = PILImage.open(io.BytesIO(annotated_preview_bytes(image))).convert("RGB")
+    preview = annotated_preview_bytes(image.filepath, image.confirmed_detections)
+    painted = PILImage.open(io.BytesIO(preview)).convert("RGB")
     assert painted.getpixel((5, 5)) != (0, 0, 0)
 
 

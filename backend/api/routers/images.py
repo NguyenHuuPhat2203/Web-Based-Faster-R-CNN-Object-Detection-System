@@ -46,7 +46,7 @@ def generate_report(
     """Generate a PDF report for an owned detection result."""
     image = images.get_owned_image(current_user, image_id)
     return Response(
-        content=reports.generate_pdf(image),
+        content=reports.generate(image),
         media_type="application/pdf",
         headers={
             "Content-Disposition": f"attachment; filename=report-{image.id}.pdf",
