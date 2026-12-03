@@ -25,7 +25,7 @@ class ModelAdapter(ABC):
     """Seam: per-model preprocessing, forward pass, and optional explainability.
 
     Adapters keep no per-request state, so one instance serves concurrent
-    requests; loaded models are cached by the ``ml.models`` loaders.
+    requests; each keeps the model it loaded on the primary device.
     """
 
     model_type: ClassVar[str] = ""

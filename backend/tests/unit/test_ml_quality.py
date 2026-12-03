@@ -8,7 +8,7 @@ import pytest
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-from ml.models.faster_rcnn import create_faster_rcnn, reset_model_cache
+from ml.models.faster_rcnn import create_faster_rcnn
 
 
 class _TinyDetectionDataset(Dataset):
@@ -44,7 +44,6 @@ def test_overfit_single_batch() -> None:
     from torchvision.models.detection import fasterrcnn_mobilenet_v3_large_320_fpn
     from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 
-    reset_model_cache()
     device = torch.device("cpu")
     model = fasterrcnn_mobilenet_v3_large_320_fpn(weights=None, weights_backbone=None)
     in_features = model.roi_heads.box_predictor.cls_score.in_features
@@ -93,7 +92,6 @@ def test_overfit_single_batch() -> None:
 @pytest.mark.edge
 def test_single_element_batch_inference() -> None:
     """Batch size 1 must not crash under inference_mode."""
-    reset_model_cache()
     device = torch.device("cpu")
     model = create_faster_rcnn(num_classes=3, pretrained=False).to(device)
     model.eval()
@@ -107,7 +105,6 @@ def test_single_element_batch_inference() -> None:
 @pytest.mark.perf
 def test_inference_latency_budget() -> None:
     """Tiny forward pass stays within a generous CPU latency budget."""
-    reset_model_cache()
     device = torch.device("cpu")
     model = create_faster_rcnn(num_classes=3, pretrained=False).to(device)
     model.eval()
@@ -128,7 +125,6 @@ def test_inference_latency_budget() -> None:
 @pytest.mark.golden
 def test_create_model_forward_golden_shape() -> None:
     """Untrained model on fixed seed input yields expected output keys/shapes."""
-    reset_model_cache()
     torch.manual_seed(42)
     model = create_faster_rcnn(num_classes=3, pretrained=False)
     model.eval()

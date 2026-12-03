@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -35,8 +34,23 @@ def _verify_yolo_weights_digest(checkpoint_path: Path) -> None:
         raise RuntimeError("YOLO weights digest mismatch")
 
 
-def _read_yolo(checkpoint_path: Path) -> Any:
-    """Verify and load a YOLO checkpoint (no caching)."""
+def load_yolo(*, checkpoint_path: Path) -> Any:
+    """Verify and load the tumor-trained Ultralytics YOLO model.
+
+    There is deliberately no fallback to stock ``yolov8n.pt``: COCO classes
+    would be reported as tumor findings. Every call loads a new model;
+    long-lived callers keep the one they load.
+
+    Args:
+        checkpoint_path: Local ``.pt`` checkpoint.
+
+    Returns:
+        Loaded YOLO model instance.
+
+    Raises:
+        RuntimeError: If ultralytics is not installed or the weights digest mismatches.
+        FileNotFoundError: If the checkpoint is missing.
+    """
     try:
         from ultralytics import YOLO
     except ImportError as exc:
@@ -51,33 +65,3 @@ def _read_yolo(checkpoint_path: Path) -> Any:
     model = YOLO(str(checkpoint_path))
     logger.info("loaded_yolo_weights", path=str(checkpoint_path))
     return model
-
-
-# One model per process: callers only cache on the primary device.
-_cached_yolo = lru_cache(maxsize=1)(_read_yolo)
-
-
-def load_yolo(*, checkpoint_path: Path, use_cache: bool = True) -> Any:
-    """Load the tumor-trained Ultralytics YOLO model.
-
-    There is deliberately no fallback to stock ``yolov8n.pt``: COCO classes
-    would be reported as tumor findings.
-
-    Args:
-        checkpoint_path: Local ``.pt`` checkpoint.
-        use_cache: Return / store the process-wide cached model. Callers must
-            only cache models on the primary device.
-
-    Returns:
-        Loaded YOLO model instance.
-
-    Raises:
-        RuntimeError: If ultralytics is not installed or the weights digest mismatches.
-        FileNotFoundError: If the checkpoint is missing.
-    """
-    return (_cached_yolo if use_cache else _read_yolo)(checkpoint_path)
-
-
-def reset_model_cache() -> None:
-    """Clear the cached YOLO model (tests)."""
-    _cached_yolo.cache_clear()

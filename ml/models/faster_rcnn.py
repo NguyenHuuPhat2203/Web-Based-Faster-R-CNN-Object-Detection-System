@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
 from pathlib import Path
 
 import structlog
@@ -97,38 +96,22 @@ def load_state_dict(
     return model
 
 
-def _build_model(
-    weights_path: Path, num_classes: int, device: torch.device
-) -> torch.nn.Module:
-    """Create an eval-mode Faster R-CNN on ``device`` with ``weights_path`` loaded."""
-    model = create_faster_rcnn(num_classes=num_classes, pretrained=False)
-    load_state_dict(model, weights_path, device=device)
-    model.to(device)
-    model.eval()
-    return model
-
-
-# One model per process: callers only cache on the primary device.
-_cached_model = lru_cache(maxsize=1)(_build_model)
-
-
 def load_faster_rcnn(
     *,
     checkpoint_path: Path | None = None,
     safetensors_path: Path | None = None,
     num_classes: int = FASTER_RCNN_NUM_CLASSES,
     device: torch.device | None = None,
-    use_cache: bool = True,
 ) -> torch.nn.Module:
     """Create and load a Faster R-CNN from local safetensors or ``.pth``.
+
+    Every call builds a new module; long-lived callers keep the one they load.
 
     Args:
         checkpoint_path: Legacy ``.pth`` path.
         safetensors_path: Preferred ``.safetensors`` path (registry/local).
         num_classes: Classes including background.
         device: Target device.
-        use_cache: Return / store the process-wide cached module. Callers must
-            only cache models on the primary device.
 
     Returns:
         Eval-mode model on ``device``.
@@ -141,10 +124,9 @@ def load_faster_rcnn(
     )
     if weights_path is None:
         raise FileNotFoundError("Faster R-CNN weights not found")
-    build = _cached_model if use_cache else _build_model
-    return build(weights_path, num_classes, device or get_device())
-
-
-def reset_model_cache() -> None:
-    """Clear the cached Faster R-CNN module (tests)."""
-    _cached_model.cache_clear()
+    device = device or get_device()
+    model = create_faster_rcnn(num_classes=num_classes, pretrained=False)
+    load_state_dict(model, weights_path, device=device)
+    model.to(device)
+    model.eval()
+    return model

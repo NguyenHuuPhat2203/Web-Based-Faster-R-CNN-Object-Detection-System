@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Callable
 from pathlib import Path
 
 import torch
@@ -23,9 +25,27 @@ from .gradcam import GradCAM
 from .inference import ModelAdapter
 
 
-def _is_primary(device: torch.device) -> bool:
-    """Only models on the primary device are cached; fallbacks load fresh."""
-    return device == get_device()
+class _PrimaryDeviceModel[ModelT]:
+    """Load a model once for the primary device; other devices load it fresh.
+
+    The OOM fallback runs on the CPU; keeping that copy would pin a second model
+    in memory for the life of the process.
+    """
+
+    def __init__(self, load: Callable[[torch.device], ModelT]) -> None:
+        """Wrap ``load``, which builds the model on the device it is given."""
+        self._load = load
+        self._primary: ModelT | None = None
+        self._lock = threading.Lock()
+
+    def on(self, device: torch.device) -> ModelT:
+        """Return the model for ``device``."""
+        if device != get_device():
+            return self._load(device)
+        with self._lock:
+            if self._primary is None:
+                self._primary = self._load(device)
+            return self._primary
 
 
 class FasterRCNNAdapter(ModelAdapter):
@@ -36,12 +56,17 @@ class FasterRCNNAdapter(ModelAdapter):
 
     def __init__(self, *, safetensors_path: Path, checkpoint_path: Path) -> None:
         """Remember the weight files; the model loads on first use."""
-        self._safetensors_path = safetensors_path
-        self._checkpoint_path = checkpoint_path
+        self._model = _PrimaryDeviceModel(
+            lambda device: load_faster_rcnn(
+                checkpoint_path=checkpoint_path,
+                safetensors_path=safetensors_path,
+                device=device,
+            )
+        )
 
     def forward(self, image: PILImage.Image, device: torch.device) -> RawDetections:
         """Preprocess and run Faster R-CNN forward on ``device``."""
-        model = self._load(device)
+        model = self._model.on(device)
         tensor = image_to_tensor(image, device=device)
         with torch.inference_mode():
             prediction = model([tensor])[0]
@@ -59,16 +84,8 @@ class FasterRCNNAdapter(ModelAdapter):
         fallback.
         """
         device = get_device()
-        return GradCAM(self._load(device)).compute(
+        return GradCAM(self._model.on(device)).compute(
             image_to_tensor(image, device=device), label
-        )
-
-    def _load(self, device: torch.device) -> torch.nn.Module:
-        return load_faster_rcnn(
-            checkpoint_path=self._checkpoint_path,
-            safetensors_path=self._safetensors_path,
-            device=device,
-            use_cache=_is_primary(device),
         )
 
 
@@ -80,13 +97,14 @@ class YoloAdapter(ModelAdapter):
 
     def __init__(self, checkpoint_path: Path) -> None:
         """Remember the weight file; the model loads on first use."""
-        self._checkpoint_path = checkpoint_path
+        # Ultralytics picks the device per call, so loading ignores it.
+        self._model = _PrimaryDeviceModel(
+            lambda _device: load_yolo(checkpoint_path=checkpoint_path)
+        )
 
     def forward(self, image: PILImage.Image, device: torch.device) -> RawDetections:
         """Run YOLOv8 (ultralytics preprocessing) on ``device``."""
-        model = load_yolo(
-            checkpoint_path=self._checkpoint_path, use_cache=_is_primary(device)
-        )
+        model = self._model.on(device)
         class_names = {int(i): name for i, name in model.names.items()}
         ultralytics_device = (device.index or 0) if device.type == "cuda" else "cpu"
         results = model(image, conf=0.0, device=ultralytics_device, verbose=False)

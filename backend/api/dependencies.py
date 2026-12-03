@@ -6,6 +6,7 @@ knows which concrete classes and settings values build each service.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import timedelta
 from functools import lru_cache
 from typing import Annotated
@@ -151,12 +152,13 @@ def get_report_service() -> ReportService:
     return ReportService()
 
 
-def get_model_adapters(settings: AppSettings) -> dict[str, ModelAdapter]:
-    """Map each served ``model_type`` to its adapter (Strategy registry).
+@lru_cache(maxsize=1)
+def get_model_adapters() -> Mapping[str, ModelAdapter]:
+    """Return the process-wide adapters by ``model_type`` (Strategy registry).
 
-    Adapters are stateless and cheap to build; the ``ml.models`` loaders cache
-    the loaded weights per process.
+    Each adapter loads its model on first use and keeps it for the process.
     """
+    settings = get_settings()
     adapters: tuple[ModelAdapter, ...] = (
         FasterRCNNAdapter(
             safetensors_path=settings.faster_rcnn_safetensors,
@@ -167,7 +169,7 @@ def get_model_adapters(settings: AppSettings) -> dict[str, ModelAdapter]:
     return {adapter.model_type: adapter for adapter in adapters}
 
 
-ModelAdaptersDep = Annotated[dict[str, ModelAdapter], Depends(get_model_adapters)]
+ModelAdaptersDep = Annotated[Mapping[str, ModelAdapter], Depends(get_model_adapters)]
 
 
 def get_prediction_service(

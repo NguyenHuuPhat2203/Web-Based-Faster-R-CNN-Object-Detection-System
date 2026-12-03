@@ -98,19 +98,19 @@ def test_engine_reraises_non_oom(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize(
-    ("primary", "requested", "cached"),
+    ("primary", "requested", "loads"),
     [
-        ("cuda", "cpu", False),  # OOM fallback: fresh CPU model, GPU cache intact
-        ("cpu", "cpu", True),  # CPU-only host must not reload every request
+        ("cuda", "cpu", 2),  # OOM fallback: a fresh CPU model every time
+        ("cpu", "cpu", 1),  # CPU-only host must not reload every request
     ],
 )
-def test_faster_rcnn_adapter_caches_primary_device_only(
-    monkeypatch: pytest.MonkeyPatch, primary: str, requested: str, cached: bool
+def test_faster_rcnn_adapter_keeps_primary_device_model_only(
+    monkeypatch: pytest.MonkeyPatch, primary: str, requested: str, loads: int
 ) -> None:
-    """Only the primary device's model is cached."""
+    """Only the primary device's model is kept between requests."""
     import backend.pipeline.adapters as adapters
 
-    calls: list[bool] = []
+    calls: list[torch.device] = []
 
     class _DummyModel:
         def __call__(self, tensor):
@@ -123,7 +123,7 @@ def test_faster_rcnn_adapter_caches_primary_device_only(
             ]
 
     def fake_load(**kwargs):
-        calls.append(kwargs["use_cache"])
+        calls.append(kwargs["device"])
         return _DummyModel()
 
     monkeypatch.setattr(adapters, "load_faster_rcnn", fake_load)
@@ -132,6 +132,7 @@ def test_faster_rcnn_adapter_caches_primary_device_only(
     adapter = adapters.FasterRCNNAdapter(
         safetensors_path=Path("model.safetensors"), checkpoint_path=Path("model.pth")
     )
-    adapter.forward(PILImage.new("RGB", (8, 8)), torch.device(requested))
+    for _ in range(2):
+        adapter.forward(PILImage.new("RGB", (8, 8)), torch.device(requested))
 
-    assert calls == [cached]
+    assert len(calls) == loads
