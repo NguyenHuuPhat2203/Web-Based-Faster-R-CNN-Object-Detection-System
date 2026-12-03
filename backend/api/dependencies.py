@@ -33,6 +33,7 @@ from ..repositories.image_repository import ImageRepository
 from ..repositories.token_repository import TokenRepository
 from ..repositories.user_repository import UserRepository
 from ..services.auth_service import AuthService
+from ..services.case_viewer_service import CaseViewerService
 from ..services.google_auth_service import GoogleAuthService
 from ..services.image_service import ImageService
 from ..services.ports import Detector
@@ -197,13 +198,19 @@ def get_case_store() -> CaseStore:
 
 
 @lru_cache(maxsize=1)
+def get_case_viewer_service() -> CaseViewerService:
+    """Return the process-wide case-viewer service; it caches case summaries."""
+    return CaseViewerService(get_case_store())
+
+
+@lru_cache(maxsize=1)
 def get_segmentation_service() -> SegmentationService:
     """Return the process-wide segmentation service (one job at a time)."""
     weights = get_settings().swin_unetr_weights
     return SegmentationService(get_case_store(), lambda: SwinUNETRSegmentor(weights))
 
 
-CaseStoreDep = Annotated[CaseStore, Depends(get_case_store)]
+CaseViewerServiceDep = Annotated[CaseViewerService, Depends(get_case_viewer_service)]
 SegmentationServiceDep = Annotated[
     SegmentationService, Depends(get_segmentation_service)
 ]

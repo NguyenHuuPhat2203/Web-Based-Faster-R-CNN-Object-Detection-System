@@ -1,7 +1,8 @@
 """BraTS tumor-region registry: label ids, names, display colors.
 
 Single source for the 1=NCR / 2=ED / 4=ET vocabulary shared by model decode
-(``ml.models.swin_unetr``) and case analysis (``backend.core.case_store``).
+(``ml.models.swin_unetr``), volume analysis (``ml.core.volumes``), and slice
+rendering in the backend.
 """
 
 from __future__ import annotations

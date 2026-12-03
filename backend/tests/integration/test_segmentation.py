@@ -8,9 +8,13 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.api.dependencies import get_case_store, get_segmentation_service
+from backend.api.dependencies import (
+    get_case_viewer_service,
+    get_segmentation_service,
+)
 from backend.core.case_store import CaseStore
 from backend.main import app
+from backend.services.case_viewer_service import CaseViewerService
 from backend.services.ports import Segmentor
 from backend.services.segmentation_service import SegmentationService
 
@@ -35,8 +39,9 @@ class _FakeSegmentor:
 def _serve(root, load_segmentor: Callable[[], Segmentor]) -> None:
     """Route the case viewer to a store over ``root`` and the given model."""
     store = CaseStore(root)
+    viewer = CaseViewerService(store)
     service = SegmentationService(store, load_segmentor)
-    app.dependency_overrides[get_case_store] = lambda: store
+    app.dependency_overrides[get_case_viewer_service] = lambda: viewer
     app.dependency_overrides[get_segmentation_service] = lambda: service
 
 

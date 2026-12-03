@@ -1,4 +1,4 @@
-"""Integration tests for the case-viewer API (ticket 22)."""
+"""Integration tests for the case-viewer API."""
 
 from __future__ import annotations
 
@@ -9,9 +9,10 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.api.dependencies import get_case_store
+from backend.api.dependencies import get_case_viewer_service
 from backend.core.case_store import CaseStore
 from backend.main import app
+from backend.services.case_viewer_service import CaseViewerService
 
 
 def _make_case(root, name: str = "BraTS2021_00001") -> str:
@@ -30,12 +31,12 @@ def _make_case(root, name: str = "BraTS2021_00001") -> str:
 
 @pytest.fixture
 def case_dir(tmp_path, client: TestClient) -> str:
-    """Serve one synthetic case through a fresh case store."""
+    """Serve one synthetic case through a fresh case-viewer service."""
     root = tmp_path / "cases"
     root.mkdir()
     case_dir = _make_case(root)
-    store = CaseStore(root)
-    app.dependency_overrides[get_case_store] = lambda: store
+    service = CaseViewerService(CaseStore(root))
+    app.dependency_overrides[get_case_viewer_service] = lambda: service
     return case_dir
 
 

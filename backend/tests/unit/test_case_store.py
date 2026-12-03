@@ -1,15 +1,13 @@
-"""Unit tests for the BraTS case store (I/O, parse, cache behind the seam)."""
+"""Unit tests for the BraTS case store (locate, read, cache case files)."""
 
 from __future__ import annotations
-
-import base64
 
 import nibabel as nib
 import numpy as np
 import pytest
 
 from backend.core.case_store import CaseStore
-from backend.domain.errors import NotFoundError
+from backend.domain.errors import NotFoundError, UnreadableCaseError
 
 
 def _write_case(root, name: str = "BraTS2021_00001") -> None:
@@ -35,51 +33,59 @@ def store(tmp_path) -> CaseStore:
     return CaseStore(tmp_path)
 
 
-def test_analyze_computes_region_volumes(tmp_path, store: CaseStore) -> None:
-    """Voxel counts * spacing must yield per-region cm3 volumes."""
-    _write_case(tmp_path)
-
-    info = store.analyze("BraTS2021_00001")
-
-    assert info["case_id"] == "BraTS2021_00001"
-    assert info["slices"] == 4
-    # spacing 1mm -> voxel volume 1 mm3 = 0.001 cm3
-    assert info["volumes_cm3"]["ncr"] == pytest.approx(9 * 0.001)
-    assert info["volumes_cm3"]["ed"] == pytest.approx(25 * 0.001)
-    assert info["volumes_cm3"]["et"] == pytest.approx(9 * 0.001)
-    assert info["volumes_cm3"]["total"] == pytest.approx(43 * 0.001)
-
-
-def test_list_cases_sorts_by_tumor_volume_desc(tmp_path, store: CaseStore) -> None:
-    """Largest-tumor cases come first; cases without seg are filtered."""
+def test_case_ids_lists_only_cases_with_expert_segmentation(
+    tmp_path, store: CaseStore
+) -> None:
+    """Folders without a ``*_seg.nii.gz`` are not cases."""
     _write_case(tmp_path, "BraTS2021_00001")
-    _write_case(tmp_path, "BraTS2021_00002")
-    seg_path = tmp_path / "BraTS2021_00002" / "BraTS2021_00002_seg.nii.gz"
-    seg = nib.load(seg_path).get_fdata().astype(np.uint8)
-    seg[5:8, 5:8, 0:4] = 4
-    nib.save(nib.Nifti1Image(seg, affine=np.eye(4)), seg_path)
     (tmp_path / "no_seg_case").mkdir()
     (tmp_path / "no_seg_case" / "x_t1ce.nii.gz").write_bytes(b"x")
 
-    cases = store.list_cases()
-
-    assert [c["case_id"] for c in cases] == ["BraTS2021_00002", "BraTS2021_00001"]
-    assert cases[0]["volumes_cm3"]["total"] > cases[1]["volumes_cm3"]["total"]
-    assert all("no_seg_case" not in c["case_id"] for c in cases)
+    assert store.case_ids() == ["BraTS2021_00001"]
 
 
-def test_slice_payload_returns_base64_pngs(tmp_path, store: CaseStore) -> None:
-    """A slice returns base64 PNGs for the base image and the region mask."""
+def test_case_ids_empty_without_root(tmp_path) -> None:
+    """A missing case root lists no cases."""
+    assert CaseStore(tmp_path / "missing").case_ids() == []
+
+
+def test_expert_segmentation_reads_labels_and_spacing(
+    tmp_path, store: CaseStore
+) -> None:
+    """The parsed segmentation keeps the labels, slice count, and header zooms."""
     _write_case(tmp_path)
 
-    payload = store.slice_payload("BraTS2021_00001", z=1)
+    expert = store.expert_segmentation("BraTS2021_00001")
 
-    base = base64.b64decode(payload["base"])
-    mask = base64.b64decode(payload["mask"])
-    assert base.startswith(b"\x89PNG")
-    assert mask.startswith(b"\x89PNG")
-    assert payload["slice_index"] == 1
-    assert payload["slices"] == 4
+    assert expert.slices == 4
+    assert expert.spacing == (1.0, 1.0, 1.0)
+    assert int(np.count_nonzero(expert.seg == 2)) == 25
+    assert store.expert_segmentation("BraTS2021_00001") is expert
+
+
+def test_expert_segmentation_reports_unreadable_files(
+    tmp_path, store: CaseStore
+) -> None:
+    """A corrupt segmentation is an unreadable case, not a raw parser error."""
+    case_dir = tmp_path / "BraTS2021_00001"
+    case_dir.mkdir()
+    (case_dir / "BraTS2021_00001_seg.nii.gz").write_bytes(b"not a nifti")
+
+    with pytest.raises(UnreadableCaseError):
+        store.expert_segmentation("BraTS2021_00001")
+    with pytest.raises(NotFoundError):
+        store.expert_segmentation("BraTS2021_99999")
+
+
+def test_base_slice_returns_float_slice(tmp_path, store: CaseStore) -> None:
+    """The T1-CE slice comes back as float32 with the right contrast."""
+    _write_case(tmp_path)
+
+    base = store.base_slice("BraTS2021_00001", 1)
+
+    assert base.dtype == np.float32
+    assert base.shape == (8, 8)
+    assert base.max() == 200
 
 
 def test_volume_path_resolves_and_raises(tmp_path, store: CaseStore) -> None:
@@ -92,7 +98,7 @@ def test_volume_path_resolves_and_raises(tmp_path, store: CaseStore) -> None:
     assert base.name == "BraTS2021_00001_t1ce.nii.gz"
 
     with pytest.raises(ValueError):
-        store.volume_path("BraTS2021_00001", "pred")
+        store.volume_path("BraTS2021_00001", "pred")  # type: ignore[arg-type]
     with pytest.raises(NotFoundError):
         store.volume_path("BraTS2021_99999", "t1ce")
 

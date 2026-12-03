@@ -16,8 +16,8 @@ import numpy as np
 
 from ml.core.entities import InferenceResult
 
-from ..core.case_store import PredictedMask
 from ..core.oauth import GoogleProfile
+from ..domain.cases import ExpertSegmentation, PredictedMask, SourceVolumeKind
 from ..domain.inference import ModelInfo
 from ..models import Detection, Image, User
 
@@ -161,4 +161,31 @@ class Segmentor(Protocol):
 
     def segment_volume(self, case_dir: Path) -> tuple[np.ndarray, np.ndarray, float]:
         """Return ``(mask, affine, seconds)`` for one case directory."""
+        ...
+
+
+# --- Case viewer -----------------------------------------------------------
+
+
+class CaseSource(Protocol):
+    """BraTS case files and predicted masks; implemented by ``CaseStore``."""
+
+    def case_ids(self) -> list[str]:
+        """Return the ids of the cases that have an expert segmentation."""
+        ...
+
+    def expert_segmentation(self, case_id: str) -> ExpertSegmentation:
+        """Return the expert labels and spacing; raise ``NotFoundError``."""
+        ...
+
+    def base_slice(self, case_id: str, z: int) -> np.ndarray:
+        """Return axial slice ``z`` of the T1-CE volume."""
+        ...
+
+    def volume_path(self, case_id: str, kind: SourceVolumeKind) -> Path:
+        """Return a source volume's path; raise ``NotFoundError`` if absent."""
+        ...
+
+    def mask_bytes(self, case_id: str) -> bytes | None:
+        """Return the predicted mask as NIfTI bytes, or None before segmentation."""
         ...

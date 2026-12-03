@@ -59,3 +59,7 @@ class RateLimitedError(DomainError):
 
 class ServiceUnavailableError(DomainError):
     """Raised when a backing model or service cannot be used right now."""
+
+
+class UnreadableCaseError(NotFoundError):
+    """Raised when a case's files exist but cannot be parsed."""

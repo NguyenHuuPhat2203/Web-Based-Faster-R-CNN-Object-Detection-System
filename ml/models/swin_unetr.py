@@ -19,6 +19,7 @@ from monai.networks.nets import SwinUNETR
 
 from ml.core.device import get_device
 from ml.core.labels import REGIONS
+from ml.core.volumes import region_volumes_cm3, spacing_from_affine
 
 # Input channel order of the BRATS21 checkpoint (brats21_folds.json "image"
 # lists). Swapping t1/t1ce silently kills the enhancing-tumor channel.
@@ -60,16 +61,6 @@ def decode_channels(binary: np.ndarray) -> np.ndarray:
     for channel, label in _CHANNEL_PAINT_ORDER:
         mask[binary[channel]] = label
     return mask
-
-
-def region_volumes_cm3(mask: np.ndarray, affine: np.ndarray) -> dict[str, float]:
-    """Region volumes in cm^3 from the affine voxel spacing."""
-    spacing = np.linalg.norm(affine[:3, :3], axis=0)
-    voxel_cm3 = float(np.prod(spacing) / 1000.0)
-    return {
-        region.name: float(np.sum(mask == region.label)) * voxel_cm3
-        for region in REGIONS
-    }
 
 
 def dice(first: np.ndarray, second: np.ndarray) -> float:
@@ -189,7 +180,7 @@ if __name__ == "__main__":
     print(f"device: {segmentor.device}  weights: {segmentor.weights_path.name}")
     predicted, case_affine, infer_seconds = segmentor.segment_volume(case)
     print(f"inference: {infer_seconds:.1f}s  shape: {predicted.shape}")
-    volumes = region_volumes_cm3(predicted, case_affine)
+    volumes = region_volumes_cm3(predicted, spacing_from_affine(case_affine))
     print("volumes cm3:", {name: round(v, 1) for name, v in volumes.items()})
     expert = sorted(case.glob("*_seg.nii*"))
     if expert:
