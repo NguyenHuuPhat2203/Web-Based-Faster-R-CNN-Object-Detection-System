@@ -7,9 +7,9 @@ from dataclasses import dataclass
 
 from ml.core.entities import InferenceResult, Scan
 
+from ..domain.entities import User
 from ..domain.errors import NotFoundError
 from ..domain.inference import ModelInfo
-from ..models import User
 from .ports import Detector
 from .scan_persistence_service import ScanPersistenceService
 

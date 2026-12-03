@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ..core.passwords import PasswordHasher
+from ..domain.entities import User
 from ..domain.errors import ConflictError, UnauthorizedError
 from ..schemas.auth import UserWithTokens
 from .ports import UserStore
@@ -38,10 +39,12 @@ class AuthService:
         """
         if self._users.get_by_email(email):
             raise ConflictError("Email already registered")
-        user = self._users.create(
-            email=email,
-            username=username,
-            hashed_password=self._passwords.hash(password),
+        user = self._users.add(
+            User(
+                email=email,
+                username=username,
+                hashed_password=self._passwords.hash(password),
+            )
         )
         return self._sessions.sign_in(user)
 
@@ -52,10 +55,11 @@ class AuthService:
             UnauthorizedError: If the credentials are invalid.
         """
         user = self._users.get_by_email(email)
-        if user is None or not user.hashed_password:
+        hashed = user.hashed_password if user is not None else None
+        if user is None or not hashed:
             # Keep response time independent of whether the account exists.
             self._passwords.burn(password)
             raise UnauthorizedError(_INVALID_CREDENTIALS)
-        if not self._passwords.verify(password, user.hashed_password):
+        if not self._passwords.verify(password, hashed):
             raise UnauthorizedError(_INVALID_CREDENTIALS)
         return self._sessions.sign_in(user)

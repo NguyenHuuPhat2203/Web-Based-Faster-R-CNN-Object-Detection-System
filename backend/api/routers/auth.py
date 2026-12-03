@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
-from ...models import User
+from ...domain.entities import User
 from ...schemas.auth import (
     LoginRequest,
     LogoutRequest,

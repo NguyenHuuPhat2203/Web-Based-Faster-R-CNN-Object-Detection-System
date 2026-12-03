@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from ..core.passwords import PasswordHasher
+from ..domain.entities import User
 from ..domain.errors import ConflictError, UnauthorizedError, ValidationError
-from ..models import User
 from ..schemas.auth import TokenResponse
 from .ports import UserStore
 from .session_service import SessionService
@@ -48,9 +48,7 @@ class UserService:
             existing = self._users.get_by_email(email)
             if existing and existing.id != current_user.id:
                 raise ConflictError("Email already in use")
-            current_user.email = email
-        if username is not None:
-            current_user.username = username
+        current_user.update_profile(username=username, email=email)
         return self._users.save(current_user)
 
     def change_password(
@@ -74,12 +72,13 @@ class UserService:
             ValidationError: If the account cannot change passwords.
             UnauthorizedError: If the current password is incorrect.
         """
-        if not current_user.hashed_password:
+        hashed = current_user.hashed_password
+        if not hashed:
             raise ValidationError(
                 "Cannot change password for Google-authenticated accounts"
             )
-        if not self._passwords.verify(current_password, current_user.hashed_password):
+        if not self._passwords.verify(current_password, hashed):
             raise UnauthorizedError("Current password is incorrect")
-        current_user.hashed_password = self._passwords.hash(new_password)
+        current_user.replace_password(self._passwords.hash(new_password))
         self._sessions.revoke_all(current_user)
         return self._sessions.issue(current_user)

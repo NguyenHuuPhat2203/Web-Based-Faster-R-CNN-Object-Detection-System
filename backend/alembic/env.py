@@ -1,4 +1,4 @@
-"""Alembic environment: reuses the application's settings and ORM metadata.
+"""Alembic environment: reuses the application's settings and table metadata.
 
 Run from the repo root: ``alembic -c backend/alembic.ini upgrade head``
 (``prepend_sys_path = .`` in alembic.ini puts the repo root on ``sys.path``).
@@ -9,9 +9,8 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-import backend.models  # noqa: F401  (registers all models on Base.metadata)
 from backend.config import get_settings
-from backend.core.database import Base
+from backend.repositories.orm import metadata
 
 config = context.config
 
@@ -19,7 +18,7 @@ if config.config_file_name is not None:
     # Keep the application's own loggers alive when run programmatically.
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
-target_metadata = Base.metadata
+target_metadata = metadata
 
 # Same URL resolution as the app (relative SQLite is anchored to backend/).
 # configparser treats "%" as interpolation, so escape it (e.g. URL-encoded passwords).

@@ -2,59 +2,25 @@
 
 from __future__ import annotations
 
-from sqlalchemy import func
+from sqlalchemy import func, select
 
-from ..domain.errors import ConflictError
-from ..models import User
+from ..domain.entities import User
 from .base import Repository
+from .orm import users
 
 
 class UserRepository(Repository[User]):
     """Repository for ``User`` persistence operations."""
 
     model = User
+    conflict_message = "Email or Google account already in use"
 
     def get_by_email(self, email: str) -> User | None:
         """Return a user by email address, ignoring case."""
-        return (
-            self._db.query(User)
-            .filter(func.lower(User.email) == email.strip().lower())
-            .first()
-        )
+        query = select(User).where(func.lower(users.c.email) == email.strip().lower())
+        return self._db.scalars(query).first()
 
     def get_by_google_id(self, google_id: str) -> User | None:
         """Return a user linked to a Google account ID."""
-        return self._db.query(User).filter(User.google_id == google_id).first()
-
-    def create(
-        self,
-        *,
-        email: str,
-        username: str,
-        hashed_password: str | None = None,
-        google_id: str | None = None,
-    ) -> User:
-        """Create and persist a new user.
-
-        Raises:
-            ConflictError: If the email or Google ID is already taken.
-        """
-        user = User(
-            email=email,
-            username=username,
-            hashed_password=hashed_password,
-            google_id=google_id,
-        )
-        self._db.add(user)
-        return self.save(user)
-
-    def save(self, user: User) -> User:
-        """Persist changes to a user.
-
-        Raises:
-            ConflictError: If a unique constraint (email, Google ID) is violated.
-        """
-        if not self._commit():
-            raise ConflictError("Email or Google account already in use")
-        self._db.refresh(user)
-        return user
+        query = select(User).where(users.c.google_id == google_id)
+        return self._db.scalars(query).first()

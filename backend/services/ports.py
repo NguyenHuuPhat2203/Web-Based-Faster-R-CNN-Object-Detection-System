@@ -18,8 +18,8 @@ from ml.core.entities import InferenceResult
 
 from ..core.oauth import GoogleProfile
 from ..domain.cases import ExpertSegmentation, PredictedMask, SourceVolumeKind
+from ..domain.entities import Image, User
 from ..domain.inference import ModelInfo
-from ..models import Detection, Image, User
 
 
 class UserStore(Protocol):
@@ -37,18 +37,11 @@ class UserStore(Protocol):
         """Return the user linked to this Google account, or None."""
         ...
 
-    def create(
-        self,
-        *,
-        email: str,
-        username: str,
-        hashed_password: str | None = None,
-        google_id: str | None = None,
-    ) -> User:
+    def add(self, user: User, /) -> User:
         """Persist a new user; raise ``ConflictError`` on a taken email."""
         ...
 
-    def save(self, user: User) -> User:
+    def save(self, user: User, /) -> User:
         """Persist changes to a user; raise ``ConflictError`` on a clash."""
         ...
 
@@ -56,11 +49,11 @@ class UserStore(Protocol):
 class RevokedTokenStore(Protocol):
     """Revoked JWT ids; implemented by ``TokenRepository``."""
 
-    def is_blacklisted(self, jti: str) -> bool:
+    def is_revoked(self, jti: str) -> bool:
         """Return whether this token id was revoked."""
         ...
 
-    def add(self, jti: str, expires_at: datetime) -> bool:
+    def revoke(self, jti: str, expires_at: datetime) -> bool:
         """Revoke a token id; False if it already was (atomic)."""
         ...
 
@@ -76,8 +69,8 @@ class ScanHistory(Protocol):
         """Return the user's non-deleted scans, newest first."""
         ...
 
-    def soft_delete(self, image: Image) -> None:
-        """Hide a scan from every listing."""
+    def save(self, image: Image, /) -> Image:
+        """Persist changes to a scan, e.g. a soft delete."""
         ...
 
 
@@ -96,9 +89,7 @@ class ScanCounter(Protocol):
 class ScanWriter(Protocol):
     """Where new scans are recorded; implemented by ``ImageRepository``."""
 
-    def create_with_detections(
-        self, image: Image, detections: list[Detection]
-    ) -> Image:
+    def add(self, image: Image, /) -> Image:
         """Persist a scan and its detections in one transaction."""
         ...
 

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from ..core.tokens import JwtCodec, TokenClaims, TokenType
+from ..domain.entities import User
 from ..domain.errors import TokenError, UnauthorizedError
-from ..models import User
 from ..schemas.auth import TokenResponse, UserWithTokens
 from .ports import RevokedTokenStore, UserStore
 
@@ -55,7 +55,7 @@ class SessionService:
             UnauthorizedError: If the user no longer exists.
         """
         claims = self._codec.decode(access_token, TokenType.ACCESS)
-        if self._revoked.is_blacklisted(claims.jti):
+        if self._revoked.is_revoked(claims.jti):
             raise TokenError(_REVOKED)
         return self._current_user(claims)
 
@@ -93,7 +93,7 @@ class SessionService:
 
     def revoke_all(self, user: User) -> User:
         """Invalidate every outstanding token of ``user`` and persist the user."""
-        user.token_version = int(user.token_version) + 1
+        user.revoke_sessions()
         return self._users.save(user)
 
     def _current_user(self, claims: TokenClaims) -> User:
@@ -101,10 +101,10 @@ class SessionService:
         user = self._users.get(claims.user_id)
         if user is None:
             raise UnauthorizedError("User not found")
-        if claims.version != int(user.token_version):
+        if claims.version != user.token_version:
             raise TokenError(_REVOKED)
         return user
 
     def _revoke(self, claims: TokenClaims) -> bool:
-        """Blacklist one token until expiry; False if it was already revoked."""
-        return self._revoked.add(claims.jti, claims.expires_at)
+        """Revoke one token until expiry; False if it was already revoked."""
+        return self._revoked.revoke(claims.jti, claims.expires_at)

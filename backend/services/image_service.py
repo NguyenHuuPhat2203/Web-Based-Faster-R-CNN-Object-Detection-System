@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from ..domain.entities import Image, User
 from ..domain.errors import ForbiddenError, NotFoundError
-from ..models import Image, User
 from .ports import ScanHistory
 
 
@@ -11,7 +11,7 @@ class ImageService:
     """Manage user-owned image records."""
 
     def __init__(self, images: ScanHistory) -> None:
-        """Wire the image repository."""
+        """Wire the scan history store."""
         self._images = images
 
     def list_for_user(self, user: User) -> list[Image]:
@@ -33,12 +33,14 @@ class ImageService:
             ForbiddenError: If the image belongs to another user.
         """
         image = self._images.get(image_id)
-        if not image or image.deleted:
+        if image is None or image.deleted:
             raise NotFoundError("Image not found")
-        if image.user_id != user.id:
+        if not image.is_owned_by(user):
             raise ForbiddenError("Not your image")
         return image
 
     def soft_delete(self, user: User, image_id: int) -> None:
         """Soft-delete an image owned by the user."""
-        self._images.soft_delete(self.get_owned_image(user, image_id))
+        image = self.get_owned_image(user, image_id)
+        image.soft_delete()
+        self._images.save(image)

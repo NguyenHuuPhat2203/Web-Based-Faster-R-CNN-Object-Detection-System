@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from urllib.parse import urlencode
 
 from ..core.oauth import GoogleProfile, OAuthTransactionCodec, create_pkce_pair
+from ..domain.entities import User
 from ..domain.errors import ConflictError, OAuthError
-from ..models import User
 from ..schemas.auth import MAX_USERNAME_LENGTH, UserWithTokens
 from .ports import IdentityProvider, UserStore
 from .session_service import SessionService
@@ -100,13 +100,14 @@ class GoogleAuthService:
         user = self._users.get_by_email(profile.email)
         if user is None:
             username = profile.name or profile.email.split("@")[0]
-            return self._users.create(
-                email=profile.email,
-                username=username[:MAX_USERNAME_LENGTH],
-                google_id=profile.google_id,
+            return self._users.add(
+                User(
+                    email=profile.email,
+                    username=username[:MAX_USERNAME_LENGTH],
+                    google_id=profile.google_id,
+                )
             )
         if user.google_id:
             raise ConflictError("An account with this email already exists")
-        user.google_id = profile.google_id
-        user.hashed_password = None
+        user.link_google(profile.google_id)
         return self._sessions.revoke_all(user)

@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import func
+from sqlalchemy import func, select
 
-from ..models import Detection, Image
+from ..domain.entities import Image
 from .base import Repository
+from .orm import detections, images
+
+_ACTIVE = ~images.c.deleted
 
 
 class ImageRepository(Repository[Image]):
@@ -17,19 +20,23 @@ class ImageRepository(Repository[Image]):
 
     def list_for_user(self, user_id: int) -> list[Image]:
         """Return non-deleted images for a user ordered by upload time."""
-        return (
-            self._db.query(Image)
-            .filter(Image.user_id == user_id, ~Image.deleted)
-            .order_by(Image.uploaded_at.desc())
-            .all()
+        query = (
+            select(Image)
+            .where(images.c.user_id == user_id, _ACTIVE)
+            .order_by(images.c.uploaded_at.desc())
         )
+        return list(self._db.scalars(query))
 
     def count_active(self, user_id: int, *, since: datetime | None = None) -> int:
         """Count a user's non-deleted images, optionally uploaded since ``since``."""
-        query = self._db.query(Image).filter(Image.user_id == user_id, ~Image.deleted)
+        query = (
+            select(func.count())
+            .select_from(images)
+            .where(images.c.user_id == user_id, _ACTIVE)
+        )
         if since is not None:
-            query = query.filter(Image.uploaded_at >= since)
-        return query.count()
+            query = query.where(images.c.uploaded_at >= since)
+        return self._db.scalar(query) or 0
 
     def count_confirmed_detections(self, user_id: int) -> int:
         """Count detections at or above their scan's stored threshold.
@@ -37,33 +44,13 @@ class ImageRepository(Repository[Image]):
         v2 stores detections down to a low score floor; this counts what the
         user saw at the threshold saved with each scan.
         """
-        return (
-            self._db.query(Detection)
-            .join(Image)
-            .filter(
-                Image.user_id == user_id,
-                ~Image.deleted,
-                Detection.score >= func.coalesce(Image.threshold, 0.0),
+        query = (
+            select(func.count(detections.c.id))
+            .select_from(detections.join(images))
+            .where(
+                images.c.user_id == user_id,
+                _ACTIVE,
+                detections.c.score >= func.coalesce(images.c.threshold, 0.0),
             )
-            .count()
         )
-
-    def soft_delete(self, image: Image) -> None:
-        """Mark an image as deleted."""
-        image.deleted = True
-        self._db.commit()
-
-    def create_with_detections(
-        self,
-        image: Image,
-        detections: list[Detection],
-    ) -> Image:
-        """Persist an image and its detections."""
-        self._db.add(image)
-        self._db.flush()
-        for detection in detections:
-            detection.image_id = image.id
-            self._db.add(detection)
-        self._db.commit()
-        self._db.refresh(image)
-        return image
+        return self._db.scalar(query) or 0

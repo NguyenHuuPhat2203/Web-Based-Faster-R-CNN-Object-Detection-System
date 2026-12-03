@@ -21,8 +21,8 @@ from fastapi.concurrency import run_in_threadpool
 
 from ml.core.constants import DEFAULT_SCORE_THRESHOLD, ModelType
 
+from ...domain.entities import User
 from ...domain.errors import DomainError
-from ...models import User
 from ...schemas.prediction import (
     InferenceItemError,
     InferenceItemOk,

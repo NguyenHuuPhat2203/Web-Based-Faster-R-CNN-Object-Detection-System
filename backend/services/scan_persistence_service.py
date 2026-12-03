@@ -8,17 +8,17 @@ import io
 from PIL import Image as PILImage
 from PIL import ImageOps
 
-from ml.core.entities import Detection, Scan
+from ml.core.entities import Detection as InferredDetection
+from ml.core.entities import Scan
 
-from ..models import Detection as DetectionRow
-from ..models import Image, User
+from ..domain.entities import Detection, Image, User
 from .ports import FileStore, ScanWriter
 
 
-def _detection_row(detection: Detection) -> DetectionRow:
-    """Map a detection entity onto its ORM row."""
+def _stored_detection(detection: InferredDetection) -> Detection:
+    """Map a model detection onto the stored finding."""
     x1, y1, x2, y2 = detection.box
-    return DetectionRow(
+    return Detection(
         label=detection.label,
         label_name=detection.label_name,
         score=detection.score,
@@ -33,7 +33,7 @@ class ScanPersistenceService:
     """Save uploaded images and detection rows for a user."""
 
     def __init__(self, images: ScanWriter, files: FileStore) -> None:
-        """Wire the image repository and the scan file storage."""
+        """Wire the scan writer and the scan file storage."""
         self._images = images
         self._files = files
 
@@ -49,7 +49,7 @@ class ScanPersistenceService:
             scan: The scan artifact to persist (bytes already validated).
 
         Returns:
-            Persisted image ORM instance.
+            The persisted image.
         """
         with PILImage.open(io.BytesIO(scan.contents)) as decoded:
             image_format = decoded.format or "PNG"
@@ -57,19 +57,20 @@ class ScanPersistenceService:
             width, height = ImageOps.exif_transpose(decoded).size
         path = self._files.save(user.id, scan.contents, f".{image_format.lower()}")
 
-        image = Image(
-            user_id=user.id,
-            original_name=scan.original_name or "unknown",
-            stored_name=path.name,
-            filepath=str(path),
-            mime_type=PILImage.MIME.get(image_format, "application/octet-stream"),
-            width=width,
-            height=height,
-            file_size=len(scan.contents),
-            content_hash=hashlib.sha256(scan.contents).hexdigest(),
-            model_type=scan.model_type,
-            model_version=scan.model_version,
-            threshold=scan.threshold,
+        return self._images.add(
+            Image(
+                user_id=user.id,
+                original_name=scan.original_name or "unknown",
+                stored_name=path.name,
+                filepath=str(path),
+                mime_type=PILImage.MIME.get(image_format, "application/octet-stream"),
+                width=width,
+                height=height,
+                file_size=len(scan.contents),
+                content_hash=hashlib.sha256(scan.contents).hexdigest(),
+                model_type=scan.model_type,
+                model_version=scan.model_version,
+                threshold=scan.threshold,
+                detections=[_stored_detection(d) for d in scan.detections],
+            )
         )
-        rows = [_detection_row(detection) for detection in scan.detections]
-        return self._images.create_with_detections(image, rows)

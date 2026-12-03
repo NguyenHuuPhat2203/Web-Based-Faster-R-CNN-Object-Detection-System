@@ -22,7 +22,7 @@ from reportlab.platypus import (
 )
 from reportlab.platypus import Image as RLImage
 
-from ..models import Detection, Image
+from ..domain.entities import Detection, Image
 
 _BOX_COLOR = (16, 185, 129)
 _HEADER = colors.HexColor("#6366f1")

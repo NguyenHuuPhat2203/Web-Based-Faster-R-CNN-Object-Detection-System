@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..domain.clock import utcnow
-from ..models import User
+from ..domain.entities import User
 from ..schemas.auth import UserStats
 from .ports import ScanCounter
 

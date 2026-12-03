@@ -28,9 +28,10 @@ database_module.engine = TEST_ENGINE
 database_module.SessionLocal = TEST_SESSION
 
 from backend.api.dependencies import get_auth_rate_limiter  # noqa: E402
-from backend.core.database import Base, get_db  # noqa: E402
+from backend.core.database import get_db  # noqa: E402
 from backend.core.rate_limit import SlidingWindowRateLimiter  # noqa: E402
 from backend.main import app  # noqa: E402
+from backend.repositories.orm import metadata  # noqa: E402
 
 
 def override_get_db() -> Generator:
@@ -45,14 +46,14 @@ def override_get_db() -> Generator:
 @pytest.fixture
 def db_session() -> Generator:
     """Provide a database session with a fresh schema for unit tests."""
-    Base.metadata.create_all(bind=TEST_ENGINE)
+    metadata.create_all(bind=TEST_ENGINE)
     db = TEST_SESSION()
     try:
         yield db
     finally:
         db.rollback()
         db.close()
-        Base.metadata.drop_all(bind=TEST_ENGINE)
+        metadata.drop_all(bind=TEST_ENGINE)
 
 
 @pytest.fixture
@@ -62,14 +63,14 @@ def client() -> Generator[TestClient, None, None]:
     The auth rate limit is lifted so suites can log in freely; rate-limit tests
     override ``get_auth_rate_limiter`` again with a tight limiter.
     """
-    Base.metadata.create_all(bind=TEST_ENGINE)
+    metadata.create_all(bind=TEST_ENGINE)
     roomy_limiter = SlidingWindowRateLimiter(max_hits=10_000)
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_auth_rate_limiter] = lambda: roomy_limiter
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
-    Base.metadata.drop_all(bind=TEST_ENGINE)
+    metadata.drop_all(bind=TEST_ENGINE)
 
 
 @pytest.fixture

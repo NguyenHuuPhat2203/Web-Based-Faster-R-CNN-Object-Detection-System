@@ -28,7 +28,7 @@ from backend.domain.errors import (
     TokenError,
     UnauthorizedError,
 )
-from backend.models import TokenBlacklist
+from backend.repositories.orm import RevokedToken
 from backend.repositories.user_repository import UserRepository
 from backend.services.auth_service import AuthService
 from backend.services.google_auth_service import GoogleAuthService
@@ -158,7 +158,7 @@ class TestRefreshRotation:
         """Blacklist expiry reads back timezone-aware, so comparisons never mix."""
         tokens = auth.register("tz@example.com", "U", "secret123")
         sessions.logout(tokens.access_token, tokens.refresh_token)
-        rows = db_session.query(TokenBlacklist).all()
+        rows = db_session.query(RevokedToken).all()
         assert len(rows) == 2
         assert all(row.expires_at.tzinfo is not None for row in rows)
         assert all(row.expires_at > utcnow() for row in rows)

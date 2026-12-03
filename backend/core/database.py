@@ -4,7 +4,7 @@ from collections.abc import Generator
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import make_url
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from ..config import get_settings
 
@@ -30,10 +30,6 @@ if _IS_SQLITE:
 
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
-
-class Base(DeclarativeBase):
-    """Declarative base for SQLAlchemy ORM models."""
 
 
 def get_db() -> Generator[Session, None, None]:

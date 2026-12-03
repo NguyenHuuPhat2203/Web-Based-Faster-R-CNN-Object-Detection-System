@@ -5,7 +5,7 @@ import io
 from PIL import Image as PILImage
 
 from backend.core.storage import ScanFileStorage
-from backend.models import User
+from backend.domain.entities import User
 from backend.repositories.image_repository import ImageRepository
 from backend.services.scan_persistence_service import ScanPersistenceService
 from ml.core.entities import Detection, Scan
