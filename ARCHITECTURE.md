@@ -11,18 +11,21 @@ ml/                  shared kernel: no FastAPI, no training loop
   config/            shared Pydantic training configs
 backend/             inference and web shell
   main.py            app factory: create_app() wires middleware, errors, routers
+  domain/            innermost: entities (plain dataclasses with behavior), value
+                     objects (auth, cases, inference, reports), the DomainError
+                     hierarchy, clock; imports no framework
+  services/          use cases; ports.py declares, as protocols, every store,
+                     codec, model, and renderer they need
   api/dependencies.py  composition root: builds every service for a request
-  api/errors.py      one handler maps every DomainError to its status code
+  api/errors.py      maps each DomainError kind to an HTTP status
   api/uploads.py     upload intake: size cap, MIME family, decodable image
-  api/routers/       HTTP layer only: parse request, call an injected service
-  pipeline/          InferenceEngine (decode, OOM fallback, score floor) + adapters
-  services/          use cases; no FastAPI types, sessions, or queries; ports.py
-                     declares what they need from the outside world
-  repositories/      SQLAlchemy queries, one Repository subclass per ORM model
-  models/            ORM models
+  api/routers/       HTTP only: parse, call an injected service, present the result
   schemas/           Pydantic HTTP schemas
-  core/              infrastructure: db session, exceptions, passwords, JWT,
-                     Google OAuth, rate limiter, file storage, BraTS case store,
+  repositories/      persistence adapters; orm.py maps the domain entities onto
+                     tables imperatively, one Repository per aggregate
+  pipeline/          InferenceEngine (decode, OOM fallback, score floor) + adapters
+  core/              other adapters: db session, bcrypt, JWT, Google OAuth, rate
+                     limiter, file storage, BraTS case store, PDF renderer,
                      logging; only database.py reads settings, the rest is
                      configured by api/dependencies.py
 training/            training shell: paths, data, FasterRCNNTrainer, scripts,
@@ -39,40 +42,49 @@ frontend/src/        React app
 
 ## Import rules
 
-- `backend` imports `ml`; `training` imports `ml`.
-- `backend` never imports `training`; `training` never imports `backend`.
-- `ml` imports neither.
+`lint-imports` enforces the first five rules (contracts in `pyproject.toml`).
+
+- `ml` imports neither `backend` nor `training`.
+- `backend` and `training` never import each other; both import `ml`.
+- Inside `backend`, dependencies point inward: `main` > `api` > `services` >
+  `domain`.
+- `domain` and `services` import no adapter package (`core`, `repositories`,
+  `pipeline`), no `schemas` or `config`, and no framework or driver (FastAPI,
+  Pydantic, SQLAlchemy, ReportLab, JWT, bcrypt, httpx, nibabel, torch).
+- Adapters (`core`, `repositories`, `pipeline`) never import `api` or `schemas`.
 - `scripts` imports no project package; it needs only `huggingface_hub` and
   `python-dotenv`.
-- Routers call services; services call ports and `pipeline`; only
-  repositories build queries.
-- Services depend on the protocols in `services/ports.py`, never on a
-  repository, the disk, Google, or a model class. Repositories and `core`
-  classes satisfy those protocols structurally.
+- Services depend on the protocols in `services/ports.py`; adapters satisfy
+  them structurally. Services receive their collaborators in the constructor
+  and never read settings or create repositories themselves.
 - Routers get services only through the `*Dep` aliases of
-  `api/dependencies.py`. Services receive their collaborators in the
-  constructor and never read settings or create repositories themselves.
+  `api/dependencies.py` and turn the returned domain results into schemas.
 - Frontend components call no `lib/api/*` request function; they go through a
-  hook or `AuthContext`.
+  hook or `AuthContext`. `npm run lint` checks the hook rules.
+
+mypy checks every package; `domain`, `services`, `ml.core`, and `schemas` must
+be fully annotated.
 
 ## Design
 
 | Principle or pattern | Where |
 |---|---|
 | Dependency injection, composition root | `api/dependencies.py` builds services per request from repositories, settings, and infrastructure objects; tests pass fakes to constructors or `app.dependency_overrides` |
-| Ports and adapters (DIP, ISP) | `services/ports.py`: one narrow protocol per role (`UserStore`, `RevokedTokenStore`, `ScanHistory`, `ScanCounter`, `ScanWriter`, `FileStore`, `IdentityProvider`, `MaskStore`, `Segmentor`); `ImageRepository` serves three of them, each service sees only its own |
+| Ports and adapters (DIP, ISP) | `services/ports.py`: one narrow protocol per role: stores (`UserStore`, `RevokedTokenStore`, `ScanHistory`, `ScanCounter`, `ScanWriter`, `FileStore`, `MaskStore`, `CaseSource`), codecs (`PasswordHasher`, `TokenCodec`, `TransactionCodec`), models (`Detector`, `Segmentor`), `IdentityProvider`, `ReportRenderer`; `ImageRepository` serves three of them, each service sees only its own |
 | App factory | `backend/main.py` `create_app()` |
-| Repository (generic base) | `repositories/base.py` `Repository[ModelT]` owns the session, `get`, and commit-or-rollback; `UserRepository`, `ImageRepository`, `TokenRepository` |
-| Strategy + template method | `pipeline/inference.py`: `InferenceEngine.run` is the fixed algorithm, each `ModelAdapter` (Faster R-CNN, YOLO) supplies `forward` / `explain`; `get_model_adapters` is the process-wide registry |
+| Data mapper, generic repository | `repositories/orm.py` maps the persistence-ignorant entities of `domain/entities.py` onto tables imperatively; `Repository[EntityT]` owns the session, `get` / `add` / `save`, and commit-or-rollback |
+| Rich entities | `User` revokes its sessions, replaces its password, links a Google identity; `Image` knows its confirmed detections and its owner, and soft-deletes itself |
+| Strategy + template method | `pipeline/inference.py`: `InferenceEngine.run` is the fixed algorithm; each `ModelAdapter` supplies `forward` / `explain` and declares `display_name` and `explainable`. `get_detectors()` is the registry behind `GET /v2/models` and `POST /v2/predict/{model_type}`, so serving a new model takes one adapter and one registry line |
 | Parameter object | `PredictionRequest` (model, upload, threshold, floor, explain) for `PredictionService.run`; `PromotionRequest` for `ModelPromotion.promote` |
-| Polymorphic error mapping | each `DomainError` subclass declares `status_code` (and `headers`, e.g. `Retry-After`); adding an error needs no handler change |
-| Builder | `services/report_service.py` `PdfReportBuilder` assembles the PDF section by section |
-| Value objects | `TokenClaims`, `GoogleProfile`, `ImageUpload`; `RawDetections` filters itself (`above`) and maps to a result (`to_result`); `Scan` and `Detection` in `ml.core.entities` |
+| Error mapping at the edge | domain errors carry no HTTP knowledge; `api/errors.py` resolves the status along the error's class hierarchy (plus `Retry-After` for rate limits), so a new subclass needs no handler change |
+| Presenter | routers turn domain results (`SignedIn`, `TokenPair`, `Prediction`, `ScanStats`, `ModelInfo`) into schemas |
+| Builder | `core/pdf_report.py` `PdfReportBuilder` assembles the PDF section by section for `PdfReportRenderer` |
+| Value objects | `domain/auth.py` (`TokenClaims`, `TokenPair`, `SignedIn`, `GoogleProfile`, `AuthorizationRequest`), `ModelInfo`, `ScanReport`, `ImageUpload`; `RawDetections` filters itself (`above`) and maps to a result (`to_result`); `Scan` and `Detection` in `ml.core.entities` |
 | Encapsulated process state | `SlidingWindowRateLimiter`, `CaseStore` caches, `SegmentationService` lock, each adapter's primary-device model: no module-level mutable globals |
-| Single responsibility | auth is split into `AuthService` (local login), `SessionService` (JWT lifecycle), `GoogleAuthService` (OAuth), `UserService` (profile, password) |
-| Strategy (training) | `training/scripts/registry.py` `ModelPromotion` per registry key; `promote_checkpoint`, `promote_yolo`, and `export_safetensors` share one parser and runner; `FasterRCNNTrainer` takes an injectable model factory |
+| Single responsibility | auth is split into `AuthService` (local login), `SessionService` (JWT lifecycle), `GoogleAuthService` (OAuth), `UserService` (profile, password); `ReportService` decides what a report says, `PdfReportRenderer` lays it out |
+| Strategy (training) | `training/scripts/registry.py` `ModelPromotion` per registry key; `promote_checkpoint`, `promote_yolo`, and `export_safetensors` share one parser and runner; `FasterRCNNTrainer` takes an injectable model factory and any sized batch source |
 
-Services raise `DomainError` subclasses from `core/exceptions.py`, never
+Services raise `DomainError` subclasses from `domain/errors.py`, never
 `HTTPException`; routers contain no error mapping.
 
 ## Inference flow
@@ -84,22 +96,26 @@ sequenceDiagram
     participant Service as PredictionService
     participant Engine as InferenceEngine
     participant Adapter as Faster R-CNN / YOLO adapter
-    Client->>Router: POST /v2/predict?threshold=
+    Client->>Router: POST /v2/predict/{model_type}?threshold=
     Router->>Router: ImageUploadDep checks size cap and decodable image
     Router->>Service: run(user, PredictionRequest) in threadpool
-    Service->>Engine: run(bytes, score_floor)
+    Service->>Engine: Detector for model_type (404 if unknown), run(bytes, floor)
     Engine->>Adapter: forward (GPU, retry, then CPU on OOM)
-    Engine->>Engine: keep scores >= floor, optional Grad-CAM
+    Engine->>Engine: keep scores >= floor, Grad-CAM if explainable
     Service->>Service: persist image + detections
-    Service-->>Client: {status, result}
+    Service-->>Router: Prediction(result, image_id)
+    Router-->>Client: {status, result}
 ```
 
+- `GET /v2/models` lists the served models, Faster R-CNN first; the frontend
+  builds its model picker from it.
 - v1 (`/predict`, `/predict-yolo`) filters at `threshold` and returns a bare
   `PredictionResult`.
-- v2 (`/v2/predict`, `/v2/predict/yolo`) keeps detections down to
+- v2 (`/v2/predict/{model_type}`) keeps detections down to
   `min(threshold, 0.1)` so the client slider can filter; the requested
   threshold is stored with the scan. History, PDF reports, and statistics show
-  only detections at or above that stored threshold.
+  only detections at or above that stored threshold. `/v2/predict` and
+  `/v2/predict/yolo` remain as deprecated aliases.
 - Each adapter loads its model on first use and keeps the primary-device copy
   for the process; an OOM fallback loads a fresh CPU copy that is not kept.
 

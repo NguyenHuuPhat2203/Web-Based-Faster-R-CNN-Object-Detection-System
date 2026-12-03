@@ -59,14 +59,15 @@ ml/                  shared model kernel (no FastAPI, no training loop)
   transforms/        inference image transforms
   config/            shared Pydantic training configs
 backend/             FastAPI application package (main.py: app factory)
+  domain/            entities, value objects, errors, clock (no framework)
+  services/          use cases; ports.py lists what they need from outside
   api/               dependencies.py (composition root), errors.py, uploads.py
   api/routers/       health, auth, predict (v1 + v2), images, case_viewer
-  pipeline/          inference engine, model adapters, Grad-CAM
-  services/          use cases and their ports (auth, sessions, prediction, reports)
-  core/              infrastructure: database, JWT, OAuth, file storage, case store
-  repositories/      database access (generic Repository base)
-  models/            SQLAlchemy ORM models
   schemas/           Pydantic request/response models
+  repositories/      persistence: orm.py table mapping, one repository per aggregate
+  pipeline/          inference engine, model adapters, Grad-CAM
+  core/              other adapters: database, bcrypt, JWT, OAuth, file storage,
+                     case store, PDF renderer
   alembic/           database migrations
 training/            training, evaluation, export, promotion
   paths.py  data/  trainer/  scripts/  notebooks/  tests/
@@ -170,8 +171,10 @@ experiment notebooks live in `training/notebooks/`.
 
 ```bash
 ruff check backend ml training scripts && ruff format --check backend ml training scripts
+mypy backend ml training scripts
+lint-imports                                   # layer contracts in pyproject.toml
 pytest -m "not overfit and not perf"
-cd frontend && npx tsc --noEmit && npm test && npm run build
+cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
 ## Author
