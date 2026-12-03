@@ -24,8 +24,7 @@ function CameraProblem({ icon, title, hint, onRetry }: {
       {icon}
       <p><strong>{title}</strong></p>
       <p className="text-muted">{hint}</p>
-      <button className="btn btn-secondary" onClick={onRetry}
-        style={{ width: "auto", marginTop: "0.5rem" }}>
+      <button className="btn btn-secondary webcam-retry" onClick={onRetry}>
         <RotateCcw size={16} /> Retry
       </button>
     </div>

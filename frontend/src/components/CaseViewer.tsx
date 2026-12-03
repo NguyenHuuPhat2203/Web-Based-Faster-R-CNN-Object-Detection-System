@@ -9,18 +9,18 @@ export function CaseViewer() {
   const v = useCaseViewer();
 
   return (
-    <div className="page-container" style={{ maxWidth: "1400px" }}>
+    <div className="page-container page-container-wide">
       <h1 className="page-title">
-        <Brain size={24} style={{ color: "var(--accent)" }} /> Case Viewer — 3D Tumor Analysis
+        <Brain size={24} className="text-accent" /> Case Viewer — 3D Tumor Analysis
       </h1>
-      <p className="text-muted" style={{ marginBottom: "1.5rem" }}>
+      <p className="text-muted case-viewer-intro">
         BraTS 2021 sample volumes · multi-region masks (ET · ED · NCR) · real volume in cm³ · drag to rotate in 3D
       </p>
 
       {v.error && <StatusBanner>{v.error}</StatusBanner>}
 
       {v.loading && (
-        <div className="loading-screen" style={{ minHeight: "20rem" }}>
+        <div className="loading-screen case-viewer-loading">
           <div className="spinner" />
         </div>
       )}
@@ -28,7 +28,7 @@ export function CaseViewer() {
       {!v.loading && !v.selected && <CaseList cases={v.cases} onSelect={v.selectCase} />}
 
       {v.selected && v.volumes && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: "1.25rem", alignItems: "start" }}>
+        <div className="case-viewer-layout">
           <VolumeCanvas
             caseId={v.selected.case_id}
             canvasRef={v.canvasRef}

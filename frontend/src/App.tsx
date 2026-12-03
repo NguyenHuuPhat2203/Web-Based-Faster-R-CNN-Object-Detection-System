@@ -13,9 +13,9 @@ import { Settings } from "./components/Settings";
 
 function LoadingScreen() {
   return (
-    <div className="loading-screen" style={{ flexDirection: "column", gap: "1rem" }}>
+    <div className="loading-screen stacked">
       <div className="spinner" />
-      <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>NeuroScan AI — Loading</p>
+      <p className="loading-caption">NeuroScan AI — Loading</p>
     </div>
   );
 }

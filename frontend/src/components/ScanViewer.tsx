@@ -103,25 +103,21 @@ export function ScanViewer({ imageUrl, results, threshold }: ScanViewerProps) {
 
   const showCanvas = Boolean(results) && viewMode !== "original";
   const showImage = !results || viewMode !== "annotated";
-  const half = viewMode === "split" ? { maxWidth: "50%" } : undefined;
 
   return (
     <div className="text-center">
-      <div className="preview-container" style={viewMode === "split" ? { gap: "0.5rem" } : undefined}>
+      <div className={`preview-container${viewMode === "split" ? " split" : ""}`}>
         <img
           ref={imgRef}
           src={imageUrl}
           alt="Preview"
-          style={{ display: showImage ? "block" : "none", maxWidth: "100%", ...half }}
+          hidden={!showImage}
           onLoad={() => render()}
         />
         <canvas
           ref={canvasRef}
-          style={{
-            display: showCanvas ? "block" : "none",
-            cursor: measuring ? "crosshair" : "default",
-            ...half,
-          }}
+          hidden={!showCanvas}
+          className={measuring ? "measuring" : undefined}
           onClick={handleCanvasClick}
           onMouseMove={handleCanvasMove}
         />

@@ -7,18 +7,13 @@ interface CaseListProps {
 
 export function CaseList({ cases, onSelect }: CaseListProps) {
   return (
-    <div className="stats" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
+    <div className="stats case-grid">
       {cases.map((c) => (
-        <button
-          key={c.case_id}
-          className="card action-card"
-          style={{ textAlign: "left", padding: "1rem", background: "#fff" }}
-          onClick={() => onSelect(c)}
-        >
-          <p className="eyebrow" style={{ margin: 0 }}>CASE</p>
-          <h3 style={{ margin: "0.25rem 0" }}>{c.case_id}</h3>
-          <p className="text-muted" style={{ margin: 0, fontSize: "0.85rem" }}>
-            <strong style={{ color: "var(--accent)" }}>{c.volumes_cm3.total.toFixed(1)} cm³</strong>{" "}
+        <button key={c.case_id} className="action-card case-card" onClick={() => onSelect(c)}>
+          <p className="eyebrow">CASE</p>
+          <h3>{c.case_id}</h3>
+          <p className="text-muted case-card-meta">
+            <strong className="text-accent">{c.volumes_cm3.total.toFixed(1)} cm³</strong>{" "}
             tumor · {c.slices} slices
           </p>
         </button>

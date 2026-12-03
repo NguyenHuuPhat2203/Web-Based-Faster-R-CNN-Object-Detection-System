@@ -16,8 +16,8 @@ export function History() {
     <div className="page-container">
       <div className="page-header">
         <div>
-          <h1 className="page-title" style={{ marginBottom: "0.25rem" }}>Scan History</h1>
-          <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
+          <h1 className="page-title page-title-tight">Scan History</h1>
+          <p className="page-subtitle">
             Review and manage clinical diagnostic records.
           </p>
         </div>
@@ -31,9 +31,8 @@ export function History() {
           spaced
           action={
             <button
-              className="btn btn-ghost"
+              className="btn btn-ghost banner-action"
               onClick={h.error ? () => h.reload() : h.dismissActionError}
-              style={{ marginLeft: "auto", width: "auto", padding: "0.3rem 0.8rem" }}
             >
               {h.error ? "Retry" : "Dismiss"}
             </button>
@@ -44,7 +43,7 @@ export function History() {
       )}
 
       {h.loading && (
-        <div className="loading-state" style={{ padding: "3rem" }}>
+        <div className="loading-state">
           <div className="spinner" />
           <p>Loading history&hellip;</p>
         </div>

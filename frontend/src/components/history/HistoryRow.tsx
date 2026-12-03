@@ -14,7 +14,7 @@ interface HistoryRowProps {
   onDelete: () => void;
 }
 
-const separator = <span style={{ color: "var(--text-secondary)" }}>•</span>;
+const separator = <span className="meta-separator">•</span>;
 
 /** Stop the click reaching the row's own open handler. */
 const stop = (action: () => void) => (e: React.MouseEvent) => {
@@ -41,7 +41,7 @@ export function HistoryRow({
         <div className="history-list-thumb" />
       )}
       <div className="history-list-body">
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+        <div className="history-list-title">
           <span className="history-list-name">{image.original_name}</span>
           {badge && <span className={`scan-badge ${badge.badge}`}>{badge.label}</span>}
         </div>

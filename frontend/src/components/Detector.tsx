@@ -76,9 +76,8 @@ export function Detector() {
 
           {!d.preview && !d.useWebcam && (
             <button
-              className="btn btn-primary"
+              className="btn btn-primary btn-push-bottom"
               onClick={() => fileInputRef.current?.click()}
-              style={{ marginTop: "auto" }}
             >
               <Upload size={16} /> Upload New Scan
             </button>

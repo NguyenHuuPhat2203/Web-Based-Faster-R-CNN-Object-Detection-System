@@ -17,7 +17,7 @@ interface StatusBannerProps {
 
 export function StatusBanner({ type = "error", spaced, action, children }: StatusBannerProps) {
   return (
-    <div className={`auth-${type}`} style={spaced ? { marginBottom: "1rem" } : undefined}>
+    <div className={`auth-${type}${spaced ? " banner-spaced" : ""}`}>
       {type === "error" ? <AlertCircle size={18} /> : <CheckCircle size={18} />}
       <span>{children}</span>
       {action}

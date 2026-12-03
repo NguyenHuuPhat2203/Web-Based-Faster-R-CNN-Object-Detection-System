@@ -38,7 +38,7 @@ export function UploadZone({ inputRef, onFile }: UploadZoneProps) {
       <input ref={inputRef} type="file" hidden accept="image/*" onChange={handleFileChange} />
       <Upload size={48} className="mb-4" />
       <p>Drop an MRI image (JPEG or PNG) here</p>
-      <p className="text-muted" style={{ fontSize: "0.85rem", marginTop: "0.3rem" }}>
+      <p className="text-muted upload-hint">
         Supports T1, T2, and FLAIR weighted sequences
       </p>
     </label>

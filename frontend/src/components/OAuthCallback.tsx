@@ -12,7 +12,7 @@ export function OAuthCallback() {
   }, [handleOAuthCallback, navigate]);
 
   return (
-    <div style={{ textAlign: "center", padding: "4rem", color: "#94a3b8" }}>
+    <div className="oauth-callback">
       <div className="spinner" />
       <p>Completing sign in…</p>
     </div>

@@ -74,9 +74,9 @@ export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
           <button className="btn btn-tiny" onClick={downloadImageReport} title="Download Report">
             <FileText size={14} /> Report
           </button>
-          <label className="threshold-label" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <label className="threshold-label viewer-threshold">
             Conf: <strong>{(threshold * 100).toFixed(0)}%</strong>
-            <ConfidenceSlider value={threshold} onChange={setThreshold} style={{ width: "7rem" }} />
+            <ConfidenceSlider value={threshold} onChange={setThreshold} />
           </label>
         </div>
 
@@ -100,7 +100,7 @@ export function ImageViewer({ imageId, results, onClose }: ImageViewerProps) {
                 ref={imgRef}
                 src={blobUrl}
                 alt="Scan"
-                style={{ display: "none" }}
+                className="viewer-source-image"
                 onLoad={() => setImageReady(true)}
               />
               <canvas ref={canvasRef} className="viewer-canvas" />

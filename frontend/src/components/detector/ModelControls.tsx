@@ -44,9 +44,8 @@ export function ModelControls({
           Input Mode
         </span>
         <button
-          className={`btn btn-tiny ${useWebcam ? "active" : ""}`}
+          className={`btn btn-tiny mode-toggle ${useWebcam ? "active" : ""}`}
           onClick={onToggleWebcam}
-          style={{ fontSize: "0.72rem" }}
         >
           {useWebcam ? "Upload" : "Webcam"}
         </button>
@@ -57,7 +56,7 @@ export function ModelControls({
             <Activity size={12} />
             Status
           </span>
-          <span className="control-value" style={{ fontSize: "0.75rem" }}>
+          <span className="control-value sm">
             processing…
           </span>
         </div>

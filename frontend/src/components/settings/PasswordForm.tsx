@@ -82,7 +82,7 @@ export function PasswordForm() {
           <button className="btn btn-primary" type="submit" disabled={submitting}>
             {submitting ? "Updating…" : "Update Password"}
           </button>
-          <button type="button" className="btn btn-ghost" style={{ width: "auto" }}
+          <button type="button" className="btn btn-ghost"
             onClick={() => setShowPasswords(!showPasswords)}>
             {showPasswords ? <EyeOff size={18} /> : <Eye size={18} />}
             {showPasswords ? "Hide" : "Show"} Passwords

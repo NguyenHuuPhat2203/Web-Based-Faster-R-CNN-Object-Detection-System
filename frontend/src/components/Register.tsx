@@ -38,11 +38,11 @@ export function Register() {
     <div className="auth-container">
       <div className="auth-card glass-card">
         {/* Branding */}
-        <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
-          <h2 className="auth-title" style={{ justifyContent: "center", marginBottom: "0.25rem" }}>
+        <div className="auth-brand">
+          <h2 className="auth-title">
             <UserPlus size={26} /> NeuroScan AI
           </h2>
-          <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
+          <p className="auth-tagline">
             Create your clinical account
           </p>
         </div>
@@ -118,7 +118,7 @@ export function Register() {
         <div className="login-status">
           <span className="login-status-item">
             <Activity size={12} />
-            <span style={{ color: "var(--accent)" }}>System Operational</span>
+            <span className="text-accent">System Operational</span>
           </span>
           <span className="login-status-item">
             <ShieldCheck size={12} />

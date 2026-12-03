@@ -37,11 +37,11 @@ export function Login() {
     <div className="auth-container">
       <div className="auth-card glass-card">
         {/* Branding */}
-        <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
-          <h2 className="auth-title" style={{ justifyContent: "center", marginBottom: "0.25rem" }}>
+        <div className="auth-brand">
+          <h2 className="auth-title">
             <LogIn size={26} /> NeuroScan AI
           </h2>
-          <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
+          <p className="auth-tagline">
             Clinical Brain Tumor Detection System
           </p>
         </div>
@@ -66,7 +66,7 @@ export function Login() {
             />
           </div>
 
-          <div className="input-group" style={{ marginBottom: "0.5rem" }}>
+          <div className="input-group input-group-tight">
             <Lock size={18} />
             <input
               type="password"
@@ -119,7 +119,7 @@ export function Login() {
         <div className="login-status">
           <span className="login-status-item">
             <Activity size={12} />
-            <span style={{ color: "var(--accent)" }}>System Operational</span>
+            <span className="text-accent">System Operational</span>
           </span>
           <span className="login-status-item">
             <ShieldCheck size={12} />

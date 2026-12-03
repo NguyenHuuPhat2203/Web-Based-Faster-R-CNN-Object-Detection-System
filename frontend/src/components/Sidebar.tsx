@@ -31,7 +31,7 @@ export function Sidebar() {
     <aside className={`sidebar${collapsed ? " collapsed" : ""}`}>
       {/* Branding */}
       <div className="sidebar-header">
-        <Brain size={24} style={{ color: "var(--accent)" }} />
+        <Brain size={24} className="text-accent" />
         {!collapsed && (
           <div>
             <span className="sidebar-brand">NeuroScan AI</span>
@@ -46,20 +46,7 @@ export function Sidebar() {
       {/* User avatar */}
       {!collapsed && (
         <div className="sidebar-user">
-          <div
-            className="user-avatar"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: "var(--primary-subtle)",
-              color: "var(--primary)",
-              fontWeight: 700,
-              fontSize: "1rem",
-            }}
-          >
-            {initials}
-          </div>
+          <div className="user-avatar initials">{initials}</div>
           <div className="sidebar-user-info">
             <span className="sidebar-user-name">{user?.username ?? "…"}</span>
             <span className="sidebar-user-role">{user?.email ?? ""}</span>

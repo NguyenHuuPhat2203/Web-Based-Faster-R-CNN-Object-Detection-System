@@ -77,28 +77,23 @@ export function DashboardHome() {
       </div>
 
       {/* Quick Actions */}
-      <div style={{ marginBottom: "2rem" }}>
-        {/* Quick Actions */}
-        <div className="section" style={{ marginBottom: 0 }}>
-          <h2 className="section-title">Quick Actions</h2>
-          <div className="quick-actions">
-            <button className="action-card" onClick={() => navigate("/detector")}>
-              <Scan size={28} />
-              <span>Upload New Scan</span>
-              <p className="text-muted" style={{ fontSize: "0.78rem", marginTop: "0.25rem" }}>
-                Start new MRI analysis
-              </p>
-              <ArrowRight size={16} />
-            </button>
-          </div>
+      <div className="section">
+        <h2 className="section-title">Quick Actions</h2>
+        <div className="quick-actions">
+          <button className="action-card" onClick={() => navigate("/detector")}>
+            <Scan size={28} />
+            <span>Upload New Scan</span>
+            <p className="text-muted action-card-hint">Start new MRI analysis</p>
+            <ArrowRight size={16} />
+          </button>
         </div>
       </div>
 
       {/* Recent Activity */}
       <div className="section">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-          <h2 className="section-title" style={{ marginBottom: 0 }}>Recent Activity</h2>
-          <button className="btn btn-ghost" style={{ width: "auto", padding: "0.35rem 0.8rem", fontSize: "0.8rem" }} onClick={() => navigate("/history")}>
+        <div className="section-header">
+          <h2 className="section-title">Recent Activity</h2>
+          <button className="btn btn-ghost btn-compact" onClick={() => navigate("/history")}>
             View All <ArrowRight size={14} />
           </button>
         </div>
@@ -114,14 +109,13 @@ export function DashboardHome() {
                 key={img.id}
                 className="recent-item"
                 onClick={() => onViewImage(img.id, imageToPredictionResult(img))}
-                style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}
               >
                 {thumbnails[img.id] ? (
                   <img src={thumbnails[img.id]} alt={img.original_name} className="recent-thumb" />
                 ) : (
                   <div className="recent-thumb" />
                 )}
-                <div className="recent-info" style={{ flex: 1 }}>
+                <div className="recent-info">
                   <span className="recent-name">{img.original_name}</span>
                   <span className="recent-date">
                     {new Date(img.uploaded_at).toLocaleDateString()}

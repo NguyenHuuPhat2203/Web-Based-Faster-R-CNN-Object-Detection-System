@@ -10,12 +10,10 @@ interface HistoryToolbarProps {
   onChange: (patch: Partial<HistoryFilters>) => void;
 }
 
-const SELECT_STYLE = { width: "auto", padding: "0.5rem 0.6rem" };
-
 /** Search box, model and detection filters, and the sort toggle. */
 export function HistoryToolbar({ filters, onChange }: HistoryToolbarProps) {
   return (
-    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+    <div className="history-toolbar">
       <div className="search-bar">
         <Search size={16} />
         <input
@@ -27,22 +25,20 @@ export function HistoryToolbar({ filters, onChange }: HistoryToolbarProps) {
         />
       </div>
       <select
-        className="search-input"
+        className="search-input history-select"
         value={filters.model}
         onChange={(e) => onChange({ model: e.target.value as HistoryModelFilter })}
         title="Filter by model"
-        style={SELECT_STYLE}
       >
         <option value="all">All models</option>
         <option value="faster-rcnn">Faster R-CNN</option>
         <option value="yolov8">YOLOv8</option>
       </select>
       <select
-        className="search-input"
+        className="search-input history-select"
         value={filters.detections}
         onChange={(e) => onChange({ detections: e.target.value as HistoryDetectionFilter })}
         title="Filter by detections"
-        style={SELECT_STYLE}
       >
         <option value="all">All scans</option>
         <option value="with">With detections</option>
@@ -50,7 +46,6 @@ export function HistoryToolbar({ filters, onChange }: HistoryToolbarProps) {
       </select>
       <button
         className="btn btn-ghost"
-        style={{ width: "auto", padding: "0.5rem 0.75rem" }}
         title={filters.sort === "newest" ? "Newest first" : "Oldest first"}
         onClick={() => onChange({ sort: filters.sort === "newest" ? "oldest" : "newest" })}
       >
