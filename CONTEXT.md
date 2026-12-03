@@ -58,7 +58,9 @@ predicted mask. The navigation labels it "3D cases"; the route and code say
 ## Region
 A tumor sub-region (NCR, ED, ET) with a fixed label id, name, and display
 color. The single vocabulary lives in `ml.core.labels`; model decode, case
-metrics, and the viewer legend all derive from it.
+metrics, and the viewer legend all derive from it. Region volumes travel as
+`volumes_cm3` keyed by that code plus `total_cm3`, in cm3 to one voxel (0.001),
+for expert and predicted masks alike.
 
 ## Predicted mask
 The SwinUNETR segmentation of a case: computed once per case, kept in the case

@@ -10,24 +10,20 @@ from ..domain.cases import (
     ExpertSegmentation,
     VolumeFile,
     VolumeKind,
+    rounded_volumes,
 )
 from ..domain.errors import NotFoundError
 from .ports import CaseSource
 
-_VOLUME_DECIMALS = 3
-
 
 def _summarize(case_id: str, expert: ExpertSegmentation) -> CaseSummary:
-    """Per-region expert volumes in cm3, rounded for display, with their total."""
-    volumes = {
-        name: round(value, _VOLUME_DECIMALS)
-        for name, value in region_volumes_cm3(expert.labels, expert.spacing).items()
-    }
+    """Per-region expert volumes in cm3 with their total."""
+    volumes, total = rounded_volumes(region_volumes_cm3(expert.labels, expert.spacing))
     return CaseSummary(
         case_id=case_id,
         slices=expert.slices,
         volumes_cm3=volumes,
-        total_cm3=round(sum(volumes.values()), _VOLUME_DECIMALS),
+        total_cm3=total,
     )
 
 

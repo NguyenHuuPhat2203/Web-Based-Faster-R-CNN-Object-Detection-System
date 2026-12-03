@@ -104,17 +104,17 @@
         <line x1="596" y1="536" x2="324" y2="536" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#case-viewer-sequence-arrow)"/>
         <line x1="324" y1="588" x2="596" y2="588" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#case-viewer-sequence-arrow-link)"/>
         <line x1="596" y1="624" x2="324" y2="624" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#case-viewer-sequence-arrow)"/>
-        <rect x="394" y="136" width="132" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="145" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">GET /case-viewer/cases</text>
+        <rect x="390" y="136" width="140" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="145" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">GET /v2/case-viewer/cases</text>
         <rect x="702" y="172" width="76" height="12" rx="2" fill="#f5f5f5"/><text x="740" y="181" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">list_cases()</text>
         <rect x="928" y="208" width="164" height="12" rx="2" fill="#f5f5f5"/><text x="1010" y="217" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">expert_segmentation · cached</text>
-        <rect x="402" y="244" width="116" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="253" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">cases + volumes_cm3</text>
-        <rect x="356" y="296" width="208" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="305" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">GET /cases/{id}/volume?type=t1ce|seg</text>
+        <rect x="376" y="244" width="168" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="253" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">cases · volumes_cm3 + total_cm3</text>
+        <rect x="332" y="296" width="256" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="305" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">GET /case-viewer/cases/{id}/volume?type=t1ce|seg</text>
         <rect x="370" y="332" width="180" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="341" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">t1ce.nii.gz + seg.nii.gz stream</text>
-        <rect x="390" y="384" width="140" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="393" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">POST /cases/{id}/segment</text>
+        <rect x="354" y="384" width="212" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="393" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">POST /v2/case-viewer/cases/{id}/segment</text>
         <rect x="690" y="420" width="100" height="12" rx="2" fill="#f5f5f5"/><text x="740" y="429" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">segment_case(id)</text>
         <rect x="950" y="468" width="120" height="12" rx="2" fill="#f5f5f5"/><text x="1010" y="477" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">SwinUNETR · put_mask</text>
-        <rect x="400" y="516" width="120" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="525" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">NCR · ED · ET in cm³</text>
-        <rect x="368" y="568" width="184" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="577" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">GET /cases/{id}/volume?type=pred</text>
+        <rect x="396" y="516" width="128" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="525" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">volumes_cm3 + total_cm3</text>
+        <rect x="342" y="568" width="236" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="577" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">GET /case-viewer/cases/{id}/volume?type=pred</text>
         <rect x="378" y="604" width="164" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="613" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.04em">pred.nii bytes · from memory</text>
         <rect x="220" y="56" width="200" height="72" rx="6" fill="#f5f5f5"/>
         <rect x="220" y="56" width="200" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
@@ -127,8 +127,8 @@
         <rect x="500" y="56" width="200" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
         <rect x="508" y="62" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
         <text x="522" y="71" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
-        <text x="600" y="92" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Case-viewer router</text>
-        <text x="600" y="106" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">/case-viewer/*</text>
+        <text x="600" y="92" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Case-viewer routers</text>
+        <text x="600" y="106" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">/v2/case-viewer · /case-viewer</text>
 
         <rect x="780" y="56" width="200" height="72" rx="6" fill="#f5f5f5"/>
         <rect x="780" y="56" width="200" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>

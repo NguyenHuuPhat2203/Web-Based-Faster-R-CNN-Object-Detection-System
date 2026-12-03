@@ -14,6 +14,17 @@ import numpy as np
 SourceVolumeKind = Literal["t1ce", "seg"]
 VolumeKind = Literal["t1ce", "seg", "pred"]
 
+# One voxel of a 1 mm BraTS grid is 0.001 cm3; reported volumes keep that precision.
+_VOLUME_DECIMALS = 3
+
+
+def rounded_volumes(raw_cm3: Mapping[str, float]) -> tuple[dict[str, float], float]:
+    """Return per-region volumes and their total in cm3, rounded to one voxel."""
+    return (
+        {name: round(value, _VOLUME_DECIMALS) for name, value in raw_cm3.items()},
+        round(sum(raw_cm3.values()), _VOLUME_DECIMALS),
+    )
+
 
 @dataclass(frozen=True)
 class PredictedMask:
@@ -41,7 +52,8 @@ class ExpertSegmentation:
 class CaseSummary:
     """Expert tumor volumes of one case.
 
-    ``volumes_cm3`` maps region names (``NCR``/``ED``/``ET``) to cm3.
+    ``volumes_cm3`` maps region names (``NCR``/``ED``/``ET``) to cm3 and
+    ``total_cm3`` is their sum, as in ``SegmentationResult``.
     """
 
     case_id: str
@@ -70,8 +82,9 @@ class VolumeFile:
 
 @dataclass(frozen=True)
 class SegmentationResult:
-    """Outcome of segmenting a case; ``volumes_cm3`` is keyed by region name."""
+    """Predicted tumor volumes of one case, shaped like ``CaseSummary``."""
 
     case_id: str
     seconds: float
     volumes_cm3: Mapping[str, float]
+    total_cm3: float

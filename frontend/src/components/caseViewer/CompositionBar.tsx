@@ -1,12 +1,13 @@
-import type { CaseVolume } from "../../lib/api/caseViewer";
+import type { RegionVolumes } from "../../lib/api/caseViewer";
 import { REGIONS } from "../../lib/regions";
 
 /** Share of each region in the total volume, as one stacked bar. */
-export function CompositionBar({ volumes }: { volumes: CaseVolume }) {
-  const total = volumes.total || 1;
-  const widths = REGIONS.map((r) => (volumes[r.key] / total) * 100);
+export function CompositionBar({ volumes }: { volumes: RegionVolumes }) {
+  const { volumes_cm3, total_cm3 } = volumes;
+  const total = total_cm3 || 1;
+  const widths = REGIONS.map((r) => (volumes_cm3[r.code] / total) * 100);
   const offsets = widths.map((_, i) => widths.slice(0, i).reduce((sum, w) => sum + w, 0));
-  const label = REGIONS.map((r) => `${r.code} ${volumes[r.key].toFixed(1)} cm³`).join(", ");
+  const label = REGIONS.map((r) => `${r.code} ${volumes_cm3[r.code].toFixed(1)} cm³`).join(", ");
   return (
     <svg
       className="comp-bar"

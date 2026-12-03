@@ -426,22 +426,31 @@ An email already linked to another Google identity is a 409.
 
 ## Segmentation flow
 
-`POST /case-viewer/cases/{id}/segment` asks `SegmentationService` to run
+`POST /v2/case-viewer/cases/{id}/segment` asks `SegmentationService` to run
 SwinUNETR once per case (one job at a time), stores the mask in the
-`CaseStore`, and returns NCR/ED/ET volumes. `GET .../volume?type=pred` then
-streams the mask as NIfTI. Both are process-wide singletons provided by the
+`CaseStore`, and returns the predicted region volumes. `GET .../volume?type=pred`
+then streams the mask as NIfTI. Both are process-wide singletons provided by the
 composition root. Model output channels are nested regions (TC, WT, ET) and are
 decoded to BraTS labels by painting WT as ED (2), then TC as NCR (1), then ET
 (4).
 
+Region volumes have one JSON shape in v2: `volumes_cm3` keyed by region code
+(`NCR`, `ED`, `ET`) plus `total_cm3`, rounded to one voxel (0.001 cm3). The case
+list (`GET /v2/case-viewer/cases`) uses it for the expert masks and the
+segment response uses it for the model mask, so both sides compare field by
+field. `GET /case-viewer/cases` (lowercase keys, total inside) and
+`POST /case-viewer/cases/{id}/segment` remain as deprecated routes; the NIfTI
+volume and PNG slice routes carry no volumes and have one version under
+`/case-viewer`.
+
 ```mermaid
 sequenceDiagram
     participant UI as CaseViewer (niivue)
-    participant Router as /case-viewer router
+    participant Router as case-viewer routers
     participant Seg as SegmentationService
     participant Store as CaseStore
     participant Model as SwinUNETRSegmentor
-    UI->>Router: POST /cases/{id}/segment
+    UI->>Router: POST /v2/case-viewer/cases/{id}/segment
     Router->>Seg: segment_case(id)
     Seg->>Seg: take the lock: one job at a time
     Seg->>Store: get_mask(id)
@@ -450,9 +459,9 @@ sequenceDiagram
         Model-->>Seg: mask, affine, seconds
         Seg->>Store: put_mask(id, mask, affine, seconds)
     end
-    Seg-->>Router: SegmentationResult (NCR, ED, ET in cm3)
-    Router-->>UI: 200 volumes
-    UI->>Router: GET /cases/{id}/volume?type=pred
+    Seg-->>Router: SegmentationResult (volumes_cm3, total_cm3)
+    Router-->>UI: 200 volumes_cm3 + total_cm3
+    UI->>Router: GET /case-viewer/cases/{id}/volume?type=pred
     Router-->>UI: mask as NIfTI bytes
 ```
 

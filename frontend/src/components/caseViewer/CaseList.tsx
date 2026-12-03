@@ -15,14 +15,14 @@ export function CaseList({ cases, onSelect }: CaseListProps) {
           <button className="case-tile" onClick={() => onSelect(c)}>
             <span className="case-tile-id mono">{c.case_id}</span>
             <span className="case-tile-total">
-              <span className="num">{c.volumes_cm3.total.toFixed(1)}</span> cm³
+              <span className="num">{c.total_cm3.toFixed(1)}</span> cm³
             </span>
-            <CompositionBar volumes={c.volumes_cm3} />
+            <CompositionBar volumes={c} />
             <span className="case-tile-regions">
               {REGIONS.map((r) => (
                 <span key={r.key} title={`${r.name}, cm³`}>
                   <span className={`dot dot-${r.key}`} />
-                  <span className="num">{c.volumes_cm3[r.key].toFixed(1)}</span>
+                  <span className="num">{c.volumes_cm3[r.code].toFixed(1)}</span>
                 </span>
               ))}
             </span>

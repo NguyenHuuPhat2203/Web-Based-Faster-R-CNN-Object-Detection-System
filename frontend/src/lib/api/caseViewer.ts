@@ -1,28 +1,27 @@
+import type { RegionCode } from "../regions";
 import { requestBlob, requestJson } from "./http";
 
-export interface CaseVolume {
-  ncr: number;
-  ed: number;
-  et: number;
-  total: number;
+/** Tumor volumes in cm³ per region code and in total; every v2 case-viewer body uses this shape. */
+export interface RegionVolumes {
+  volumes_cm3: Record<RegionCode, number>;
+  total_cm3: number;
 }
 
-export interface CaseViewerCase {
+export interface CaseViewerCase extends RegionVolumes {
   case_id: string;
   slices: number;
-  volumes_cm3: CaseVolume;
 }
 
-export interface SegmentationResult {
+export interface SegmentationResult extends RegionVolumes {
+  case_id: string;
   seconds: number;
-  volumes_cm3: CaseVolume;
 }
 
 export type CaseVolumeType = "t1ce" | "seg" | "pred";
 
 export async function listCaseViewerCases(): Promise<CaseViewerCase[]> {
   const data = await requestJson<{ cases: CaseViewerCase[] }>(
-    "/case-viewer/cases",
+    "/v2/case-viewer/cases",
     "Failed to fetch cases",
   );
   return data.cases;
@@ -35,16 +34,11 @@ export function getCaseViewerVolume(caseId: string, type: CaseVolumeType): Promi
   );
 }
 
-/** Run model segmentation; the server reports region volumes keyed NCR/ED/ET. */
-export async function segmentCaseViewerCase(caseId: string): Promise<SegmentationResult> {
-  const data = await requestJson<{ seconds: number; volumes_cm3: Record<string, number> }>(
-    `/case-viewer/cases/${encodeURIComponent(caseId)}/segment`,
+/** Run SwinUNETR on a case; the server keeps the mask until it restarts. */
+export function segmentCaseViewerCase(caseId: string): Promise<SegmentationResult> {
+  return requestJson<SegmentationResult>(
+    `/v2/case-viewer/cases/${encodeURIComponent(caseId)}/segment`,
     "Failed to segment case",
     { method: "POST" },
   );
-  const v = data.volumes_cm3;
-  const ncr = v.NCR ?? v.ncr ?? 0;
-  const ed = v.ED ?? v.ed ?? 0;
-  const et = v.ET ?? v.et ?? 0;
-  return { seconds: data.seconds, volumes_cm3: { ncr, ed, et, total: ncr + ed + et } };
 }

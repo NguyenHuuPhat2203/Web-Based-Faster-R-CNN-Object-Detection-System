@@ -1,4 +1,4 @@
-import type { CaseVolume, SegmentationResult } from "../../lib/api/caseViewer";
+import type { RegionVolumes, SegmentationResult } from "../../lib/api/caseViewer";
 import type { MaskSource } from "../../lib/niivueCase";
 import type { SegState } from "../../lib/useCaseViewer";
 import { Segmented } from "../Segmented";
@@ -11,7 +11,7 @@ const MASKS: { value: MaskSource; label: string }[] = [
 ];
 
 interface RegionVolumePanelProps {
-  expert: CaseVolume;
+  expert: RegionVolumes;
   maskSource: MaskSource;
   segState: SegState;
   maskBusy: boolean;
@@ -26,12 +26,11 @@ export function RegionVolumePanel({
   maskSource,
   segState,
   maskBusy,
-  predictedMetrics,
+  predictedMetrics: predicted,
   onSwitchMask,
   onRunSegmentation,
 }: RegionVolumePanelProps) {
   const busy = maskBusy || segState === "running";
-  const predicted = predictedMetrics?.volumes_cm3;
   const cell = (source: MaskSource) => (source === maskSource ? "num shown" : "num");
 
   return (
@@ -49,7 +48,7 @@ export function RegionVolumePanel({
         <p className="control-note">
           {maskSource === "expert"
             ? "Manual segmentation from the BraTS 2021 release."
-            : `Predicted by SwinUNETR in ${predictedMetrics?.seconds ?? "–"} s on the server.`}
+            : `Predicted by SwinUNETR in ${predicted?.seconds ?? "–"} s on the server.`}
         </p>
       </section>
 
@@ -73,16 +72,18 @@ export function RegionVolumePanel({
                     {r.name} <span className="muted">{r.code}</span>
                   </span>
                 </th>
-                <td className={cell("expert")}>{expert[r.key].toFixed(1)}</td>
-                {predicted && <td className={cell("predicted")}>{predicted[r.key].toFixed(1)}</td>}
+                <td className={cell("expert")}>{expert.volumes_cm3[r.code].toFixed(1)}</td>
+                {predicted && (
+                  <td className={cell("predicted")}>{predicted.volumes_cm3[r.code].toFixed(1)}</td>
+                )}
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr>
               <th scope="row">Total</th>
-              <td className={cell("expert")}>{expert.total.toFixed(1)}</td>
-              {predicted && <td className={cell("predicted")}>{predicted.total.toFixed(1)}</td>}
+              <td className={cell("expert")}>{expert.total_cm3.toFixed(1)}</td>
+              {predicted && <td className={cell("predicted")}>{predicted.total_cm3.toFixed(1)}</td>}
             </tr>
           </tfoot>
         </table>

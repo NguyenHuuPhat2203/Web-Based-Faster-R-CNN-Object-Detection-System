@@ -11,12 +11,11 @@ from collections.abc import Callable
 
 from ml.core.volumes import region_volumes_cm3, spacing_from_affine
 
-from ..domain.cases import SegmentationResult
+from ..domain.cases import SegmentationResult, rounded_volumes
 from ..domain.errors import NotFoundError, ServiceUnavailableError
 from .ports import MaskStore, Segmentor
 
 _SECONDS_DECIMALS = 1
-_VOLUME_DECIMALS = 1
 
 
 class SegmentationService:
@@ -52,13 +51,14 @@ class SegmentationService:
                 except FileNotFoundError as exc:
                     raise NotFoundError("case not found") from exc
                 entry = self._store.put_mask(case_id, mask, affine, seconds)
-        volumes = region_volumes_cm3(entry.mask, spacing_from_affine(entry.affine))
+        volumes, total = rounded_volumes(
+            region_volumes_cm3(entry.mask, spacing_from_affine(entry.affine))
+        )
         return SegmentationResult(
             case_id=case_id,
             seconds=round(entry.seconds, _SECONDS_DECIMALS),
-            volumes_cm3={
-                name: round(value, _VOLUME_DECIMALS) for name, value in volumes.items()
-            },
+            volumes_cm3=volumes,
+            total_cm3=total,
         )
 
     def _model(self) -> Segmentor:

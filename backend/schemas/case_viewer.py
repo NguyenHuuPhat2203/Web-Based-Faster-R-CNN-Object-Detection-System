@@ -1,4 +1,9 @@
-"""Pydantic schemas for the case-viewer endpoints."""
+"""Pydantic schemas for the case-viewer endpoints.
+
+Region volumes have one shape in every v2 response: ``volumes_cm3`` keyed by
+region code (``NCR``/``ED``/``ET``, as in ``ml.core.labels``) plus ``total_cm3``.
+The ``*V1Out`` models keep the deprecated ``GET /case-viewer/cases`` body.
+"""
 
 from __future__ import annotations
 
@@ -7,13 +12,12 @@ from pydantic import BaseModel
 from ..domain.cases import CaseSummary, SegmentationResult
 
 
-class CaseVolumesOut(BaseModel):
-    """Expert tumor volumes per region and in total (cm3)."""
+class RegionVolumesOut(BaseModel):
+    """Tumor volume per BraTS region in cm3, keyed by region code."""
 
-    ncr: float
-    ed: float
-    et: float
-    total: float
+    NCR: float
+    ED: float
+    ET: float
 
 
 class CaseSummaryOut(BaseModel):
@@ -21,21 +25,17 @@ class CaseSummaryOut(BaseModel):
 
     case_id: str
     slices: int
-    volumes_cm3: CaseVolumesOut
+    volumes_cm3: RegionVolumesOut
+    total_cm3: float
 
     @classmethod
     def from_domain(cls, summary: CaseSummary) -> CaseSummaryOut:
         """Present a case summary."""
-        volumes = summary.volumes_cm3
         return cls(
             case_id=summary.case_id,
             slices=summary.slices,
-            volumes_cm3=CaseVolumesOut(
-                ncr=volumes["NCR"],
-                ed=volumes["ED"],
-                et=volumes["ET"],
-                total=summary.total_cm3,
-            ),
+            volumes_cm3=RegionVolumesOut(**summary.volumes_cm3),
+            total_cm3=summary.total_cm3,
         )
 
 
@@ -43,6 +43,25 @@ class CaseListOut(BaseModel):
     """List wrapper for the sample cases."""
 
     cases: list[CaseSummaryOut]
+
+
+class SegmentationOut(BaseModel):
+    """Predicted volumes of one segmented case, shaped like ``CaseSummaryOut``."""
+
+    case_id: str
+    seconds: float
+    volumes_cm3: RegionVolumesOut
+    total_cm3: float
+
+    @classmethod
+    def from_domain(cls, result: SegmentationResult) -> SegmentationOut:
+        """Present a segmentation result."""
+        return cls(
+            case_id=result.case_id,
+            seconds=result.seconds,
+            volumes_cm3=RegionVolumesOut(**result.volumes_cm3),
+            total_cm3=result.total_cm3,
+        )
 
 
 class SliceOut(BaseModel):
@@ -54,26 +73,39 @@ class SliceOut(BaseModel):
     mask: str
 
 
-class SegmentationVolumesOut(BaseModel):
-    """Predicted tumor volume per region (cm3)."""
+class CaseVolumesV1Out(BaseModel):
+    """Deprecated v1 volumes: lowercase region keys with the total inside."""
 
-    NCR: float
-    ED: float
-    ET: float
+    ncr: float
+    ed: float
+    et: float
+    total: float
 
 
-class SegmentationOut(BaseModel):
-    """Outcome of segmenting one case."""
+class CaseSummaryV1Out(BaseModel):
+    """Deprecated v1 case summary."""
 
     case_id: str
-    seconds: float
-    volumes_cm3: SegmentationVolumesOut
+    slices: int
+    volumes_cm3: CaseVolumesV1Out
 
     @classmethod
-    def from_domain(cls, result: SegmentationResult) -> SegmentationOut:
-        """Present a segmentation result."""
+    def from_domain(cls, summary: CaseSummary) -> CaseSummaryV1Out:
+        """Present a case summary in the v1 shape."""
+        volumes = summary.volumes_cm3
         return cls(
-            case_id=result.case_id,
-            seconds=result.seconds,
-            volumes_cm3=SegmentationVolumesOut(**result.volumes_cm3),
+            case_id=summary.case_id,
+            slices=summary.slices,
+            volumes_cm3=CaseVolumesV1Out(
+                ncr=volumes["NCR"],
+                ed=volumes["ED"],
+                et=volumes["ET"],
+                total=summary.total_cm3,
+            ),
         )
+
+
+class CaseListV1Out(BaseModel):
+    """Deprecated v1 list wrapper."""
+
+    cases: list[CaseSummaryV1Out]

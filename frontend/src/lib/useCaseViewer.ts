@@ -136,11 +136,6 @@ export function useCaseViewer() {
     }
   };
 
-  const volumes =
-    selected && maskSource === "predicted" && predictedMetrics
-      ? predictedMetrics.volumes_cm3
-      : selected?.volumes_cm3;
-
   return {
     cases,
     loading,
@@ -152,7 +147,6 @@ export function useCaseViewer() {
     maskSource,
     maskBusy,
     predictedMetrics,
-    volumes,
     canvasRef,
     selectCase,
     closeCase,

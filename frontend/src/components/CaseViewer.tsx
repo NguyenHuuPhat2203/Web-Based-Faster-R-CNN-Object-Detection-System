@@ -10,7 +10,7 @@ export function CaseViewer() {
   const v = useCaseViewer();
 
   if (v.selected) {
-    const { case_id, slices, volumes_cm3 } = v.selected;
+    const { case_id, slices, total_cm3 } = v.selected;
     return (
       <div className="page">
         <header className="page-head">
@@ -20,7 +20,7 @@ export function CaseViewer() {
             </button>
             <h1 className="page-title">{case_id}</h1>
             <p className="lede">
-              {slices} axial slices with {volumes_cm3.total.toFixed(1)} cm³ of tumor in the expert
+              {slices} axial slices with {total_cm3.toFixed(1)} cm³ of tumor in the expert
               mask.
             </p>
           </div>
@@ -37,7 +37,7 @@ export function CaseViewer() {
             onSetView={v.setView}
           />
           <RegionVolumePanel
-            expert={volumes_cm3}
+            expert={v.selected}
             maskSource={v.maskSource}
             segState={v.segState}
             maskBusy={v.maskBusy}

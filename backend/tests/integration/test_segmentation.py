@@ -19,7 +19,8 @@ from backend.services.ports import Segmentor
 from backend.services.segmentation_service import SegmentationService
 
 _CASE_ID = "BraTS2021_00001"
-_SEGMENT_URL = f"/case-viewer/cases/{_CASE_ID}/segment"
+_SEGMENT_URL = f"/v2/case-viewer/cases/{_CASE_ID}/segment"
+_V1_SEGMENT_URL = f"/case-viewer/cases/{_CASE_ID}/segment"
 
 
 class _FakeSegmentor:
@@ -63,7 +64,7 @@ def test_segment_requires_auth(client: TestClient, case_root) -> None:
 def test_segment_returns_volumes_once(
     client: TestClient, auth_headers: dict[str, str], case_root
 ) -> None:
-    """Segmentation returns region volumes and reuses the stored mask."""
+    """Segmentation returns region volumes with their total and reuses the mask."""
     first = client.post(_SEGMENT_URL, headers=auth_headers)
     second = client.post(_SEGMENT_URL, headers=auth_headers)
 
@@ -72,8 +73,20 @@ def test_segment_returns_volumes_once(
     assert body["case_id"] == _CASE_ID
     # 10 mm voxels -> 1 cm3 each: NCR 4, ED 25, ET 4
     assert body["volumes_cm3"] == {"NCR": 4.0, "ED": 25.0, "ET": 4.0}
+    assert body["total_cm3"] == 33.0
     assert second.json() == body
     assert _FakeSegmentor.calls == 1
+
+
+def test_v1_segment_alias_returns_the_v2_body(
+    client: TestClient, auth_headers: dict[str, str], case_root
+) -> None:
+    """The deprecated v1 route answers with the same body as v2."""
+    v1 = client.post(_V1_SEGMENT_URL, headers=auth_headers)
+    v2 = client.post(_SEGMENT_URL, headers=auth_headers)
+
+    assert v1.status_code == 200
+    assert v1.json() == v2.json()
 
 
 def test_segment_missing_case_404(
@@ -81,7 +94,7 @@ def test_segment_missing_case_404(
 ) -> None:
     """Unknown case returns 404."""
     response = client.post(
-        "/case-viewer/cases/BraTS2021_99999/segment", headers=auth_headers
+        "/v2/case-viewer/cases/BraTS2021_99999/segment", headers=auth_headers
     )
     assert response.status_code == 404
 
