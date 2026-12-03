@@ -10,12 +10,12 @@ class TestReport:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
     ) -> None:
         """Generate a PDF report for a stored scan."""
         client.post(
             "/predict",
-            files={"file": ("scan.png", test_image_bytes, "image/png")},
+            files={"file": ("scan.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
         list_response = client.get("/images", headers=auth_headers)
@@ -24,4 +24,8 @@ class TestReport:
         response = client.get(f"/images/{image_id}/report", headers=auth_headers)
         assert response.status_code == 200
         assert response.headers["content-type"] == "application/pdf"
+        assert (
+            f"filename=IMG-{image_id:06d}-report.pdf"
+            in response.headers["content-disposition"]
+        )
         assert response.content.startswith(b"%PDF")

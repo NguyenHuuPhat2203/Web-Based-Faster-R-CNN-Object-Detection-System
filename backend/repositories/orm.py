@@ -29,7 +29,7 @@ from ..domain.entities import (
     MAX_EMAIL_LENGTH,
     MAX_USERNAME_LENGTH,
     Detection,
-    Image,
+    Scan,
     User,
 )
 
@@ -149,7 +149,7 @@ class RevokedToken:
 mapper_registry.map_imperatively(User, users)
 mapper_registry.map_imperatively(Detection, detections)
 mapper_registry.map_imperatively(
-    Image,
+    Scan,
     images,
     properties={
         "detections": relationship(

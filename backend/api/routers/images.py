@@ -1,54 +1,57 @@
-"""Image history and report HTTP routes."""
+"""Scan history and report HTTP routes."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter
 from fastapi.responses import FileResponse, Response
 
-from ...schemas.image import ImageList, ImageOut
-from ..dependencies import CurrentUser, ImageServiceDep, ReportServiceDep
+from ...schemas.scan import ScanListOut, ScanOut
+from ..dependencies import CurrentUserDep, ReportServiceDep, ScanServiceDep
 
 router = APIRouter(prefix="/images", tags=["images"])
 
 
-@router.get("", response_model=ImageList)
-def list_images(current_user: CurrentUser, images: ImageServiceDep) -> ImageList:
-    """List all active images for the authenticated user."""
-    scans = images.list_for_user(current_user)
-    return ImageList(images=[ImageOut.model_validate(scan) for scan in scans])
+@router.get("", response_model=ScanListOut)
+def list_scans(current_user: CurrentUserDep, scans: ScanServiceDep) -> ScanListOut:
+    """List all active scans for the authenticated user."""
+    return ScanListOut(
+        images=[
+            ScanOut.model_validate(scan) for scan in scans.list_for_user(current_user)
+        ]
+    )
 
 
 @router.get("/{image_id}", response_class=FileResponse)
-def get_image(
-    image_id: int, current_user: CurrentUser, images: ImageServiceDep
+def get_scan_file(
+    image_id: int, current_user: CurrentUserDep, scans: ScanServiceDep
 ) -> FileResponse:
-    """Return the stored image file for an owned image."""
-    image = images.get_owned_image(current_user, image_id)
-    return FileResponse(str(image.filepath), media_type=str(image.mime_type))
+    """Return the stored image file for an owned scan."""
+    scan = scans.get_owned_scan(current_user, image_id)
+    return FileResponse(str(scan.filepath), media_type=str(scan.mime_type))
 
 
 @router.delete("/{image_id}")
-def delete_image(
-    image_id: int, current_user: CurrentUser, images: ImageServiceDep
+def delete_scan(
+    image_id: int, current_user: CurrentUserDep, scans: ScanServiceDep
 ) -> dict[str, str]:
-    """Soft-delete an owned image."""
-    images.soft_delete(current_user, image_id)
-    return {"message": "Image deleted"}
+    """Soft-delete an owned scan."""
+    scans.soft_delete(current_user, image_id)
+    return {"message": "Scan deleted"}
 
 
 @router.get("/{image_id}/report", response_class=Response)
 def generate_report(
     image_id: int,
-    current_user: CurrentUser,
-    images: ImageServiceDep,
+    current_user: CurrentUserDep,
+    scans: ScanServiceDep,
     reports: ReportServiceDep,
 ) -> Response:
-    """Generate a PDF report for an owned detection result."""
-    image = images.get_owned_image(current_user, image_id)
+    """Generate a PDF report for an owned scan."""
+    scan = scans.get_owned_scan(current_user, image_id)
     return Response(
-        content=reports.generate(image),
+        content=reports.generate(scan),
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f"attachment; filename=report-{image.id}.pdf",
+            "Content-Disposition": f"attachment; filename={scan.number}-report.pdf",
         },
     )

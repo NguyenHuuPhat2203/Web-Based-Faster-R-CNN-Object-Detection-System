@@ -65,8 +65,8 @@ class Detection:
 
 
 @dataclass(eq=False, kw_only=True)
-class Image:
-    """An uploaded scan, where its file lives, and what the model found."""
+class Scan:
+    """An uploaded MRI image, where its file lives, and what the model found."""
 
     id: int = field(init=False)
     user_id: int
@@ -84,6 +84,11 @@ class Image:
     model_version: str | None = None
     threshold: float | None = None
     detections: list[Detection] = field(default_factory=list)
+
+    @property
+    def number(self) -> str:
+        """The scan's display number, e.g. ``IMG-000001``."""
+        return f"IMG-{self.id:06d}"
 
     @property
     def confirmed_detections(self) -> list[Detection]:

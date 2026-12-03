@@ -13,7 +13,7 @@ from PIL import Image as PILImage
 
 from ..domain.errors import PayloadTooLargeError, ValidationError
 from ..services.prediction_service import ImageUpload
-from .dependencies import AppSettings
+from .dependencies import SettingsDep
 
 _CHUNK_BYTES = 64 * 1024
 # MRI slices are ~512 px; a pixel cap stops small files that decode to huge
@@ -80,7 +80,7 @@ async def read_image_upload(file: UploadStream, *, max_size_mb: int) -> bytes:
 
 
 async def image_upload(
-    file: Annotated[UploadFile, File(...)], settings: AppSettings
+    file: Annotated[UploadFile, File(...)], settings: SettingsDep
 ) -> ImageUpload:
     """FastAPI dependency: the request's ``file`` field, validated."""
     contents = await read_image_upload(file, max_size_mb=settings.max_upload_size_mb)

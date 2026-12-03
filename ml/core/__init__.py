@@ -7,7 +7,7 @@ from ml.core.constants import (
     FASTER_RCNN_NUM_CLASSES,
     YOLO_MODEL_VERSION,
 )
-from ml.core.entities import Detection, InferenceResult, Scan
+from ml.core.entities import Detection, InferenceResult
 from ml.core.postprocess import RawDetections
 
 __all__ = [
@@ -19,5 +19,4 @@ __all__ = [
     "Detection",
     "InferenceResult",
     "RawDetections",
-    "Scan",
 ]

@@ -59,7 +59,7 @@ def test_expert_segmentation_reads_labels_and_spacing(
 
     assert expert.slices == 4
     assert expert.spacing == (1.0, 1.0, 1.0)
-    assert int(np.count_nonzero(expert.seg == 2)) == 25
+    assert int(np.count_nonzero(expert.labels == 2)) == 25
     assert store.expert_segmentation("BraTS2021_00001") is expert
 
 

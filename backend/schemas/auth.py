@@ -60,7 +60,7 @@ class LoginRequest(BaseModel):
     password: str
 
 
-class TokenResponse(BaseModel):
+class TokenPairOut(BaseModel):
     """Access and refresh token pair."""
 
     access_token: str
@@ -92,7 +92,7 @@ class UserOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class UserWithTokens(UserOut):
+class UserWithTokensOut(UserOut):
     """User profile returned alongside issued tokens."""
 
     access_token: str
@@ -113,7 +113,7 @@ class PasswordChangeRequest(BaseModel):
     new_password: NewPassword
 
 
-class UserStats(BaseModel):
+class UserStatsOut(BaseModel):
     """Aggregated scan statistics for a user."""
 
     total_scans: int

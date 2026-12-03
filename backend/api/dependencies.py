@@ -30,29 +30,29 @@ from ..domain.entities import User
 from ..domain.errors import UnauthorizedError
 from ..pipeline.adapters import FasterRCNNAdapter, YoloAdapter
 from ..pipeline.inference import InferenceEngine, ModelAdapter
-from ..repositories.image_repository import ImageRepository
+from ..repositories.scan_repository import ScanRepository
 from ..repositories.token_repository import TokenRepository
 from ..repositories.user_repository import UserRepository
 from ..services.auth_service import AuthService
 from ..services.case_viewer_service import CaseViewerService
 from ..services.google_auth_service import GoogleAuthService
-from ..services.image_service import ImageService
 from ..services.ports import Detector
 from ..services.prediction_service import PredictionService
 from ..services.report_service import ReportService
 from ..services.scan_persistence_service import ScanPersistenceService
+from ..services.scan_service import ScanService
 from ..services.segmentation_service import SegmentationService
 from ..services.session_service import SessionService
 from ..services.stats_service import StatsService
 from ..services.user_service import UserService
 
-DbSession = Annotated[Session, Depends(get_db)]
-AppSettings = Annotated[Settings, Depends(get_settings)]
+DbSessionDep = Annotated[Session, Depends(get_db)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_session_service(db: DbSession, settings: AppSettings) -> SessionService:
+def get_session_service(db: DbSessionDep, settings: SettingsDep) -> SessionService:
     """Build the JWT session service for one request."""
     codec = JwtCodec(
         secret_key=settings.secret_key,
@@ -66,18 +66,18 @@ def get_session_service(db: DbSession, settings: AppSettings) -> SessionService:
 SessionServiceDep = Annotated[SessionService, Depends(get_session_service)]
 
 
-def get_auth_service(db: DbSession, sessions: SessionServiceDep) -> AuthService:
+def get_auth_service(db: DbSessionDep, sessions: SessionServiceDep) -> AuthService:
     """Build the local registration and login service."""
     return AuthService(UserRepository(db), sessions, BcryptPasswordHasher())
 
 
-def get_user_service(db: DbSession, sessions: SessionServiceDep) -> UserService:
+def get_user_service(db: DbSessionDep, sessions: SessionServiceDep) -> UserService:
     """Build the profile and password service."""
     return UserService(UserRepository(db), sessions, BcryptPasswordHasher())
 
 
 def get_google_auth_service(
-    db: DbSession, sessions: SessionServiceDep, settings: AppSettings
+    db: DbSessionDep, sessions: SessionServiceDep, settings: SettingsDep
 ) -> GoogleAuthService:
     """Build the Google sign-in service."""
     google = GoogleOAuthClient(
@@ -114,7 +114,7 @@ def get_current_user(
     return sessions.authenticate(credentials.credentials)
 
 
-CurrentUser = Annotated[User, Depends(get_current_user)]
+CurrentUserDep = Annotated[User, Depends(get_current_user)]
 
 
 @lru_cache(maxsize=1)
@@ -137,17 +137,17 @@ def enforce_auth_rate_limit(
     limiter.hit(request.client.host if request.client is not None else "unknown")
 
 
-AuthRateLimit = Annotated[None, Depends(enforce_auth_rate_limit)]
+AuthRateLimitDep = Annotated[None, Depends(enforce_auth_rate_limit)]
 
 
-def get_image_service(db: DbSession) -> ImageService:
+def get_scan_service(db: DbSessionDep) -> ScanService:
     """Build the scan history service."""
-    return ImageService(ImageRepository(db))
+    return ScanService(ScanRepository(db))
 
 
-def get_stats_service(db: DbSession) -> StatsService:
+def get_stats_service(db: DbSessionDep) -> StatsService:
     """Build the dashboard statistics service."""
-    return StatsService(ImageRepository(db))
+    return StatsService(ScanRepository(db))
 
 
 def get_report_service() -> ReportService:
@@ -157,18 +157,15 @@ def get_report_service() -> ReportService:
 
 @lru_cache(maxsize=1)
 def get_detectors() -> Mapping[str, Detector]:
-    """Return the served models by ``model_type``, default first (registry).
+    """Return the served models by ``model_type``, default first.
 
     Serving another model means adding its adapter here; routes and services
     stay unchanged. Each adapter loads its model on first use and keeps it.
     """
     settings = get_settings()
     adapters: tuple[ModelAdapter, ...] = (
-        FasterRCNNAdapter(
-            safetensors_path=settings.faster_rcnn_safetensors,
-            checkpoint_path=settings.faster_rcnn_checkpoint,
-        ),
-        YoloAdapter(settings.yolo_checkpoint),
+        FasterRCNNAdapter(settings.faster_rcnn_weights),
+        YoloAdapter(settings.yolo_weights),
     )
     return {adapter.model_type: InferenceEngine(adapter) for adapter in adapters}
 
@@ -177,16 +174,16 @@ DetectorsDep = Annotated[Mapping[str, Detector], Depends(get_detectors)]
 
 
 def get_prediction_service(
-    db: DbSession, settings: AppSettings, detectors: DetectorsDep
+    db: DbSessionDep, settings: SettingsDep, detectors: DetectorsDep
 ) -> PredictionService:
     """Build the inference + persistence service."""
     persistence = ScanPersistenceService(
-        ImageRepository(db), ScanFileStorage(settings.upload_dir)
+        ScanRepository(db), ScanFileStorage(settings.upload_dir)
     )
     return PredictionService(detectors, persistence)
 
 
-ImageServiceDep = Annotated[ImageService, Depends(get_image_service)]
+ScanServiceDep = Annotated[ScanService, Depends(get_scan_service)]
 StatsServiceDep = Annotated[StatsService, Depends(get_stats_service)]
 ReportServiceDep = Annotated[ReportService, Depends(get_report_service)]
 PredictionServiceDep = Annotated[PredictionService, Depends(get_prediction_service)]

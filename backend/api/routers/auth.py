@@ -14,18 +14,18 @@ from ...schemas.auth import (
     ProfileUpdateRequest,
     RefreshRequest,
     RegisterRequest,
-    TokenResponse,
+    TokenPairOut,
     UserOut,
-    UserStats,
-    UserWithTokens,
+    UserStatsOut,
+    UserWithTokensOut,
 )
 from ..dependencies import (
-    AppSettings,
-    AuthRateLimit,
+    AuthRateLimitDep,
     AuthServiceDep,
-    CurrentUser,
+    CurrentUserDep,
     GoogleAuthServiceDep,
     SessionServiceDep,
+    SettingsDep,
     StatsServiceDep,
     UserServiceDep,
 )
@@ -36,18 +36,18 @@ def _user_out(user: User) -> UserOut:
     return UserOut.model_validate(user)
 
 
-def _signed_in(session: SignedIn) -> UserWithTokens:
+def _signed_in(session: SignedIn) -> UserWithTokensOut:
     """Present a new session: the profile plus its token pair."""
-    return UserWithTokens(
+    return UserWithTokensOut(
         **_user_out(session.user).model_dump(),
         access_token=session.tokens.access_token,
         refresh_token=session.tokens.refresh_token,
     )
 
 
-def _token_pair(tokens: TokenPair) -> TokenResponse:
+def _token_pair(tokens: TokenPair) -> TokenPairOut:
     """Present a rotated token pair."""
-    return TokenResponse(
+    return TokenPairOut(
         access_token=tokens.access_token, refresh_token=tokens.refresh_token
     )
 
@@ -59,18 +59,18 @@ OAUTH_COOKIE_PATH = "/auth/google"
 OAUTH_COOKIE_MAX_AGE_SECONDS = 600
 
 
-@router.post("/register", response_model=UserWithTokens)
+@router.post("/register", response_model=UserWithTokensOut)
 def register(
-    body: RegisterRequest, auth: AuthServiceDep, _rate_limit: AuthRateLimit
-) -> UserWithTokens:
+    body: RegisterRequest, auth: AuthServiceDep, _rate_limit: AuthRateLimitDep
+) -> UserWithTokensOut:
     """Register a new local user account."""
     return _signed_in(auth.register(body.email, body.username, body.password))
 
 
-@router.post("/login", response_model=UserWithTokens)
+@router.post("/login", response_model=UserWithTokensOut)
 def login(
-    body: LoginRequest, auth: AuthServiceDep, _rate_limit: AuthRateLimit
-) -> UserWithTokens:
+    body: LoginRequest, auth: AuthServiceDep, _rate_limit: AuthRateLimitDep
+) -> UserWithTokensOut:
     """Authenticate a local user and issue tokens."""
     return _signed_in(auth.login(body.email, body.password))
 
@@ -84,38 +84,38 @@ def logout(body: LogoutRequest, sessions: SessionServiceDep) -> dict[str, str]:
 
 @router.post("/logout-all")
 def logout_all(
-    current_user: CurrentUser, sessions: SessionServiceDep
+    current_user: CurrentUserDep, sessions: SessionServiceDep
 ) -> dict[str, str]:
     """Revoke every outstanding session of the authenticated user."""
     sessions.revoke_all(current_user)
     return {"message": "Logged out of all sessions"}
 
 
-@router.post("/refresh", response_model=TokenResponse)
-def refresh(body: RefreshRequest, sessions: SessionServiceDep) -> TokenResponse:
+@router.post("/refresh", response_model=TokenPairOut)
+def refresh(body: RefreshRequest, sessions: SessionServiceDep) -> TokenPairOut:
     """Rotate a refresh token into a new token pair."""
     return _token_pair(sessions.refresh(body.refresh_token))
 
 
 @router.get("/me", response_model=UserOut)
-def me(current_user: CurrentUser) -> UserOut:
+def me(current_user: CurrentUserDep) -> UserOut:
     """Return the authenticated user's profile."""
     return _user_out(current_user)
 
 
 @router.put("/profile", response_model=UserOut)
 def update_profile(
-    body: ProfileUpdateRequest, current_user: CurrentUser, users: UserServiceDep
+    body: ProfileUpdateRequest, current_user: CurrentUserDep, users: UserServiceDep
 ) -> UserOut:
     """Update the authenticated user's profile."""
     user = users.update_profile(current_user, username=body.username, email=body.email)
     return _user_out(user)
 
 
-@router.put("/password", response_model=TokenResponse)
+@router.put("/password", response_model=TokenPairOut)
 def change_password(
-    body: PasswordChangeRequest, current_user: CurrentUser, users: UserServiceDep
-) -> TokenResponse:
+    body: PasswordChangeRequest, current_user: CurrentUserDep, users: UserServiceDep
+) -> TokenPairOut:
     """Change the authenticated user's password and rotate every session."""
     tokens = users.change_password(
         current_user,
@@ -125,18 +125,18 @@ def change_password(
     return _token_pair(tokens)
 
 
-@router.get("/stats", response_model=UserStats)
-def user_stats(current_user: CurrentUser, stats: StatsServiceDep) -> UserStats:
+@router.get("/stats", response_model=UserStatsOut)
+def user_stats(current_user: CurrentUserDep, stats: StatsServiceDep) -> UserStatsOut:
     """Return aggregated scan statistics for the authenticated user."""
-    return UserStats.model_validate(stats.get_user_stats(current_user))
+    return UserStatsOut.model_validate(stats.get_user_stats(current_user))
 
 
 @router.get("/google")
 def google_login(
     response: Response,
     google: GoogleAuthServiceDep,
-    settings: AppSettings,
-    _rate_limit: AuthRateLimit,
+    settings: SettingsDep,
+    _rate_limit: AuthRateLimitDep,
 ) -> dict[str, str]:
     """Start Google OAuth: return the consent URL and set the transaction cookie."""
     start = google.start()
@@ -158,7 +158,7 @@ def google_callback(
     state: str,
     request: Request,
     google: GoogleAuthServiceDep,
-    _rate_limit: AuthRateLimit,
+    _rate_limit: AuthRateLimitDep,
 ) -> RedirectResponse:
     """Finish Google OAuth and redirect to the frontend with application tokens."""
     redirect_url = google.finish(

@@ -1,4 +1,4 @@
-"""Brain Tumor Detector FastAPI application entry point (app factory)."""
+"""NeuroScan FastAPI application entry point (app factory)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ _ROUTERS = (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Create the upload root and purge expired token blacklist rows."""
+    """Create the upload root and purge expired revoked-token rows."""
     get_settings().upload_dir.mkdir(parents=True, exist_ok=True)
     with database.SessionLocal() as db:
         TokenRepository(db).purge_expired()
@@ -39,7 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_structlog(json_logs=True)
 
-    app = FastAPI(title="Brain Tumor Detector", lifespan=lifespan)
+    app = FastAPI(title="NeuroScan", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

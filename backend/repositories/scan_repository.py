@@ -1,4 +1,4 @@
-"""Data-access layer for image and detection records."""
+"""Data-access layer for scan and detection records."""
 
 from __future__ import annotations
 
@@ -6,29 +6,29 @@ from datetime import datetime
 
 from sqlalchemy import func, select
 
-from ..domain.entities import Image
+from ..domain.entities import Scan
 from .base import Repository
 from .orm import detections, images
 
 _ACTIVE = ~images.c.deleted
 
 
-class ImageRepository(Repository[Image]):
-    """Repository for ``Image`` and ``Detection`` persistence operations."""
+class ScanRepository(Repository[Scan]):
+    """Repository for ``Scan`` and ``Detection`` persistence operations."""
 
-    model = Image
+    model = Scan
 
-    def list_for_user(self, user_id: int) -> list[Image]:
-        """Return non-deleted images for a user ordered by upload time."""
+    def list_for_user(self, user_id: int) -> list[Scan]:
+        """Return non-deleted scans for a user ordered by upload time."""
         query = (
-            select(Image)
+            select(Scan)
             .where(images.c.user_id == user_id, _ACTIVE)
             .order_by(images.c.uploaded_at.desc())
         )
         return list(self._db.scalars(query))
 
     def count_active(self, user_id: int, *, since: datetime | None = None) -> int:
-        """Count a user's non-deleted images, optionally uploaded since ``since``."""
+        """Count a user's non-deleted scans, optionally uploaded since ``since``."""
         query = (
             select(func.count())
             .select_from(images)

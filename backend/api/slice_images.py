@@ -48,5 +48,5 @@ def render_slice(case_slice: CaseSlice) -> SliceOut:
         slice_index=case_slice.slice_index,
         slices=case_slice.slices,
         base=_encode_png(_base_to_gray(case_slice.base)),
-        mask=_encode_png(_mask_to_rgba(case_slice.seg)),
+        mask=_encode_png(_mask_to_rgba(case_slice.labels)),
     )

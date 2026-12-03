@@ -97,9 +97,9 @@ def test_get_slice_returns_arrays_and_clamps(tmp_path, viewer) -> None:
     floor = viewer.get_slice(_CASE, -5)
 
     assert (middle.slice_index, middle.slices) == (1, 4)
-    assert middle.base.shape == middle.seg.shape == (8, 8)
+    assert middle.base.shape == middle.labels.shape == (8, 8)
     assert middle.base.max() == 200
-    assert int(np.count_nonzero(middle.seg == 1)) == 9
+    assert int(np.count_nonzero(middle.labels == 1)) == 9
     assert clamped.slice_index == 3
     assert floor.slice_index == 0
 

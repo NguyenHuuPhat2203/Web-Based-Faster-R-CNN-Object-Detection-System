@@ -25,7 +25,7 @@ _CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _CASE_NOT_FOUND = "case not found"
 # ponytail: LRU of 8 parsed segmentations (~9 MB each for 240x240x155);
 # raise it if the viewer is used with many cases concurrently.
-_PARSED_CASES_CACHED = 8
+_PARSED_CASE_CACHE_SIZE = 8
 
 
 def _find_case_file(directory: Path, suffix: str) -> Path:
@@ -46,7 +46,7 @@ class CaseStore:
     def __init__(self, root: Path) -> None:
         """Serve the cases found under ``root``."""
         self._root = Path(root).resolve()
-        self._load_case = lru_cache(maxsize=_PARSED_CASES_CACHED)(self._read_case)
+        self._load_case = lru_cache(maxsize=_PARSED_CASE_CACHE_SIZE)(self._read_case)
         self._predicted: dict[str, PredictedMask] = {}
 
     def case_dir(self, case_id: str) -> Path:
@@ -125,7 +125,7 @@ class CaseStore:
             seg_image = nib.Nifti1Image.from_filename(path)
             zooms = seg_image.header.get_zooms()
             return ExpertSegmentation(
-                seg=np.asarray(seg_image.dataobj, dtype=np.uint8),
+                labels=np.asarray(seg_image.dataobj, dtype=np.uint8),
                 spacing=(float(zooms[0]), float(zooms[1]), float(zooms[2])),
             )
         except (OSError, EOFError, ValueError, ImageFileError) as exc:

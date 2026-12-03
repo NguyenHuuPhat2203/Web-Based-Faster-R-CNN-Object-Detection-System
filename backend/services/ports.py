@@ -23,7 +23,7 @@ from ..domain.auth import (
     TokenType,
 )
 from ..domain.cases import ExpertSegmentation, PredictedMask, SourceVolumeKind
-from ..domain.entities import Image, User
+from ..domain.entities import Scan, User
 from ..domain.inference import ModelInfo
 from ..domain.reports import ScanReport
 
@@ -65,23 +65,23 @@ class RevokedTokenStore(Protocol):
 
 
 class ScanHistory(Protocol):
-    """A user's stored scans; implemented by ``ImageRepository``."""
+    """A user's stored scans; implemented by ``ScanRepository``."""
 
-    def get(self, entity_id: int) -> Image | None:
+    def get(self, entity_id: int) -> Scan | None:
         """Return the scan with this id, or None."""
         ...
 
-    def list_for_user(self, user_id: int) -> list[Image]:
+    def list_for_user(self, user_id: int) -> list[Scan]:
         """Return the user's non-deleted scans, newest first."""
         ...
 
-    def save(self, image: Image, /) -> Image:
+    def save(self, scan: Scan, /) -> Scan:
         """Persist changes to a scan, e.g. a soft delete."""
         ...
 
 
 class ScanCounter(Protocol):
-    """Dashboard counts; implemented by ``ImageRepository``."""
+    """Dashboard counts; implemented by ``ScanRepository``."""
 
     def count_active(self, user_id: int, *, since: datetime | None = None) -> int:
         """Count the user's non-deleted scans, optionally since a time."""
@@ -93,9 +93,9 @@ class ScanCounter(Protocol):
 
 
 class ScanWriter(Protocol):
-    """Where new scans are recorded; implemented by ``ImageRepository``."""
+    """Where new scans are recorded; implemented by ``ScanRepository``."""
 
-    def add(self, image: Image, /) -> Image:
+    def add(self, scan: Scan, /) -> Scan:
         """Persist a scan and its detections in one transaction."""
         ...
 

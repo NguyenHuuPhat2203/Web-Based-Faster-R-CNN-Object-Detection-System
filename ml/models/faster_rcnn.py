@@ -15,7 +15,7 @@ from ml.core.device import get_device
 
 logger = structlog.get_logger(__name__)
 
-# Training checkpoints may wrap the weights under one of these keys.
+# Training checkpoints (``.pth``) may wrap the weights under one of these keys.
 _WRAPPER_KEYS = ("state_dict", "model")
 
 
@@ -30,7 +30,7 @@ def create_faster_rcnn(
         num_classes: Number of classes including background.
         pretrained: When True, start from COCO detection weights (training).
             When False, build an uninitialised network without downloading
-            any weights (serving, tests): the checkpoint supplies every tensor.
+            any weights (serving, tests): the weights file supplies every tensor.
 
     Returns:
         Model with replaced predictor head.
@@ -49,23 +49,23 @@ def create_faster_rcnn(
 
 
 def read_state_dict(
-    checkpoint_path: Path, device: torch.device | str = "cpu"
+    weights_path: Path, device: torch.device | str = "cpu"
 ) -> dict[str, torch.Tensor]:
     """Read ``.safetensors`` or ``.pth`` weights into a flat state dict.
 
     Args:
-        checkpoint_path: Path to the weight file.
+        weights_path: Path to the weights file.
         device: Map location for the tensors.
 
     Returns:
         Parameter name to tensor mapping, unwrapped from ``state_dict`` /
         ``model`` keys that training checkpoints may add.
     """
-    if checkpoint_path.suffix.lower() == ".safetensors":
+    if weights_path.suffix.lower() == ".safetensors":
         from safetensors.torch import load_file
 
-        return load_file(str(checkpoint_path), device=str(device))
-    state = torch.load(checkpoint_path, map_location=device, weights_only=True)
+        return load_file(str(weights_path), device=str(device))
+    state = torch.load(weights_path, map_location=device, weights_only=True)
     for key in _WRAPPER_KEYS:
         if isinstance(state, dict) and key in state:
             state = state[key]
@@ -74,42 +74,40 @@ def read_state_dict(
 
 def load_state_dict(
     model: torch.nn.Module,
-    checkpoint_path: Path,
+    weights_path: Path,
     device: torch.device | None = None,
 ) -> torch.nn.Module:
     """Load weights from ``.safetensors`` or ``.pth`` into ``model``.
 
     Args:
         model: Target module.
-        checkpoint_path: Path to weight file.
+        weights_path: Path to the weights file.
         device: Map location for tensors.
 
     Returns:
         Model with loaded weights.
 
     Raises:
-        RuntimeError: If checkpoint keys or shapes do not match the model.
+        RuntimeError: If weight keys or shapes do not match the model.
     """
-    state = read_state_dict(checkpoint_path, device or get_device())
+    state = read_state_dict(weights_path, device or get_device())
     model.load_state_dict(state, strict=True)
-    logger.info("loaded_faster_rcnn_weights", path=str(checkpoint_path))
+    logger.info("loaded_faster_rcnn_weights", path=str(weights_path))
     return model
 
 
 def load_faster_rcnn(
     *,
-    checkpoint_path: Path | None = None,
-    safetensors_path: Path | None = None,
+    weights_path: Path,
     num_classes: int = FASTER_RCNN_NUM_CLASSES,
     device: torch.device | None = None,
 ) -> torch.nn.Module:
-    """Create and load a Faster R-CNN from local safetensors or ``.pth``.
+    """Create and load a Faster R-CNN from a ``.safetensors`` or ``.pth`` file.
 
     Every call builds a new module; long-lived callers keep the one they load.
 
     Args:
-        checkpoint_path: Legacy ``.pth`` path.
-        safetensors_path: Preferred ``.safetensors`` path (registry/local).
+        weights_path: Weights file to load.
         num_classes: Classes including background.
         device: Target device.
 
@@ -117,13 +115,10 @@ def load_faster_rcnn(
         Eval-mode model on ``device``.
 
     Raises:
-        FileNotFoundError: If neither safetensors nor a local ``.pth`` exists.
+        FileNotFoundError: If ``weights_path`` is not a file.
     """
-    weights_path = next(
-        (p for p in (safetensors_path, checkpoint_path) if p and p.is_file()), None
-    )
-    if weights_path is None:
-        raise FileNotFoundError("Faster R-CNN weights not found")
+    if not weights_path.is_file():
+        raise FileNotFoundError(f"Faster R-CNN weights not found: {weights_path}")
     device = device or get_device()
     model = create_faster_rcnn(num_classes=num_classes, pretrained=False)
     load_state_dict(model, weights_path, device=device)

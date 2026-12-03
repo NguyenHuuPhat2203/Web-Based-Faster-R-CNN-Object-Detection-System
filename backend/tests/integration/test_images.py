@@ -1,10 +1,10 @@
-"""Integration tests for image CRUD endpoints."""
+"""Integration tests for scan history endpoints."""
 
 from fastapi.testclient import TestClient
 
 
 class TestImages:
-    """Tests for image listing and deletion."""
+    """Tests for scan listing and deletion."""
 
     def test_list_empty(self, client: TestClient, auth_headers: dict[str, str]) -> None:
         """Return an empty list before any uploads."""
@@ -16,12 +16,12 @@ class TestImages:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
     ) -> None:
         """Persist uploads through prediction and list them afterward."""
         client.post(
             "/predict",
-            files={"file": ("scan.png", test_image_bytes, "image/png")},
+            files={"file": ("scan.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
 
@@ -35,12 +35,12 @@ class TestImages:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
     ) -> None:
-        """Soft-delete an owned image."""
+        """Soft-delete an owned scan."""
         client.post(
             "/predict",
-            files={"file": ("scan.png", test_image_bytes, "image/png")},
+            files={"file": ("scan.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
 
@@ -57,12 +57,12 @@ class TestImages:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
     ) -> None:
-        """Prevent cross-user image deletion."""
+        """Prevent cross-user scan deletion."""
         client.post(
             "/predict",
-            files={"file": ("scan.png", test_image_bytes, "image/png")},
+            files={"file": ("scan.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
 
@@ -92,12 +92,12 @@ class TestImages:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
     ) -> None:
         """Uploads are served only through the authenticated image route."""
         client.post(
             "/predict",
-            files={"file": ("scan.png", test_image_bytes, "image/png")},
+            files={"file": ("scan.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
         listed = client.get("/images", headers=auth_headers).json()["images"][0]

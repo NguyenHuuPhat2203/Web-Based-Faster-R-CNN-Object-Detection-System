@@ -21,7 +21,7 @@ def _summarize(case_id: str, expert: ExpertSegmentation) -> CaseSummary:
     """Per-region expert volumes in cm3, rounded for display, with their total."""
     volumes = {
         name: round(value, _VOLUME_DECIMALS)
-        for name, value in region_volumes_cm3(expert.seg, expert.spacing).items()
+        for name, value in region_volumes_cm3(expert.labels, expert.spacing).items()
     }
     return CaseSummary(
         case_id=case_id,
@@ -78,7 +78,7 @@ class CaseViewerService:
             slice_index=z,
             slices=expert.slices,
             base=self._cases.base_slice(case_id, z),
-            seg=expert.seg[..., z],
+            labels=expert.labels[..., z],
         )
 
     def _summary(self, case_id: str) -> CaseSummary:

@@ -56,12 +56,11 @@ class FasterRCNNAdapter(ModelAdapter):
     display_name = "Faster R-CNN"
     explainable = True
 
-    def __init__(self, *, safetensors_path: Path, checkpoint_path: Path) -> None:
-        """Remember the weight files; the model loads on first use."""
+    def __init__(self, weights_path: Path) -> None:
+        """Remember the weights file; the model loads on first use."""
         self._model = _PrimaryDeviceModel(
             lambda device: load_faster_rcnn(
-                checkpoint_path=checkpoint_path,
-                safetensors_path=safetensors_path,
+                weights_path=weights_path,
                 device=device,
             )
         )
@@ -98,11 +97,11 @@ class YoloAdapter(ModelAdapter):
     model_version = YOLO_MODEL_VERSION
     display_name = "YOLOv8"
 
-    def __init__(self, checkpoint_path: Path) -> None:
-        """Remember the weight file; the model loads on first use."""
+    def __init__(self, weights_path: Path) -> None:
+        """Remember the weights file; the model loads on first use."""
         # Ultralytics picks the device per call, so loading ignores it.
         self._model = _PrimaryDeviceModel(
-            lambda _device: load_yolo(checkpoint_path=checkpoint_path)
+            lambda _device: load_yolo(weights_path=weights_path)
         )
 
     def forward(self, image: PILImage.Image, device: torch.device) -> RawDetections:

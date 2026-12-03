@@ -6,16 +6,17 @@ from PIL import Image as PILImage
 
 from backend.core.storage import ScanFileStorage
 from backend.domain.entities import User
-from backend.repositories.image_repository import ImageRepository
+from backend.domain.inference import ScanResult
+from backend.repositories.scan_repository import ScanRepository
 from backend.services.scan_persistence_service import ScanPersistenceService
-from ml.core.entities import Detection, Scan
+from ml.core.entities import Detection
 
 
 class TestScanPersistenceService:
     """Scan persistence unit tests."""
 
     def test_save_scan_result(self, db_session, tmp_path) -> None:
-        """Persist an image and associated detections."""
+        """Persist a scan and associated detections."""
         user = User(email="scan@example.com", username="Scanner")
         db_session.add(user)
         db_session.commit()
@@ -27,9 +28,9 @@ class TestScanPersistenceService:
         contents = buffer.getvalue()
 
         service = ScanPersistenceService(
-            ImageRepository(db_session), ScanFileStorage(tmp_path)
+            ScanRepository(db_session), ScanFileStorage(tmp_path)
         )
-        scan = Scan(
+        result = ScanResult(
             contents=contents,
             original_name="scan.jpg",
             threshold=0.5,
@@ -44,12 +45,12 @@ class TestScanPersistenceService:
                 )
             ],
         )
-        image = service.save_scan_result(user=user, scan=scan)
+        scan = service.save_scan_result(user=user, result=result)
 
-        assert image.id is not None
-        assert image.mime_type == "image/png"
-        assert image.stored_name.endswith(".png")
-        assert (image.width, image.height) == (32, 32)
-        assert (tmp_path / str(user.id) / image.stored_name).read_bytes() == contents
-        assert len(image.detections) == 1
-        assert image.detections[0].label_name == "positive"
+        assert scan.id is not None
+        assert scan.mime_type == "image/png"
+        assert scan.stored_name.endswith(".png")
+        assert (scan.width, scan.height) == (32, 32)
+        assert (tmp_path / str(user.id) / scan.stored_name).read_bytes() == contents
+        assert len(scan.detections) == 1
+        assert scan.detections[0].label_name == "positive"

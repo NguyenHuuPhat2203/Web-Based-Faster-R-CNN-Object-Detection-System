@@ -1,8 +1,10 @@
-"""Served detection models as the domain sees them."""
+"""Served detection models and the result of running one on an upload."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from ml.core.entities import Detection
 
 
 @dataclass(frozen=True)
@@ -20,3 +22,19 @@ class ModelInfo:
     model_version: str
     display_name: str
     explainable: bool
+
+
+@dataclass(frozen=True)
+class ScanResult:
+    """An uploaded MRI image plus its detections, before it is saved.
+
+    Ownership lives at the persistence seam (``save_scan_result(user=, result=)``),
+    not in the result itself.
+    """
+
+    contents: bytes
+    original_name: str | None
+    threshold: float
+    model_type: str
+    model_version: str
+    detections: list[Detection]

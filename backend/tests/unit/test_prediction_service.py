@@ -1,4 +1,4 @@
-"""Unit tests for the prediction seam: injected detectors + Scan persistence."""
+"""Unit tests for the prediction seam: injected detectors + scan persistence."""
 
 from __future__ import annotations
 
@@ -12,8 +12,9 @@ from PIL import Image as PILImage
 from backend.core.storage import ScanFileStorage
 from backend.domain.entities import User
 from backend.domain.errors import NotFoundError
+from backend.domain.inference import ScanResult
 from backend.pipeline.inference import InferenceEngine, ModelAdapter
-from backend.repositories.image_repository import ImageRepository
+from backend.repositories.scan_repository import ScanRepository
 from backend.repositories.user_repository import UserRepository
 from backend.services.prediction_service import (
     ImageUpload,
@@ -21,7 +22,6 @@ from backend.services.prediction_service import (
     PredictionService,
 )
 from backend.services.scan_persistence_service import ScanPersistenceService
-from ml.core.entities import Scan
 from ml.core.postprocess import RawDetections
 
 
@@ -52,7 +52,7 @@ def _make_user(db) -> User:
 
 def _service(db, upload_root) -> PredictionService:
     persistence = ScanPersistenceService(
-        ImageRepository(db), ScanFileStorage(upload_root)
+        ScanRepository(db), ScanFileStorage(upload_root)
     )
     return PredictionService({"fake": InferenceEngine(_FakeAdapter())}, persistence)
 
@@ -66,9 +66,9 @@ def _request(model_type: str, threshold: float) -> PredictionRequest:
     )
 
 
-def test_scan_entity_carries_the_artifact() -> None:
-    """Scan bundles the upload, model meta, and detections."""
-    scan = Scan(
+def test_scan_result_carries_the_artifact() -> None:
+    """ScanResult bundles the upload, model meta, and detections."""
+    scan = ScanResult(
         contents=b"img",
         original_name="mri.png",
         threshold=0.5,
@@ -89,7 +89,7 @@ def test_run_persists_scan_with_injected_detector(db_session, tmp_path) -> None:
 
     assert prediction.result.boxes == [[10.0, 20.0, 60.0, 80.0]]
     assert prediction.result.scores == pytest.approx([0.95])
-    [saved] = ImageRepository(db_session).list_for_user(user.id)
+    [saved] = ScanRepository(db_session).list_for_user(user.id)
     assert prediction.image_id == saved.id
     assert saved.original_name == "mri.png"
     assert saved.model_type == "fake"

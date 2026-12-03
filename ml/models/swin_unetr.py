@@ -23,7 +23,7 @@ from ml.core.device import get_device
 from ml.core.labels import REGIONS
 from ml.core.volumes import region_volumes_cm3, spacing_from_affine
 
-# Input channel order of the BRATS21 checkpoint (brats21_folds.json "image"
+# Input channel order of the BRATS21 weights (brats21_folds.json "image"
 # lists). Swapping t1/t1ce silently kills the enhancing-tumor channel.
 MODALITIES = ("flair", "t1ce", "t1", "t2")
 
@@ -73,27 +73,27 @@ def dice(first: np.ndarray, second: np.ndarray) -> float:
 
 
 class SwinUNETRSegmentor:
-    """SwinUNETR BRATS21 fold-0 checkpoint wrapped for whole-case inference."""
+    """SwinUNETR BRATS21 fold-0 weights wrapped for whole-case inference."""
 
     def __init__(self, weights_path: Path) -> None:
-        """Load the checkpoint onto CUDA when available, else CPU.
+        """Load the weights onto CUDA when available, else CPU.
 
         Raises:
             FileNotFoundError: If ``weights_path`` does not exist.
-            RuntimeError: If the checkpoint has no ``state_dict``.
+            RuntimeError: If the weights file has no ``state_dict``.
         """
         self.weights_path = Path(weights_path)
         if not self.weights_path.is_file():
             raise FileNotFoundError(
                 f"SwinUNETR weights not found at {self.weights_path}. "
                 "Download the fold0 zip from the MONAI research-contributions "
-                "release and extract model.pt."
+                "release and extract model.pt as swin_unetr.pt."
             )
         self.device = get_device()
         self.model = self._build_model()
 
     def _build_model(self) -> torch.nn.Module:
-        """Load the BRATS21 fold-0 checkpoint into a SwinUNETR."""
+        """Load the BRATS21 fold-0 weights into a SwinUNETR."""
         model = SwinUNETR(
             in_channels=4,
             out_channels=3,
@@ -103,7 +103,7 @@ class SwinUNETRSegmentor:
             dropout_path_rate=0.0,
             use_checkpoint=False,
         )
-        # The MONAI release checkpoint stores ``best_acc`` as a numpy float32
+        # The MONAI release file stores ``best_acc`` as a numpy float32
         # scalar; allow exactly those globals so weights_only stays on.
         numpy_scalar = cast(Callable[..., Any], np.float32(0).__reduce__()[0])
         allowed: list[Callable[..., Any] | tuple[Callable[..., Any], str]] = [
@@ -117,7 +117,7 @@ class SwinUNETRSegmentor:
                 self.weights_path, map_location="cpu", weights_only=True
             )
         if not isinstance(checkpoint, dict) or "state_dict" not in checkpoint:
-            raise RuntimeError("Invalid SwinUNETR checkpoint")
+            raise RuntimeError("Invalid SwinUNETR weights")
         model.load_state_dict(checkpoint["state_dict"])
         model.eval()
         model.to(self.device)
@@ -175,7 +175,7 @@ class SwinUNETRSegmentor:
 
 
 if __name__ == "__main__":
-    # Manual check: python -m ml.models.swin_unetr <BraTS case dir> <model.pt>
+    # Manual check: python -m ml.models.swin_unetr <BraTS case dir> <swin_unetr.pt>
     import sys
 
     case = Path(sys.argv[1])

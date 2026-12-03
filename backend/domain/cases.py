@@ -28,13 +28,13 @@ class PredictedMask:
 class ExpertSegmentation:
     """A case's expert label volume and its voxel spacing in mm."""
 
-    seg: np.ndarray
+    labels: np.ndarray
     spacing: tuple[float, float, float]
 
     @property
     def slices(self) -> int:
         """Number of axial slices."""
-        return int(self.seg.shape[2])
+        return int(self.labels.shape[2])
 
 
 @dataclass(frozen=True)
@@ -57,7 +57,7 @@ class CaseSlice:
     slice_index: int
     slices: int
     base: np.ndarray
-    seg: np.ndarray
+    labels: np.ndarray
 
 
 @dataclass(frozen=True)

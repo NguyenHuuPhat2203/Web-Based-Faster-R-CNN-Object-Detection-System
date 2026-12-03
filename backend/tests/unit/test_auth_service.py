@@ -75,7 +75,7 @@ def auth(db_session, sessions: SessionService) -> AuthService:
 
 
 @pytest.fixture
-def users(db_session, sessions: SessionService) -> UserService:
+def user_service(db_session, sessions: SessionService) -> UserService:
     """Profile and password service."""
     return get_user_service(db_session, sessions)
 
@@ -155,7 +155,7 @@ class TestRefreshRotation:
     def test_revoked_expiry_round_trips_as_aware_utc(
         self, db_session, auth: AuthService, sessions: SessionService
     ) -> None:
-        """Blacklist expiry reads back timezone-aware, so comparisons never mix."""
+        """Revoked-token expiry reads back timezone-aware, so comparisons never mix."""
         tokens = auth.register("tz@example.com", "U", "secret123").tokens
         sessions.logout(tokens.access_token, tokens.refresh_token)
         rows = db_session.query(RevokedToken).all()
@@ -171,14 +171,14 @@ class TestTokenVersion:
         self,
         db_session,
         auth: AuthService,
-        users: UserService,
+        user_service: UserService,
         sessions: SessionService,
     ) -> None:
         """A refresh token from before the version bump is revoked."""
         tokens = auth.register("ver@example.com", "User", "oldpass1").tokens
         user = UserRepository(db_session).get_by_email("ver@example.com")
         assert user is not None
-        users.change_password(
+        user_service.change_password(
             user, current_password="oldpass1", new_password="newpass1"
         )
         with pytest.raises(TokenError, match="revoked"):

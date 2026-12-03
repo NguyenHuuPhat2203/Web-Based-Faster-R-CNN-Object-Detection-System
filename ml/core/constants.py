@@ -19,3 +19,8 @@ FASTER_RCNN_CLASS_NAMES: dict[int, str] = {1: "negative", 2: "positive"}
 FASTER_RCNN_MODEL_VERSION = "resnet50-fpn-v1"
 YOLO_MODEL_VERSION = "yolov8n"
 DEFAULT_SCORE_THRESHOLD = 0.5
+
+# Weight files are named after the model key; only trainer output adds a role suffix.
+FASTER_RCNN_WEIGHTS = "faster_rcnn.safetensors"
+FASTER_RCNN_CHECKPOINT = "faster_rcnn.pth"
+YOLO_WEIGHTS = "yolo.pt"

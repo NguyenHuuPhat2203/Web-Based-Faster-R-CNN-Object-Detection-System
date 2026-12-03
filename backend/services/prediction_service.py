@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from ml.core.entities import InferenceResult, Scan
+from ml.core.entities import InferenceResult
 
 from ..domain.entities import User
 from ..domain.errors import NotFoundError
-from ..domain.inference import ModelInfo
+from ..domain.inference import ModelInfo, ScanResult
 from .ports import Detector
 from .scan_persistence_service import ScanPersistenceService
 
@@ -27,7 +27,7 @@ class PredictionRequest:
     """One upload to run through one model.
 
     Attributes:
-        model_type: Key into the adapter map, a ``ModelType`` value.
+        model_type: Key into the served detectors, a ``ModelType`` value.
         upload: The validated image.
         threshold: The user's confidence threshold, stored with the scan.
         score_floor: Lowest confidence the server returns and stores.
@@ -78,9 +78,9 @@ class PredictionService:
         result = detector.run(
             contents, score_floor=request.score_floor, explain=request.explain
         )
-        image = self._persistence.save_scan_result(
+        scan = self._persistence.save_scan_result(
             user=user,
-            scan=Scan(
+            result=ScanResult(
                 contents=contents,
                 original_name=request.upload.filename,
                 threshold=request.threshold,
@@ -89,4 +89,4 @@ class PredictionService:
                 detections=result.detections,
             ),
         )
-        return Prediction(result=result, image_id=image.id)
+        return Prediction(result=result, image_id=scan.id)

@@ -29,7 +29,7 @@ def test_normalize_nonzero_keeps_background_zero() -> None:
 def test_build_model_uses_weights_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """torch.load must be called with weights_only=True (no real checkpoint)."""
+    """torch.load must be called with weights_only=True (no real weights file)."""
     captured: dict[str, object] = {}
 
     def fake_load(*args, **kwargs):
@@ -77,9 +77,9 @@ def _patch_swin_load(monkeypatch: pytest.MonkeyPatch, payload):
 def test_build_model_rejects_missing_state_dict(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A checkpoint without state_dict must fail closed."""
+    """A weights file without state_dict must fail closed."""
     _patch_swin_load(monkeypatch, {"not_state_dict": {}})
     weights = tmp_path / "model.pt"
     weights.write_bytes(b"fake")
-    with pytest.raises(RuntimeError, match="Invalid SwinUNETR checkpoint"):
+    with pytest.raises(RuntimeError, match="Invalid SwinUNETR weights"):
         SwinUNETRSegmentor(weights_path=weights)

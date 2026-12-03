@@ -130,9 +130,7 @@ def test_faster_rcnn_adapter_keeps_primary_device_model_only(
     monkeypatch.setattr(adapters, "load_faster_rcnn", fake_load)
     monkeypatch.setattr(adapters, "get_device", lambda: torch.device(primary))
 
-    adapter = adapters.FasterRCNNAdapter(
-        safetensors_path=Path("model.safetensors"), checkpoint_path=Path("model.pth")
-    )
+    adapter = adapters.FasterRCNNAdapter(Path("faster_rcnn.safetensors"))
     for _ in range(2):
         adapter.forward(PILImage.new("RGB", (8, 8)), torch.device(requested))
 

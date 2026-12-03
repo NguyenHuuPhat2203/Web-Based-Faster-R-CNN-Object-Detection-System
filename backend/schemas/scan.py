@@ -1,4 +1,4 @@
-"""Pydantic schemas for image and detection endpoints."""
+"""Pydantic schemas for scan and detection endpoints."""
 
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ class DetectionOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class ImageOut(BaseModel):
-    """Serialized uploaded image with detections."""
+class ScanOut(BaseModel):
+    """Serialized scan with detections."""
 
     id: int
     original_name: str
@@ -39,7 +39,7 @@ class ImageOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class ImageList(BaseModel):
-    """List wrapper for image history responses."""
+class ScanListOut(BaseModel):
+    """List wrapper for scan history responses."""
 
-    images: list[ImageOut]
+    images: list[ScanOut]

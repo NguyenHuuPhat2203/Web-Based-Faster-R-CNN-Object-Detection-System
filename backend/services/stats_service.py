@@ -21,15 +21,15 @@ class ScanStats:
 class StatsService:
     """Compute dashboard statistics for a user."""
 
-    def __init__(self, images: ScanCounter) -> None:
+    def __init__(self, scans: ScanCounter) -> None:
         """Wire the store that answers the counts."""
-        self._images = images
+        self._scans = scans
 
     def get_user_stats(self, user: User) -> ScanStats:
         """Return scan and detection counts for a user."""
         month_start = utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         return ScanStats(
-            total_scans=self._images.count_active(user.id),
-            total_detections=self._images.count_confirmed_detections(user.id),
-            scans_this_month=self._images.count_active(user.id, since=month_start),
+            total_scans=self._scans.count_active(user.id),
+            total_detections=self._scans.count_confirmed_detections(user.id),
+            scans_this_month=self._scans.count_active(user.id, since=month_start),
         )

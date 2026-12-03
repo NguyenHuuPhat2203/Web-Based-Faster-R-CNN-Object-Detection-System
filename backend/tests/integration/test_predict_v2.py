@@ -10,11 +10,11 @@ from backend.services.prediction_service import PredictionService
 class TestPredictV2:
     """v2 Faster R-CNN predict contract."""
 
-    def test_requires_auth(self, client: TestClient, test_image_bytes: bytes) -> None:
+    def test_requires_auth(self, client: TestClient, png_bytes: bytes) -> None:
         """Unauthenticated requests must receive HTTP 401."""
         response = client.post(
             "/v2/predict",
-            files={"file": ("test.png", test_image_bytes, "image/png")},
+            files={"file": ("test.png", png_bytes, "image/png")},
         )
         assert response.status_code == 401
 
@@ -22,12 +22,12 @@ class TestPredictV2:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
     ) -> None:
         """Successful inference returns ``{status, result}`` without envelope."""
         response = client.post(
             "/v2/predict",
-            files={"file": ("test.png", test_image_bytes, "image/png")},
+            files={"file": ("test.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
         assert response.status_code == 200
@@ -44,12 +44,12 @@ class TestPredictV2:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
     ) -> None:
         """v2 returns all post-NMS boxes (client slider owns filtering)."""
         response = client.post(
             "/v2/predict",
-            files={"file": ("test.png", test_image_bytes, "image/png")},
+            files={"file": ("test.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
         assert response.status_code == 200
@@ -63,7 +63,7 @@ class TestPredictV2:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
         monkeypatch,
     ) -> None:
         """v2 routes the inference floor (0.1) into the service."""
@@ -77,7 +77,7 @@ class TestPredictV2:
         monkeypatch.setattr(PredictionService, "run", spy)
         response = client.post(
             "/v2/predict",
-            files={"file": ("test.png", test_image_bytes, "image/png")},
+            files={"file": ("test.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
         assert response.status_code == 200
@@ -87,12 +87,12 @@ class TestPredictV2:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
     ) -> None:
         """``explain=true`` is accepted on the v2 endpoint."""
         response = client.post(
             "/v2/predict?explain=true",
-            files={"file": ("test.png", test_image_bytes, "image/png")},
+            files={"file": ("test.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
         assert response.status_code == 200
@@ -102,7 +102,7 @@ class TestPredictV2:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
         monkeypatch,
     ) -> None:
         """Inference exceptions must not leak internals in the response."""
@@ -113,7 +113,7 @@ class TestPredictV2:
         monkeypatch.setattr(PredictionService, "run", boom)
         response = client.post(
             "/v2/predict",
-            files={"file": ("test.png", test_image_bytes, "image/png")},
+            files={"file": ("test.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
         assert response.json()["error"] == {
@@ -130,12 +130,12 @@ class TestPredictYoloV2:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
     ) -> None:
         """YOLO v2 returns item-schema."""
         response = client.post(
             "/v2/predict/yolo",
-            files={"file": ("test.png", test_image_bytes, "image/png")},
+            files={"file": ("test.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
         assert response.status_code == 200
@@ -151,12 +151,12 @@ class TestGenericPredict:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
     ) -> None:
         """The model id in the path picks the served model."""
         response = client.post(
             "/v2/predict/yolov8",
-            files={"file": ("test.png", test_image_bytes, "image/png")},
+            files={"file": ("test.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
         assert response.status_code == 200
@@ -166,18 +166,18 @@ class TestGenericPredict:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
     ) -> None:
         """An unserved model id is a 404, not an inference failure."""
         response = client.post(
             "/v2/predict/nope",
-            files={"file": ("test.png", test_image_bytes, "image/png")},
+            files={"file": ("test.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
         assert response.status_code == 404
         assert response.json() == {"detail": "Unknown model: nope"}
 
-    def test_requires_auth(self, client: TestClient, test_image_bytes: bytes) -> None:
+    def test_requires_auth(self, client: TestClient, png_bytes: bytes) -> None:
         """Auth is checked before the upload is read."""
         response = client.post(
             "/v2/predict/yolov8",

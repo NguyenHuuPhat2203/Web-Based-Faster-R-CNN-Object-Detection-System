@@ -18,12 +18,12 @@ class TestPredictYolo:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
-        test_image_bytes: bytes,
+        png_bytes: bytes,
     ) -> None:
         """Accept a valid PNG upload and return prediction fields."""
         response = client.post(
             "/predict-yolo",
-            files={"file": ("scan.png", test_image_bytes, "image/png")},
+            files={"file": ("scan.png", png_bytes, "image/png")},
             headers=auth_headers,
         )
         assert response.status_code == 200

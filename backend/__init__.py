@@ -1,1 +1,1 @@
-"""Brain Tumor Detector FastAPI application package."""
+"""NeuroScan FastAPI application package."""

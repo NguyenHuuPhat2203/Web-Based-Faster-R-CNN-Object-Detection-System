@@ -95,7 +95,7 @@ def _login(client: TestClient, email: str, password: str) -> dict[str, str]:
 
 
 @pytest.fixture
-def test_image_bytes() -> bytes:
+def png_bytes() -> bytes:
     """Return a minimal valid PNG image (64x64, RGB)."""
     import struct
     import zlib

@@ -9,7 +9,7 @@ from typing import Any
 from PIL import Image as PILImage
 
 from backend.core.pdf_report import annotated_preview_bytes
-from backend.domain.entities import Detection, Image
+from backend.domain.entities import Detection, Scan
 from backend.services.report_service import finding_rows, meta_rows
 
 
@@ -22,7 +22,7 @@ def _detection(score: float, **box: float) -> Detection:
     return Detection(label=2, label_name="positive", score=score, **corners)
 
 
-def _image(**fields: Any) -> Image:
+def _scan(**fields: Any) -> Scan:
     stored: dict[str, Any] = {
         "user_id": 1,
         "original_name": "scan.png",
@@ -30,27 +30,27 @@ def _image(**fields: Any) -> Image:
         "filepath": "scan.png",
         "mime_type": "image/png",
     }
-    return Image(**(stored | fields))
+    return Scan(**(stored | fields))
 
 
 def test_annotated_preview_draws_box_outline(tmp_path) -> None:
     """Box outline pixels differ from the original black background."""
     path = tmp_path / "scan.png"
     _black_png(path)
-    image = _image(
+    scan = _scan(
         filepath=str(path),
         threshold=0.5,
         detections=[_detection(0.9, x1=5.0, y1=5.0, x2=20.0, y2=20.0)],
     )
 
-    preview = annotated_preview_bytes(image.filepath, image.confirmed_detections)
+    preview = annotated_preview_bytes(scan.filepath, scan.confirmed_detections)
     painted = PILImage.open(io.BytesIO(preview)).convert("RGB")
     assert painted.getpixel((5, 5)) != (0, 0, 0)
 
 
 def test_meta_rows_report_only_detections_above_threshold() -> None:
     """Metadata counts and averages the detections the user saw."""
-    image = _image(
+    scan = _scan(
         uploaded_at=datetime(2026, 1, 2, 3, 4, tzinfo=UTC),
         model_type="faster-rcnn",
         model_version="v1.0.0",
@@ -61,9 +61,10 @@ def test_meta_rows_report_only_detections_above_threshold() -> None:
             _detection(0.2),  # stored by v2 floor, not reported
         ],
     )
-    image.id = 7
-    rows = dict(meta_rows(image))
-    assert rows["Scan ID"] == "IMG-000007"
+    scan.id = 7
+    rows = dict(meta_rows(scan))
+    assert scan.number == "IMG-000007"
+    assert rows["Scan ID"] == scan.number
     assert rows["Model"] == "faster-rcnn"
     assert rows["Version"] == "v1.0.0"
     assert rows["Threshold"] == "0.50"
@@ -73,8 +74,8 @@ def test_meta_rows_report_only_detections_above_threshold() -> None:
 
 def test_confirmed_detections_without_threshold_keeps_all() -> None:
     """Legacy rows without a stored threshold report every detection."""
-    image = _image(threshold=None, detections=[_detection(0.9), _detection(0.3)])
-    assert len(image.confirmed_detections) == 2
+    scan = _scan(threshold=None, detections=[_detection(0.9), _detection(0.3)])
+    assert len(scan.confirmed_detections) == 2
 
 
 def test_finding_rows_number_and_format_detections() -> None:

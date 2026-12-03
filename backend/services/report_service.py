@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..domain.clock import utcnow
-from ..domain.entities import Detection, Image
+from ..domain.entities import Detection, Scan
 from ..domain.reports import ScanReport
 from .ports import ReportRenderer
 
@@ -14,21 +14,21 @@ _DISCLAIMER = (
 )
 
 
-def meta_rows(image: Image) -> list[list[str]]:
+def meta_rows(scan: Scan) -> list[list[str]]:
     """Build the report metadata table rows from a stored scan."""
     rows = [
-        ["Scan ID", f"IMG-{image.id:06d}"],
-        ["Original File", image.original_name],
-        ["Uploaded", image.uploaded_at.strftime("%Y-%m-%d %H:%M UTC")],
+        ["Scan ID", scan.number],
+        ["Original File", scan.original_name],
+        ["Uploaded", scan.uploaded_at.strftime("%Y-%m-%d %H:%M UTC")],
         ["Report Generated", utcnow().strftime("%Y-%m-%d %H:%M UTC")],
     ]
-    if image.model_type:
-        rows.append(["Model", str(image.model_type)])
-    if image.model_version:
-        rows.append(["Version", str(image.model_version)])
-    if image.threshold is not None:
-        rows.append(["Threshold", f"{float(image.threshold):.2f}"])
-    scores = [detection.score for detection in image.confirmed_detections]
+    if scan.model_type:
+        rows.append(["Model", str(scan.model_type)])
+    if scan.model_version:
+        rows.append(["Version", str(scan.model_version)])
+    if scan.threshold is not None:
+        rows.append(["Threshold", f"{float(scan.threshold):.2f}"])
+    scores = [detection.score for detection in scan.confirmed_detections]
     if scores:
         rows.append(["Detections", str(len(scores))])
         rows.append(["Avg Confidence", f"{sum(scores) / len(scores) * 100:.1f}%"])
@@ -51,15 +51,15 @@ class ReportService:
         """Wire the document renderer."""
         self._renderer = renderer
 
-    def generate(self, image: Image) -> bytes:
-        """Render the report of a stored image with its detections loaded."""
-        detections = image.confirmed_detections
+    def generate(self, scan: Scan) -> bytes:
+        """Render the report of a stored scan with its detections loaded."""
+        detections = scan.confirmed_detections
         return self._renderer.render(
             ScanReport(
                 title=_TITLE,
-                meta=meta_rows(image),
+                meta=meta_rows(scan),
                 findings=finding_rows(detections) if detections else [],
-                scan_path=image.filepath,
+                scan_path=scan.filepath,
                 boxes=detections,
                 disclaimer=_DISCLAIMER,
             )

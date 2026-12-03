@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 
-class PredictionResult(BaseModel):
+class PredictionOut(BaseModel):
     """Object-detection inference response (v1 bare payload)."""
 
     boxes: list[list[float]]
@@ -22,28 +22,28 @@ class PredictionResult(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class ItemError(BaseModel):
+class PredictionErrorOut(BaseModel):
     """Error payload for a single inference item."""
 
     code: str
     message: str
 
 
-class InferenceItemOk(BaseModel):
+class PredictionItemOut(BaseModel):
     """Successful v2 inference item."""
 
     status: Literal["ok"] = "ok"
-    result: PredictionResult
+    result: PredictionOut
 
 
-class InferenceItemError(BaseModel):
+class PredictionItemErrorOut(BaseModel):
     """Failed v2 inference item."""
 
     status: Literal["error"] = "error"
-    error: ItemError
+    error: PredictionErrorOut
 
 
-class ModelSummary(BaseModel):
+class ModelSummaryOut(BaseModel):
     """One served detection model."""
 
     model_type: str
@@ -54,7 +54,7 @@ class ModelSummary(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class ModelCatalog(BaseModel):
+class ModelCatalogOut(BaseModel):
     """Served detection models, default first."""
 
-    models: list[ModelSummary]
+    models: list[ModelSummaryOut]

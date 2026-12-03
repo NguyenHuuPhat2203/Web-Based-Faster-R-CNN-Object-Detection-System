@@ -104,8 +104,8 @@ class TestLogin:
 class TestLogout:
     """Tests for logout behavior."""
 
-    def test_logout_blacklists_tokens(self, client: TestClient) -> None:
-        """Blacklist tokens after logout."""
+    def test_logout_revokes_tokens(self, client: TestClient) -> None:
+        """Revoke both tokens after logout."""
         client.post(
             "/auth/register",
             json={
