@@ -304,6 +304,42 @@ erDiagram
   and the confirmed-detection filter (`image_id, score`). Migrations live in
   `backend/alembic/versions/`; `alembic check` reports no drift.
 
+An object snapshot of one stored scan: the rows above as domain objects, right
+after a detection at threshold 0.5.
+
+```mermaid
+classDiagram
+    direction LR
+    class u1["u1 : User"] {
+        id = 1
+        email = "smoke@example.com"
+        google_id = None
+        token_version = 0
+    }
+    class img1["img1 : Image"] {
+        id = 1
+        user_id = 1
+        original_name = "00054_145.jpg"
+        mime_type = "image/jpeg"
+        model_type = "faster-rcnn"
+        threshold = 0.5
+        deleted = False
+    }
+    class d1["d1 : Detection"] {
+        label_name = "positive"
+        score = 0.989
+        x1, y1, x2, y2 = 121, 130, 229, 219
+    }
+    class d2["d2 : Detection"] {
+        label_name = "positive"
+        score = 0.14
+    }
+    u1 -- img1 : user_id
+    img1 -- d1 : detections[0]
+    img1 -- d2 : detections[1]
+    note for img1 "confirmed_detections = [d1]<br>d2 is stored only because v2 keeps<br>scores at or above min(threshold, 0.1)"
+```
+
 ## Inference flow
 
 ```mermaid
@@ -505,6 +541,9 @@ Open these in a browser; each is one self-contained HTML file in
 | `frontend-layers.html` | Layer stack | Components, hooks, API modules, and the HTTP/session layer |
 | `api-routes.html` | Tree | Every HTTP route, grouped by router |
 | `data-model.html` | Database schema | Tables, columns, keys, and indexes |
+| `objects-scan-session.html` | UML object | One user, a stored scan with a confirmed and an unconfirmed detection, and the session tokens |
+| `objects-prediction-wiring.html` | UML object | The objects the composition root builds for one predict request, by lifetime |
+| `objects-case-viewer.html` | UML object | Case-viewer singletons and caches after one SwinUNETR segmentation |
 | `predict-sequence.html` | Sequence | One detection request from upload to stored scan |
 | `inference-flow.html` | Flowchart | `InferenceEngine.run`: OOM fallback, score floor, Grad-CAM |
 | `session-lifecycle.html` | State machine | Server-side token states and what revokes them |
