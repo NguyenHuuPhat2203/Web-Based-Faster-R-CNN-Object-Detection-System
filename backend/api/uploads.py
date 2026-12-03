@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import Depends, File, UploadFile
 from PIL import Image as PILImage
 
-from ..core.exceptions import PayloadTooLargeError, ValidationError
+from ..domain.errors import PayloadTooLargeError, ValidationError
 from ..services.prediction_service import ImageUpload
 from .dependencies import AppSettings
 

@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from backend.core.case_store import CaseStore
-from backend.core.exceptions import NotFoundError
+from backend.domain.errors import NotFoundError
 
 
 def _write_case(root, name: str = "BraTS2021_00001") -> None:

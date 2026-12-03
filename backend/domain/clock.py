@@ -1,4 +1,4 @@
-"""Timezone-aware wall clock shared by models, tokens, and repositories."""
+"""Timezone-aware wall clock shared by entities, tokens, and repositories."""
 
 from __future__ import annotations
 

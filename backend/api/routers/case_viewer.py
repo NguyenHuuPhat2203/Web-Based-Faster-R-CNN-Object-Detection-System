@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import FileResponse, Response
 
-from ...core.exceptions import NotFoundError
+from ...domain.errors import NotFoundError
 from ..dependencies import CaseStoreDep, SegmentationServiceDep, get_current_user
 
 router = APIRouter(

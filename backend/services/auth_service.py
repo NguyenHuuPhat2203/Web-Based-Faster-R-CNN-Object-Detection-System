@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from ..core.exceptions import ConflictError, UnauthorizedError
 from ..core.passwords import PasswordHasher
+from ..domain.errors import ConflictError, UnauthorizedError
 from ..schemas.auth import UserWithTokens
 from .ports import UserStore
 from .session_service import SessionService

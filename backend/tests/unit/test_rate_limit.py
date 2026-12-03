@@ -4,8 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.api.dependencies import get_auth_rate_limiter
-from backend.core.exceptions import RateLimitedError
 from backend.core.rate_limit import SlidingWindowRateLimiter
+from backend.domain.errors import RateLimitedError
 from backend.main import app
 
 

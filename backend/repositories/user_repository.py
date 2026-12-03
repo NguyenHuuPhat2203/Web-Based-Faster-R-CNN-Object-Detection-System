@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy import func
 
-from ..core.exceptions import ConflictError
+from ..domain.errors import ConflictError
 from ..models import User
 from .base import Repository
 

@@ -8,7 +8,7 @@ import time
 from collections import deque
 from collections.abc import Callable
 
-from .exceptions import RateLimitedError
+from ..domain.errors import RateLimitedError
 
 
 class SlidingWindowRateLimiter:

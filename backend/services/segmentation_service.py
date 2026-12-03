@@ -11,7 +11,7 @@ from collections.abc import Callable
 
 from ml.models.swin_unetr import region_volumes_cm3
 
-from ..core.exceptions import NotFoundError, ServiceUnavailableError
+from ..domain.errors import NotFoundError, ServiceUnavailableError
 from .ports import MaskStore, Segmentor
 
 

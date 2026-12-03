@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from ..core.exceptions import TokenError, UnauthorizedError
 from ..core.tokens import JwtCodec, TokenClaims, TokenType
+from ..domain.errors import TokenError, UnauthorizedError
 from ..models import User
 from ..schemas.auth import TokenResponse, UserWithTokens
 from .ports import RevokedTokenStore, UserStore

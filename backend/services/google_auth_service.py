@@ -7,8 +7,8 @@ import secrets
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
-from ..core.exceptions import ConflictError, OAuthError
 from ..core.oauth import GoogleProfile, OAuthTransactionCodec, create_pkce_pair
+from ..domain.errors import ConflictError, OAuthError
 from ..models import User
 from ..schemas.auth import MAX_USERNAME_LENGTH, UserWithTokens
 from .ports import IdentityProvider, UserStore

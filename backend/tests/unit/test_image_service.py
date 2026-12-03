@@ -1,6 +1,6 @@
 """Unit tests for image service ownership checks."""
 
-from backend.core.exceptions import ForbiddenError, NotFoundError
+from backend.domain.errors import ForbiddenError, NotFoundError
 from backend.models import Image, User
 from backend.repositories.image_repository import ImageRepository
 from backend.services.image_service import ImageService

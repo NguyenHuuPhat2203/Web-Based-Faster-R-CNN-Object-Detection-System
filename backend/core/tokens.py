@@ -9,8 +9,8 @@ from enum import StrEnum
 
 import jwt
 
-from .clock import utcnow
-from .exceptions import TokenError
+from ..domain.clock import utcnow
+from ..domain.errors import TokenError
 
 _REQUIRED_CLAIMS = ["exp", "sub", "jti", "type"]
 

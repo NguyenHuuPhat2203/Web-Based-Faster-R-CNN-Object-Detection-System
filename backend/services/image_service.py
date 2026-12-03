@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..core.exceptions import ForbiddenError, NotFoundError
+from ..domain.errors import ForbiddenError, NotFoundError
 from ..models import Image, User
 from .ports import ScanHistory
 

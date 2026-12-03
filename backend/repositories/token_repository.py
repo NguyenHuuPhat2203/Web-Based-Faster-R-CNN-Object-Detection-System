@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from ..core.clock import utcnow
+from ..domain.clock import utcnow
 from ..models import TokenBlacklist
 from .base import Repository
 

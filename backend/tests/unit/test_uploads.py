@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 
 from backend.api import uploads
-from backend.core.exceptions import PayloadTooLargeError, ValidationError
+from backend.domain.errors import PayloadTooLargeError, ValidationError
 
 _CHUNK = 64 * 1024
 

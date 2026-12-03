@@ -20,12 +20,12 @@ from ml.models.swin_unetr import SwinUNETRSegmentor
 from ..config import Settings, get_settings
 from ..core.case_store import CaseStore
 from ..core.database import get_db
-from ..core.exceptions import UnauthorizedError
 from ..core.oauth import GoogleOAuthClient, OAuthTransactionCodec
 from ..core.passwords import PasswordHasher
 from ..core.rate_limit import SlidingWindowRateLimiter
 from ..core.storage import ScanFileStorage
 from ..core.tokens import JwtCodec
+from ..domain.errors import UnauthorizedError
 from ..models import User
 from ..pipeline.adapters import FasterRCNNAdapter, YoloAdapter
 from ..pipeline.inference import ModelAdapter

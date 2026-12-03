@@ -14,13 +14,6 @@ from backend.api.dependencies import (
 )
 from backend.config import get_settings
 from backend.core import oauth
-from backend.core.clock import utcnow
-from backend.core.exceptions import (
-    ConflictError,
-    OAuthError,
-    TokenError,
-    UnauthorizedError,
-)
 from backend.core.oauth import (
     GoogleOAuthClient,
     GoogleProfile,
@@ -28,6 +21,13 @@ from backend.core.oauth import (
     create_pkce_pair,
 )
 from backend.core.tokens import TokenType
+from backend.domain.clock import utcnow
+from backend.domain.errors import (
+    ConflictError,
+    OAuthError,
+    TokenError,
+    UnauthorizedError,
+)
 from backend.models import TokenBlacklist
 from backend.repositories.user_repository import UserRepository
 from backend.services.auth_service import AuthService

@@ -23,7 +23,7 @@ from PIL import Image
 
 from ml.core.labels import REGIONS
 
-from .exceptions import NotFoundError
+from ..domain.errors import NotFoundError
 
 _SEG_SUFFIX = "_seg.nii.gz"
 _BASE_SUFFIX = "_t1ce.nii.gz"
