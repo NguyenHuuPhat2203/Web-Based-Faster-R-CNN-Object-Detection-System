@@ -59,70 +59,34 @@ def ensure_promotable(version: str, *, i_know: bool) -> None:
         )
 
 
-def write_registry_entry(
-    *,
-    model_key: str,
-    version: str,
-    dataset_version: str,
-    dataset_hash: str,
-    metrics: dict[str, float | None],
-    weights_src: Path,
-    weights_name: str,
-    convert: Callable[[Path, Path], None] | None = None,
-    registry_root: Path,
-    i_know: bool = False,
-) -> Path:
-    """Write one model entry into the registry; returns the weights path.
+@dataclass(frozen=True)
+class PromotionRequest:
+    """One promote run: the weights to publish and the facts recorded with them.
 
-    Args:
-        model_key: Registry subdirectory, e.g. ``"faster_rcnn"`` or ``"yolo"``.
+    Attributes:
+        checkpoint: Source weights file.
         version: Version directory name (``v1.0.0`` requires ``i_know``).
+        registry_root: Registry root directory.
         dataset_version: Dataset version label recorded in metadata.
         dataset_hash: Dataset hash recorded in metadata.
-        metrics: Metric name/value pairs recorded under ``metadata.metrics``.
-        weights_src: Source weights file.
-        weights_name: Destination filename in the registry (e.g. ``model.safetensors``).
-        convert: Optional converter ``(src, dest)``; ``None`` copies as-is.
-        registry_root: Registry root directory.
+        map50: Reported mAP@0.5, if measured.
+        map5095: Reported mAP@0.5:0.95, if measured.
         i_know: Explicit confirmation to write the production slot.
-
-    Raises:
-        RegistryGuardError: If the version is unsafe or would overwrite
-            production without ``i_know``.
     """
-    ensure_promotable(version, i_know=i_know)
 
-    root = registry_root.resolve()
-    out_dir = (root / model_key / version).resolve()
-    if not out_dir.is_relative_to(root):
-        raise RegistryGuardError(f"Registry path escapes root: {out_dir} (root={root})")
+    checkpoint: Path
+    version: str
+    registry_root: Path
+    dataset_version: str = "v1"
+    dataset_hash: str = ""
+    map50: float | None = None
+    map5095: float | None = None
+    i_know: bool = False
 
-    out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = out_dir / weights_name
-    if convert is None:
-        shutil.copy2(weights_src, out_path)
-    else:
-        convert(weights_src, out_path)
-
-    with out_path.open("rb") as fh:
-        weights_sha256 = hashlib.file_digest(fh, "sha256").hexdigest()
-
-    metadata = {
-        "model_type": model_key,
-        "version": version,
-        "dataset_version": dataset_version,
-        "dataset_hash": dataset_hash,
-        "metrics": metrics,
-        "git_commit": _git_commit(),
-        "created_at": datetime.now(UTC).isoformat(),
-        "weights": out_path.name,
-        "weights_sha256": weights_sha256,
-        "source_checkpoint": str(weights_src),
-    }
-    (out_dir / "metadata.json").write_text(
-        json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
-    )
-    return out_path
+    @property
+    def reported_metrics(self) -> dict[str, float | None]:
+        """Every metric the run reported, keyed by its registry name."""
+        return {"mAP@0.5": self.map50, "mAP@0.5:0.95": self.map5095}
 
 
 def _convert_to_safetensors(src: Path, dest: Path) -> None:
@@ -152,31 +116,53 @@ class ModelPromotion:
     metric_names: tuple[str, ...]
     convert: Callable[[Path, Path], None] | None = None
 
-    def promote(
-        self,
-        *,
-        checkpoint: Path,
-        version: str,
-        dataset_version: str,
-        dataset_hash: str,
-        registry_root: Path,
-        map50: float | None = None,
-        map5095: float | None = None,
-        i_know: bool = False,
-    ) -> Path:
-        """Write this model's registry entry; returns the promoted weights path."""
-        reported = {"mAP@0.5": map50, "mAP@0.5:0.95": map5095}
-        return write_registry_entry(
-            model_key=self.model_key,
-            version=version,
-            dataset_version=dataset_version,
-            dataset_hash=dataset_hash,
-            metrics={name: reported[name] for name in self.metric_names},
-            weights_src=checkpoint,
-            weights_name=self.weights_name,
-            convert=self.convert,
-            registry_root=registry_root,
-            i_know=i_know,
+    def promote(self, request: PromotionRequest) -> Path:
+        """Write this model's registry entry; returns the promoted weights path.
+
+        Raises:
+            RegistryGuardError: If the version is unsafe or would overwrite
+                production without ``request.i_know``.
+        """
+        ensure_promotable(request.version, i_know=request.i_know)
+        out_dir = self._version_dir(request)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        weights = out_dir / self.weights_name
+        if self.convert is None:
+            shutil.copy2(request.checkpoint, weights)
+        else:
+            self.convert(request.checkpoint, weights)
+        self._write_metadata(weights, request)
+        return weights
+
+    def _version_dir(self, request: PromotionRequest) -> Path:
+        """Return ``<root>/<model_key>/<version>``; refuse paths outside the root."""
+        root = request.registry_root.resolve()
+        out_dir = (root / self.model_key / request.version).resolve()
+        if not out_dir.is_relative_to(root):
+            raise RegistryGuardError(
+                f"Registry path escapes root: {out_dir} (root={root})"
+            )
+        return out_dir
+
+    def _write_metadata(self, weights: Path, request: PromotionRequest) -> None:
+        """Record provenance and this model's metrics next to the weights."""
+        with weights.open("rb") as fh:
+            weights_sha256 = hashlib.file_digest(fh, "sha256").hexdigest()
+        reported = request.reported_metrics
+        metadata = {
+            "model_type": self.model_key,
+            "version": request.version,
+            "dataset_version": request.dataset_version,
+            "dataset_hash": request.dataset_hash,
+            "metrics": {name: reported[name] for name in self.metric_names},
+            "git_commit": _git_commit(),
+            "created_at": datetime.now(UTC).isoformat(),
+            "weights": weights.name,
+            "weights_sha256": weights_sha256,
+            "source_checkpoint": str(request.checkpoint),
+        }
+        (weights.parent / "metadata.json").write_text(
+            json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
         )
 
 
