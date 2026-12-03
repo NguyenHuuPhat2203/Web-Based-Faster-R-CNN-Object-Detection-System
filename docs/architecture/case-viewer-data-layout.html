@@ -1,87 +1,158 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Case Viewer — Data Layout</title>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root { --paper: #f5f5f5; --ink: #2d3142; --muted: #4f5d75; --accent: #eb6c36; }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { background: var(--paper); color: var(--ink); font-family: 'Geist', sans-serif; padding: 3rem 2rem; }
-  .wrap { max-width: 1000px; margin: 0 auto; }
-  .eyebrow { font-family: 'Geist Mono', monospace; font-size: 8px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
-  h1 { font-family: 'Instrument Serif', serif; font-size: 2.5rem; font-weight: 400; margin: 0.5rem 0 0.25rem; }
-  .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
-  svg { display: block; width: 100%; height: auto; }
-  .colophon { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(45,49,66,0.12); font-family: 'Geist Mono', monospace; font-size: 9px; color: var(--muted); }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Case viewer data layout</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <p class="eyebrow">Tree — File Layout</p>
-  <h1>Case Viewer — Data Layout</h1>
-  <p class="subtitle">data/case-viewer/ · BraTS-GLI val cases (t1n + seg per case)</p>
+  <div class="frame">
+    <p class="eyebrow">Tree · Diagram Design</p>
+    <h1>Case viewer data layout</h1>
 
-  <svg viewBox="0 0 800 252" role="img" aria-labelledby="cvtree-title cvtree-desc" xmlns="http://www.w3.org/2000/svg">
-    <title id="cvtree-title">Case Viewer Data Layout</title>
-    <desc id="cvtree-desc">A file tree: the gitignored data/case-viewer directory holds BraTS-GLI validation cases, each with a T1-native MRI volume and a three-region segmentation mask, plus additional collapsed cases.</desc>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 624" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="case-viewer-data-layout-title case-viewer-data-layout-desc">
+        <title id="case-viewer-data-layout-title">Case viewer data layout</title>
+        <desc id="case-viewer-data-layout-desc">Tree of the gitignored BraTS 2021 case folders and the SwinUNETR checkpoint on disk, plus the CaseStore caches that hold parsed expert segmentations and predicted masks in memory.</desc>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect x="24" y="48" width="1232" height="320" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <rect x="24" y="392" width="1232" height="132" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="48" y="72" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist Mono', monospace" letter-spacing="0.18em">ON DISK</text>
+        <text x="116" y="72" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">data/BraTS2021_Training_Data/ and .weights/ are gitignored</text>
+        <text x="48" y="416" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist Mono', monospace" letter-spacing="0.18em">IN MEMORY</text>
+        <text x="132" y="416" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">CaseStore, one per backend process; lost on restart</text>
+        <path d="M248 244 H280 Q288 244 288 236 V212 Q288 204 296 204 H328" fill="none" stroke="#4f5d75" stroke-width="1"/>
+        <path d="M248 268 H280 Q288 268 288 276 V300 Q288 308 296 308 H328" fill="none" stroke="#4f5d75" stroke-width="1"/>
+        <path d="M608 204 H688" fill="none" stroke="#4f5d75" stroke-width="1"/>
+        <path d="M888 186 H920 Q928 186 928 178 V124 Q928 116 936 116 H968" fill="none" stroke="#4f5d75" stroke-width="1"/>
+        <path d="M888 204 H968" fill="none" stroke="#4f5d75" stroke-width="1"/>
+        <path d="M888 222 H920 Q928 222 928 230 V284 Q928 292 936 292 H968" fill="none" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="48" y="220" width="200" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="48" y="220" width="200" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="56" y="226" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="74" y="235" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ROOT</text>
+        <text x="148" y="256" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Project root</text>
+        <text x="148" y="270" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">brain-tumor-faster-rcnn/</text>
 
-    <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect x="328" y="168" width="280" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="328" y="168" width="280" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="336" y="174" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="350" y="183" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DIR</text>
+        <text x="468" y="204" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">data/BraTS2021_Training_Data/</text>
+        <text x="468" y="218" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Settings.case_viewer_dir</text>
+        <text x="468" y="230" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">one folder per case</text>
 
-    <!-- Connectors (before nodes) -->
-    <line x1="420" y1="72" x2="420" y2="88" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="170" y1="88" x2="666" y2="88" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="170" y1="88" x2="170" y2="96" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="418" y1="88" x2="418" y2="96" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="666" y1="88" x2="666" y2="96" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="328" y="272" width="280" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="328" y="272" width="280" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="336" y="278" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+        <text x="354" y="287" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FILE</text>
+        <text x="468" y="308" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">.weights/&#8230;/model.pt</text>
+        <text x="468" y="322" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">fold0_f48_ep300_4gpu_dice0_8854</text>
+        <text x="468" y="334" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Settings.swin_unetr_weights</text>
 
-    <line x1="170" y1="140" x2="170" y2="156" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="110" y1="156" x2="250" y2="156" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="110" y1="156" x2="110" y2="164" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="250" y1="156" x2="250" y2="164" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="688" y="168" width="200" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="688" y="168" width="200" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="696" y="174" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="710" y="183" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DIR</text>
+        <text x="788" y="204" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">BraTS2021_&lt;id&gt;/</text>
+        <text x="788" y="218" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">case_id = folder name</text>
+        <text x="788" y="230" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">5 files per case</text>
 
-    <line x1="418" y1="140" x2="418" y2="156" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="358" y1="156" x2="498" y2="156" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="358" y1="156" x2="358" y2="164" stroke="#4f5d75" stroke-width="1"/>
-    <line x1="498" y1="156" x2="498" y2="164" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="968" y="80" width="272" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="968" y="80" width="272" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="976" y="86" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+        <text x="994" y="95" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FILE</text>
+        <text x="1104" y="116" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">BraTS2021_&lt;id&gt;_t1ce.nii.gz</text>
+        <text x="1104" y="130" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">viewer base volume · type=t1ce</text>
+        <text x="1104" y="142" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">SwinUNETR input</text>
 
-    <!-- Root (coral) -->
-    <rect x="340" y="28" width="160" height="44" rx="6" fill="#f5f5f5"/>
-    <rect x="340" y="28" width="160" height="44" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
-    <text x="420" y="50" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">data/case-viewer</text>
-    <text x="420" y="64" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">gitignored</text>
+        <rect x="968" y="168" width="272" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="968" y="168" width="272" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="976" y="174" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+        <text x="994" y="183" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FILE</text>
+        <text x="1104" y="204" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">BraTS2021_&lt;id&gt;_seg.nii.gz</text>
+        <text x="1104" y="218" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">expert labels · cm³ · type=seg</text>
+        <text x="1104" y="230" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">case listed only with it</text>
 
-    <!-- Level 1: case dirs -->
-    <rect x="80" y="96" width="180" height="44" rx="6" fill="#f5f5f5"/>
-    <rect x="80" y="96" width="180" height="44" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-    <text x="170" y="118" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">BraTS-GLI-02073-100</text>
-    <text x="170" y="132" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">val case</text>
-    <rect x="328" y="96" width="180" height="44" rx="6" fill="#f5f5f5"/>
-    <rect x="328" y="96" width="180" height="44" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-    <text x="418" y="118" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">BraTS-GLI-02095-100</text>
-    <text x="418" y="132" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">val case</text>
-    <rect x="576" y="96" width="180" height="44" rx="6" fill="#f5f5f5"/>
-    <rect x="576" y="96" width="180" height="44" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
-    <text x="666" y="118" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">…</text>
-    <text x="666" y="132" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">5 val cases · pick 3</text>
+        <rect x="968" y="256" width="272" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="968" y="256" width="272" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="976" y="262" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+        <text x="994" y="271" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FILE</text>
+        <text x="1104" y="292" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">BraTS2021_&lt;id&gt;_{flair,t1,t2}.nii.gz</text>
+        <text x="1104" y="306" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">SwinUNETR input only</text>
+        <text x="1104" y="318" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">never streamed</text>
 
-    <!-- Level 2: files -->
-    <rect x="50" y="164" width="120" height="40" rx="6" fill="#f5f5f5"/>
-    <rect x="50" y="164" width="120" height="40" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
-    <text x="110" y="188" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">…-t1n.nii.gz</text>
-    <rect x="190" y="164" width="120" height="40" rx="6" fill="#f5f5f5"/>
-    <rect x="190" y="164" width="120" height="40" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
-    <text x="250" y="188" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">…-seg.nii.gz</text>
-    <rect x="298" y="164" width="120" height="40" rx="6" fill="#f5f5f5"/>
-    <rect x="298" y="164" width="120" height="40" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
-    <text x="358" y="188" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">…-t1n.nii.gz</text>
-    <rect x="438" y="164" width="120" height="40" rx="6" fill="#f5f5f5"/>
-    <rect x="438" y="164" width="120" height="40" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
-    <text x="498" y="188" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">…-seg.nii.gz</text>
-  </svg>
+        <rect x="328" y="424" width="280" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="328" y="424" width="280" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="336" y="430" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+        <text x="356" y="439" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CACHE</text>
+        <text x="468" y="460" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Parsed expert segmentations</text>
+        <text x="468" y="474" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">lru_cache(8) · uint8 labels + spacing</text>
 
-  <p class="colophon">t1n = T1-native volume (base image) · seg = 3-region mask (1 NCR · 2 ED · 4 ET) · dev auto-picks 3 largest tumors at parse</p>
-</div>
+        <rect x="688" y="424" width="360" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="688" y="424" width="360" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <rect x="696" y="430" width="40" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+        <text x="716" y="439" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CACHE</text>
+        <text x="868" y="460" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Predicted masks</text>
+        <text x="868" y="474" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">dict[case_id] → mask, affine, seconds</text>
+        <text x="868" y="486" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">served as {case_id}_pred.nii, uncompressed</text>
+
+        <line x1="40" y1="548" x2="1240" y2="548" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="564" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+        <rect x="40" y="580" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text x="60" y="589" font-size="8.5" font-family="'Geist', sans-serif" fill="#4f5d75">Directory</text>
+        <rect x="176" y="580" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="0.8"/><text x="196" y="589" font-size="8.5" font-family="'Geist', sans-serif" fill="#4f5d75">File or cache</text>
+        <rect x="336" y="580" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/><text x="356" y="589" font-size="8.5" font-family="'Geist', sans-serif" fill="#4f5d75">Model output, never written to disk</text>
+        <rect x="608" y="580" width="28" height="10" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="4,3"/><text x="644" y="589" font-size="8.5" font-family="'Geist', sans-serif" fill="#4f5d75">Process memory</text>
+      </svg>
+    </div>
+  </div>
 </body>
 </html>
