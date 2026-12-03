@@ -1,4 +1,4 @@
-"""Unit tests for the prediction seam: injected adapter + Scan persistence."""
+"""Unit tests for the prediction seam: injected detectors + Scan persistence."""
 
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ from PIL import Image as PILImage
 
 from backend.core.storage import ScanFileStorage
 from backend.models import Image, User
-from backend.pipeline.inference import ModelAdapter
+from backend.domain.errors import NotFoundError
+from backend.pipeline.inference import InferenceEngine, ModelAdapter
 from backend.repositories.image_repository import ImageRepository
 from backend.repositories.user_repository import UserRepository
 from backend.services.prediction_service import (
@@ -53,7 +54,7 @@ def _service(db, upload_root) -> PredictionService:
     persistence = ScanPersistenceService(
         ImageRepository(db), ScanFileStorage(upload_root)
     )
-    return PredictionService({"fake": _FakeAdapter()}, persistence)
+    return PredictionService({"fake": InferenceEngine(_FakeAdapter())}, persistence)
 
 
 def _request(model_type: str, threshold: float) -> PredictionRequest:
@@ -79,27 +80,27 @@ def test_scan_entity_carries_the_artifact() -> None:
     assert scan.original_name == "mri.png"
 
 
-def test_run_persists_scan_with_injected_adapter(db_session, tmp_path) -> None:
+def test_run_persists_scan_with_injected_detector(db_session, tmp_path) -> None:
     """A fake adapter flows through run() and the scan is persisted."""
     user = _make_user(db_session)
     service = _service(db_session, tmp_path)
 
-    result = service.run(user, _request("fake", threshold=0.4))
+    prediction = service.run(user, _request("fake", threshold=0.4))
 
-    assert result.boxes == [[10.0, 20.0, 60.0, 80.0]]
-    assert result.scores == pytest.approx([0.95])
+    assert prediction.result.boxes == [[10.0, 20.0, 60.0, 80.0]]
+    assert prediction.result.scores == pytest.approx([0.95])
     saved = db_session.query(Image).filter(Image.user_id == user.id).one()
-    assert result.image_id == saved.id
+    assert prediction.image_id == saved.id
     assert saved.original_name == "mri.png"
     assert saved.model_type == "fake"
     assert saved.threshold == 0.4
     assert len(saved.detections) == 1
 
 
-def test_run_requires_adapter_for_unknown_model(db_session, tmp_path) -> None:
-    """Unknown model_type raises against the injected adapter map."""
+def test_run_rejects_unknown_model(db_session, tmp_path) -> None:
+    """An unserved model_type is a NotFoundError (HTTP 404), not a crash."""
     user = _make_user(db_session)
     service = _service(db_session, tmp_path)
 
-    with pytest.raises(KeyError):
+    with pytest.raises(NotFoundError, match="Unknown model: nope"):
         service.run(user, _request("nope", threshold=0.5))

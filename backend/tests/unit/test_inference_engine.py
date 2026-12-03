@@ -49,6 +49,7 @@ class _OOMAdapter(ModelAdapter):
 
     model_type = "faster-rcnn"
     model_version = "test"
+    explainable = True
 
     def __init__(self) -> None:
         self.calls = 0

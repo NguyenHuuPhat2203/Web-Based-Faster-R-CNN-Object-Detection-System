@@ -15,6 +15,7 @@ from ml.core.device import get_device
 from ml.core.entities import InferenceResult
 from ml.core.postprocess import RawDetections
 
+from ..domain.inference import ModelInfo
 from .memory import free_gpu_memory, is_oom
 from .timing import stage_timer
 
@@ -30,13 +31,15 @@ class ModelAdapter(ABC):
 
     model_type: ClassVar[str] = ""
     model_version: ClassVar[str] = ""
+    display_name: ClassVar[str] = ""
+    explainable: ClassVar[bool] = False
 
     @abstractmethod
     def forward(self, image: PILImage.Image, device: torch.device) -> RawDetections:
         """Preprocess and run forward on ``device``; detections on CPU."""
 
     def explain(self, image: PILImage.Image, label: int) -> str | None:
-        """Optional Grad-CAM heatmap (base64 PNG) or ``None``."""
+        """Grad-CAM heatmap (base64 PNG); called only when ``explainable``."""
         return None
 
 
@@ -49,6 +52,17 @@ class InferenceEngine:
     def __init__(self, adapter: ModelAdapter) -> None:
         """Wrap a model adapter with decode, fallback, and floor filtering."""
         self.adapter = adapter
+
+    @property
+    def info(self) -> ModelInfo:
+        """Describe the wrapped model."""
+        adapter = self.adapter
+        return ModelInfo(
+            model_type=adapter.model_type,
+            model_version=adapter.model_version,
+            display_name=adapter.display_name,
+            explainable=adapter.explainable,
+        )
 
     def run(
         self,
@@ -72,7 +86,8 @@ class InferenceEngine:
             kept = detections.above(score_floor)
 
         heatmap: str | None = None
-        if explain and not used_cpu and kept.labels.numel():
+        wants_heatmap = explain and self.adapter.explainable and not used_cpu
+        if wants_heatmap and kept.labels.numel():
             try:
                 with stage_timer("gradcam", model_version=model_version):
                     heatmap = self.adapter.explain(image, int(kept.labels[0].item()))

@@ -41,3 +41,20 @@ class InferenceItemError(BaseModel):
 
     status: Literal["error"] = "error"
     error: ItemError
+
+
+class ModelSummary(BaseModel):
+    """One served detection model."""
+
+    model_type: str
+    model_version: str
+    display_name: str
+    explainable: bool
+
+    model_config = {"from_attributes": True}
+
+
+class ModelCatalog(BaseModel):
+    """Served detection models, default first."""
+
+    models: list[ModelSummary]

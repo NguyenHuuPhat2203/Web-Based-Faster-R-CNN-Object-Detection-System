@@ -14,8 +14,11 @@ from typing import Protocol
 
 import numpy as np
 
+from ml.core.entities import InferenceResult
+
 from ..core.case_store import PredictedMask
 from ..core.oauth import GoogleProfile
+from ..domain.inference import ModelInfo
 from ..models import Detection, Image, User
 
 
@@ -105,6 +108,21 @@ class FileStore(Protocol):
 
     def save(self, user_id: int, contents: bytes, extension: str) -> Path:
         """Store a user's file under a fresh name and return its path."""
+        ...
+
+
+class Detector(Protocol):
+    """A served detection model; implemented by ``InferenceEngine``."""
+
+    @property
+    def info(self) -> ModelInfo:
+        """Describe the model: id, version, display name, explainability."""
+        ...
+
+    def run(
+        self, contents: bytes, *, score_floor: float = 0.0, explain: bool = False
+    ) -> InferenceResult:
+        """Detect on image bytes, keeping scores at or above ``score_floor``."""
         ...
 
 

@@ -1,15 +1,16 @@
-"""Prediction orchestration for Faster R-CNN and YOLOv8."""
+"""Prediction use case: run a served model on an upload and store the scan."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from ml.core.entities import Scan
+from ml.core.entities import InferenceResult, Scan
 
+from ..domain.errors import NotFoundError
+from ..domain.inference import ModelInfo
 from ..models import User
-from ..pipeline.inference import InferenceEngine, ModelAdapter
-from ..schemas.prediction import PredictionResult
+from .ports import Detector
 from .scan_persistence_service import ScanPersistenceService
 
 
@@ -40,22 +41,41 @@ class PredictionRequest:
     explain: bool = False
 
 
+@dataclass(frozen=True)
+class Prediction:
+    """What a prediction produced: the detections and the stored scan's id."""
+
+    result: InferenceResult
+    image_id: int
+
+
 class PredictionService:
-    """Run inference and persist scan results."""
+    """Run a served detection model and persist the scan."""
 
     def __init__(
         self,
-        adapters: Mapping[str, ModelAdapter],
+        detectors: Mapping[str, Detector],
         persistence: ScanPersistenceService,
     ) -> None:
-        """Wire the model adapters (by model type) and scan persistence."""
-        self._adapters = adapters
+        """Wire the served detectors (by model type, default first) and storage."""
+        self._detectors = detectors
         self._persistence = persistence
 
-    def run(self, user: User, request: PredictionRequest) -> PredictionResult:
-        """Run the requested model, persist the scan, and map to the HTTP schema."""
+    def models(self) -> list[ModelInfo]:
+        """Every served model, default first."""
+        return [detector.info for detector in self._detectors.values()]
+
+    def run(self, user: User, request: PredictionRequest) -> Prediction:
+        """Run the requested model on the upload and persist the scan.
+
+        Raises:
+            NotFoundError: If no served model has ``request.model_type``.
+        """
+        detector = self._detectors.get(request.model_type)
+        if detector is None:
+            raise NotFoundError(f"Unknown model: {request.model_type}")
         contents = request.upload.contents
-        result = InferenceEngine(self._adapters[request.model_type]).run(
+        result = detector.run(
             contents, score_floor=request.score_floor, explain=request.explain
         )
         image = self._persistence.save_scan_result(
@@ -69,13 +89,4 @@ class PredictionService:
                 detections=result.detections,
             ),
         )
-        return PredictionResult(
-            boxes=result.boxes,
-            labels=result.labels,
-            scores=result.scores,
-            label_names=result.label_names,
-            heatmap=result.heatmap,
-            model_type=result.model_type,
-            model_version=result.model_version,
-            image_id=image.id,
-        )
+        return Prediction(result=result, image_id=image.id)

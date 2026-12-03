@@ -53,6 +53,8 @@ class FasterRCNNAdapter(ModelAdapter):
 
     model_type = ModelType.FASTER_RCNN
     model_version = FASTER_RCNN_MODEL_VERSION
+    display_name = "Faster R-CNN"
+    explainable = True
 
     def __init__(self, *, safetensors_path: Path, checkpoint_path: Path) -> None:
         """Remember the weight files; the model loads on first use."""
@@ -94,6 +96,7 @@ class YoloAdapter(ModelAdapter):
 
     model_type = ModelType.YOLO
     model_version = YOLO_MODEL_VERSION
+    display_name = "YOLOv8"
 
     def __init__(self, checkpoint_path: Path) -> None:
         """Remember the weight file; the model loads on first use."""

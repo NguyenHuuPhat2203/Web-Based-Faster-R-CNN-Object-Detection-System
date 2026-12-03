@@ -28,13 +28,14 @@ from ..core.tokens import JwtCodec
 from ..domain.errors import UnauthorizedError
 from ..models import User
 from ..pipeline.adapters import FasterRCNNAdapter, YoloAdapter
-from ..pipeline.inference import ModelAdapter
+from ..pipeline.inference import InferenceEngine, ModelAdapter
 from ..repositories.image_repository import ImageRepository
 from ..repositories.token_repository import TokenRepository
 from ..repositories.user_repository import UserRepository
 from ..services.auth_service import AuthService
 from ..services.google_auth_service import GoogleAuthService
 from ..services.image_service import ImageService
+from ..services.ports import Detector
 from ..services.prediction_service import PredictionService
 from ..services.report_service import ReportService
 from ..services.scan_persistence_service import ScanPersistenceService
@@ -153,10 +154,11 @@ def get_report_service() -> ReportService:
 
 
 @lru_cache(maxsize=1)
-def get_model_adapters() -> Mapping[str, ModelAdapter]:
-    """Return the process-wide adapters by ``model_type`` (Strategy registry).
+def get_detectors() -> Mapping[str, Detector]:
+    """Return the served models by ``model_type``, default first (registry).
 
-    Each adapter loads its model on first use and keeps it for the process.
+    Serving another model means adding its adapter here; routes and services
+    stay unchanged. Each adapter loads its model on first use and keeps it.
     """
     settings = get_settings()
     adapters: tuple[ModelAdapter, ...] = (
@@ -166,20 +168,20 @@ def get_model_adapters() -> Mapping[str, ModelAdapter]:
         ),
         YoloAdapter(settings.yolo_checkpoint),
     )
-    return {adapter.model_type: adapter for adapter in adapters}
+    return {adapter.model_type: InferenceEngine(adapter) for adapter in adapters}
 
 
-ModelAdaptersDep = Annotated[Mapping[str, ModelAdapter], Depends(get_model_adapters)]
+DetectorsDep = Annotated[Mapping[str, Detector], Depends(get_detectors)]
 
 
 def get_prediction_service(
-    db: DbSession, settings: AppSettings, adapters: ModelAdaptersDep
+    db: DbSession, settings: AppSettings, detectors: DetectorsDep
 ) -> PredictionService:
     """Build the inference + persistence service."""
     persistence = ScanPersistenceService(
         ImageRepository(db), ScanFileStorage(settings.upload_dir)
     )
-    return PredictionService(adapters, persistence)
+    return PredictionService(detectors, persistence)
 
 
 ImageServiceDep = Annotated[ImageService, Depends(get_image_service)]

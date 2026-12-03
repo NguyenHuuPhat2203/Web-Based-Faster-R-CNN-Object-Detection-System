@@ -142,3 +142,60 @@ class TestPredictYoloV2:
         data = response.json()
         assert data["status"] == "ok"
         assert data["result"]["model_type"] == "yolov8"
+
+
+class TestGenericPredict:
+    """``POST /v2/predict/{model_type}`` and ``GET /v2/models``."""
+
+    def test_runs_any_served_model(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_image_bytes: bytes,
+    ) -> None:
+        """The model id in the path picks the served model."""
+        response = client.post(
+            "/v2/predict/yolov8",
+            files={"file": ("test.png", test_image_bytes, "image/png")},
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["result"]["model_type"] == "yolov8"
+
+    def test_unknown_model_is_404(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_image_bytes: bytes,
+    ) -> None:
+        """An unserved model id is a 404, not an inference failure."""
+        response = client.post(
+            "/v2/predict/nope",
+            files={"file": ("test.png", test_image_bytes, "image/png")},
+            headers=auth_headers,
+        )
+        assert response.status_code == 404
+        assert response.json() == {"detail": "Unknown model: nope"}
+
+    def test_requires_auth(self, client: TestClient, test_image_bytes: bytes) -> None:
+        """Auth is checked before the upload is read."""
+        response = client.post(
+            "/v2/predict/yolov8",
+            files={"file": ("test.png", b"not an image", "image/png")},
+        )
+        assert response.status_code == 401
+
+    def test_models_lists_served_models_default_first(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        """The catalog names every served model, Faster R-CNN first."""
+        response = client.get("/v2/models", headers=auth_headers)
+        assert response.status_code == 200
+        models = response.json()["models"]
+        assert [m["model_type"] for m in models] == ["faster-rcnn", "yolov8"]
+        assert [m["explainable"] for m in models] == [True, False]
+        assert models[0]["display_name"] == "Faster R-CNN"
+
+    def test_models_requires_auth(self, client: TestClient) -> None:
+        """The catalog is for signed-in users only."""
+        assert client.get("/v2/models").status_code == 401

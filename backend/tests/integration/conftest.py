@@ -28,5 +28,5 @@ def mock_ml_models(monkeypatch: pytest.MonkeyPatch) -> None:
         )
 
     monkeypatch.setattr(
-        "backend.services.prediction_service.InferenceEngine.run", _mock_engine_run
+        "backend.pipeline.inference.InferenceEngine.run", _mock_engine_run
     )

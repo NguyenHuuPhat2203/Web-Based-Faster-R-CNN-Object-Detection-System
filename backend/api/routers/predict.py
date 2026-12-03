@@ -1,9 +1,14 @@
-"""Prediction routes for Faster R-CNN and YOLOv8.
+"""Prediction routes.
 
-v1 (``/predict``, ``/predict-yolo``) returns the bare ``PredictionResult`` and
-filters at the requested threshold. v2 (``/v2/predict``, ``/v2/predict/yolo``)
-returns an item-schema envelope and keeps every detection at or above
-``min(threshold, V2_SCORE_FLOOR)`` so the client slider can filter locally.
+``POST /v2/predict/{model_type}`` runs any served model and answers with the
+item-schema envelope; ``GET /v2/models`` lists the served models, default
+first. v2 keeps every detection at or above ``min(threshold, V2_SCORE_FLOOR)``
+so the client slider can filter locally.
+
+Fixed-model routes stay for existing clients: v1 (``/predict``,
+``/predict-yolo``) returns the bare ``PredictionResult`` filtered at the
+requested threshold; ``/v2/predict`` and ``/v2/predict/yolo`` are deprecated
+aliases of the generic v2 route.
 """
 
 from __future__ import annotations
@@ -11,7 +16,7 @@ from __future__ import annotations
 from typing import Annotated
 
 import structlog
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.concurrency import run_in_threadpool
 
 from ml.core.constants import DEFAULT_SCORE_THRESHOLD, ModelType
@@ -22,14 +27,17 @@ from ...schemas.prediction import (
     InferenceItemError,
     InferenceItemOk,
     ItemError,
+    ModelCatalog,
+    ModelSummary,
     PredictionResult,
 )
 from ...services.prediction_service import (
     ImageUpload,
+    Prediction,
     PredictionRequest,
     PredictionService,
 )
-from ..dependencies import CurrentUser, PredictionServiceDep
+from ..dependencies import CurrentUser, PredictionServiceDep, get_current_user
 from ..uploads import ImageUploadDep
 
 router = APIRouter(tags=["detection"])
@@ -40,11 +48,13 @@ V2_SCORE_FLOOR = 0.1
 ThresholdArg = Annotated[
     float, Query(ge=0.0, le=1.0, description="Client confidence threshold")
 ]
-ExplainArg = Annotated[bool, Query(description="When true, compute Grad-CAM heatmap")]
+ExplainArg = Annotated[
+    bool, Query(description="Compute a Grad-CAM heatmap (explainable models only)")
+]
 
 
 def _v1_request(
-    model_type: ModelType, upload: ImageUpload, threshold: float, *, explain: bool
+    model_type: str, upload: ImageUpload, threshold: float, *, explain: bool
 ) -> PredictionRequest:
     """v1 filters on the server: nothing under the threshold comes back."""
     return PredictionRequest(
@@ -56,10 +66,13 @@ def _v1_request(
     )
 
 
-def _v2_request(
-    model_type: ModelType, upload: ImageUpload, threshold: float, *, explain: bool
+def v2_request(
+    model_type: str,
+    upload: ImageUploadDep,
+    threshold: ThresholdArg = DEFAULT_SCORE_THRESHOLD,
+    explain: ExplainArg = False,
 ) -> PredictionRequest:
-    """v2 keeps detections down to the floor; the client applies the threshold."""
+    """Parse a v2 request: keep detections down to the floor for the slider."""
     return PredictionRequest(
         model_type=model_type,
         upload=upload,
@@ -69,11 +82,29 @@ def _v2_request(
     )
 
 
+V2Request = Annotated[PredictionRequest, Depends(v2_request)]
+
+
+def _present(prediction: Prediction) -> PredictionResult:
+    """Map a prediction onto the HTTP schema."""
+    result = prediction.result
+    return PredictionResult(
+        boxes=result.boxes,
+        labels=result.labels,
+        scores=result.scores,
+        label_names=result.label_names,
+        heatmap=result.heatmap,
+        model_type=result.model_type,
+        model_version=result.model_version,
+        image_id=prediction.image_id,
+    )
+
+
 async def _predict(
     predictions: PredictionService, user: User, request: PredictionRequest
 ) -> PredictionResult:
     """Run blocking inference and persistence off the event loop."""
-    return await run_in_threadpool(predictions.run, user, request)
+    return _present(await run_in_threadpool(predictions.run, user, request))
 
 
 async def _predict_item(
@@ -89,6 +120,18 @@ async def _predict_item(
         return InferenceItemError(
             error=ItemError(code="INFERENCE_FAILED", message="Inference failed")
         )
+
+
+@router.get(
+    "/v2/models",
+    tags=["detection-v2"],
+    dependencies=[Depends(get_current_user)],
+)
+def list_models(predictions: PredictionServiceDep) -> ModelCatalog:
+    """List the served models, default first."""
+    return ModelCatalog(
+        models=[ModelSummary.model_validate(info) for info in predictions.models()]
+    )
 
 
 @router.post("/predict", response_model=PredictionResult)
@@ -115,7 +158,7 @@ async def predict_yolo(
     return await _predict(predictions, current_user, request)
 
 
-@router.post("/v2/predict", tags=["detection-v2"])
+@router.post("/v2/predict", tags=["detection-v2"], deprecated=True)
 async def predict_v2(
     current_user: CurrentUser,
     upload: ImageUploadDep,
@@ -123,18 +166,29 @@ async def predict_v2(
     threshold: ThresholdArg = DEFAULT_SCORE_THRESHOLD,
     explain: ExplainArg = False,
 ) -> InferenceItemOk | InferenceItemError:
-    """Run Faster R-CNN; returns a single item-schema object."""
-    request = _v2_request(ModelType.FASTER_RCNN, upload, threshold, explain=explain)
+    """Deprecated alias of ``POST /v2/predict/faster-rcnn``."""
+    request = v2_request(ModelType.FASTER_RCNN, upload, threshold, explain)
     return await _predict_item(predictions, current_user, request)
 
 
-@router.post("/v2/predict/yolo", tags=["detection-v2"])
+# Registered before the generic route so "yolo" is not read as a model id.
+@router.post("/v2/predict/yolo", tags=["detection-v2"], deprecated=True)
 async def predict_yolo_v2(
     current_user: CurrentUser,
     upload: ImageUploadDep,
     predictions: PredictionServiceDep,
     threshold: ThresholdArg = DEFAULT_SCORE_THRESHOLD,
 ) -> InferenceItemOk | InferenceItemError:
-    """Run YOLOv8; returns a single item-schema object."""
-    request = _v2_request(ModelType.YOLO, upload, threshold, explain=False)
+    """Deprecated alias of ``POST /v2/predict/yolov8``."""
+    request = v2_request(ModelType.YOLO, upload, threshold, explain=False)
+    return await _predict_item(predictions, current_user, request)
+
+
+@router.post("/v2/predict/{model_type}", tags=["detection-v2"])
+async def predict_with_model(
+    current_user: CurrentUser,
+    request: V2Request,
+    predictions: PredictionServiceDep,
+) -> InferenceItemOk | InferenceItemError:
+    """Run any served model (see ``GET /v2/models``); one item-schema object."""
     return await _predict_item(predictions, current_user, request)
