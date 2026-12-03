@@ -10,26 +10,26 @@ import argparse
 import sys
 from pathlib import Path
 
-from training.paths import DATASET_SMOKE_ROOT, DATASET_V1_ROOT, OUTPUTS_ROOT
+from training.paths import DATASET_SMOKE_DIR, DATASET_V1_DIR, OUTPUTS_DIR
 from training.scripts.download_dataset import download_and_normalize, is_valid_layout
 from training.scripts.subsample_dataset import subsample_dataset
 from training.scripts.verify_dataset import write_checksum
 
 
-def _run_faster_rcnn_smoke(*, smoke_root: Path, output_dir: Path, epochs: int) -> Path:
+def _run_faster_rcnn_smoke(*, smoke_dir: Path, output_dir: Path, epochs: int) -> Path:
     """Train Faster R-CNN for a few epochs on the smoke set."""
     from training.scripts.train_faster_rcnn import main as train_faster_rcnn_main
 
     code = train_faster_rcnn_main(
         [
             "--images",
-            str(smoke_root / "train" / "images"),
+            str(smoke_dir / "train" / "images"),
             "--labels",
-            str(smoke_root / "train" / "labels"),
+            str(smoke_dir / "train" / "labels"),
             "--val-images",
-            str(smoke_root / "valid" / "images"),
+            str(smoke_dir / "valid" / "images"),
             "--val-labels",
-            str(smoke_root / "valid" / "labels"),
+            str(smoke_dir / "valid" / "labels"),
             "--epochs",
             str(epochs),
             "--batch-size",
@@ -40,17 +40,17 @@ def _run_faster_rcnn_smoke(*, smoke_root: Path, output_dir: Path, epochs: int) -
     )
     if code != 0:
         raise RuntimeError(f"Faster R-CNN train failed with code {code}")
-    return output_dir / "best_model.pth"
+    return output_dir / "faster_rcnn_best.pth"
 
 
-def _run_yolo_smoke(*, smoke_root: Path, output_dir: Path, epochs: int) -> None:
+def _run_yolo_smoke(*, smoke_dir: Path, output_dir: Path, epochs: int) -> None:
     """Train YOLOv8 for a few epochs on the smoke set."""
     from training.scripts.train_yolo import main as train_yolo_main
 
     code = train_yolo_main(
         [
             "--data",
-            str(smoke_root / "brain-tumor.yaml"),
+            str(smoke_dir / "brain-tumor.yaml"),
             "--epochs",
             str(epochs),
             "--batch",
@@ -65,7 +65,7 @@ def _run_yolo_smoke(*, smoke_root: Path, output_dir: Path, epochs: int) -> None:
         raise RuntimeError(f"YOLO train failed with code {code}")
 
 
-def _run_faster_rcnn_eval(*, checkpoint: Path, smoke_root: Path) -> None:
+def _run_faster_rcnn_eval(*, checkpoint: Path, smoke_dir: Path) -> None:
     """Best-effort Faster R-CNN evaluate on smoke val."""
     from training.scripts.evaluate import main as evaluate_main
 
@@ -74,9 +74,9 @@ def _run_faster_rcnn_eval(*, checkpoint: Path, smoke_root: Path) -> None:
             "--checkpoint",
             str(checkpoint),
             "--images",
-            str(smoke_root / "valid" / "images"),
+            str(smoke_dir / "valid" / "images"),
             "--labels",
-            str(smoke_root / "valid" / "labels"),
+            str(smoke_dir / "valid" / "labels"),
             "--batch-size",
             "2",
         ]
@@ -88,9 +88,9 @@ def _run_faster_rcnn_eval(*, checkpoint: Path, smoke_root: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dataset-dir", type=Path, default=DATASET_V1_ROOT)
-    parser.add_argument("--smoke-dir", type=Path, default=DATASET_SMOKE_ROOT)
-    parser.add_argument("--output-dir", type=Path, default=OUTPUTS_ROOT / "e2e_smoke")
+    parser.add_argument("--dataset-dir", type=Path, default=DATASET_V1_DIR)
+    parser.add_argument("--smoke-dir", type=Path, default=DATASET_SMOKE_DIR)
+    parser.add_argument("--output-dir", type=Path, default=OUTPUTS_DIR / "e2e_smoke")
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--train-count", type=int, default=16)
     parser.add_argument("--val-count", type=int, default=8)
@@ -136,18 +136,18 @@ def main(argv: list[str] | None = None) -> int:
     if not args.yolo_only:
         print("=== Faster R-CNN smoke train ===")
         best = _run_faster_rcnn_smoke(
-            smoke_root=args.smoke_dir,
+            smoke_dir=args.smoke_dir,
             output_dir=args.output_dir / "faster_rcnn",
             epochs=args.epochs,
         )
         if not args.skip_eval and best.exists():
             print("=== Faster R-CNN smoke eval ===")
-            _run_faster_rcnn_eval(checkpoint=best, smoke_root=args.smoke_dir)
+            _run_faster_rcnn_eval(checkpoint=best, smoke_dir=args.smoke_dir)
 
     if not args.faster_rcnn_only:
         print("=== YOLO smoke train ===")
         _run_yolo_smoke(
-            smoke_root=args.smoke_dir,
+            smoke_dir=args.smoke_dir,
             output_dir=args.output_dir / "yolo",
             epochs=args.epochs,
         )
@@ -160,7 +160,7 @@ Next steps (full train / promote - not run automatically):
   python -m training.scripts.train_faster_rcnn --epochs 10
   python -m training.scripts.train_yolo --epochs 50
   python -m training.scripts.promote_checkpoint --model faster_rcnn \\
-      --checkpoint training/outputs/faster_rcnn/best_model.pth \\
+      --checkpoint training/outputs/faster_rcnn/faster_rcnn_best.pth \\
       --version v1.1.0
   # or fetch the pinned serving weights from Hugging Face:
   python -m scripts.sync_models pull

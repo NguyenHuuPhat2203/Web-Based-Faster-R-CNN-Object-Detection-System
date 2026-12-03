@@ -11,7 +11,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from training.paths import REGISTRY_ROOT
+from training.paths import REGISTRY_DIR
 from training.scripts.registry import (
     MODEL_PROMOTIONS,
     ModelPromotion,
@@ -21,22 +21,14 @@ from training.scripts.registry import (
 )
 
 
-def build_parser(
-    description: str | None, *, default_version: str | None = None
-) -> argparse.ArgumentParser:
-    """Return a parser with the options every promote CLI shares.
-
-    Args:
-        description: Help text for the CLI.
-        default_version: Registry version used when ``--version`` is omitted;
-            ``None`` makes ``--version`` required.
-    """
-    parser = argparse.ArgumentParser(description=description)
+def build_parser() -> argparse.ArgumentParser:
+    """Return the promote CLI parser."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", choices=tuple(MODEL_PROMOTIONS), required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument(
         "--version",
-        required=default_version is None,
-        default=default_version,
+        required=True,
         help="Registry version directory name (e.g. v0.0.0-smoke or v1.1.0)",
     )
     parser.add_argument(
@@ -47,8 +39,8 @@ def build_parser(
     parser.add_argument("--dataset-version", default="v1")
     parser.add_argument("--dataset-hash", default="")
     parser.add_argument("--map50", type=float, default=None)
-    parser.add_argument("--map5095", type=float, default=None)
-    parser.add_argument("--registry-root", type=Path, default=REGISTRY_ROOT)
+    parser.add_argument("--map50-95", type=float, default=None)
+    parser.add_argument("--registry-dir", type=Path, default=REGISTRY_DIR)
     return parser
 
 
@@ -63,11 +55,11 @@ def run(promotion: ModelPromotion, args: argparse.Namespace) -> int:
             PromotionRequest(
                 checkpoint=args.checkpoint,
                 version=args.version,
-                registry_root=args.registry_root,
+                registry_dir=args.registry_dir,
                 dataset_version=args.dataset_version,
                 dataset_hash=args.dataset_hash,
                 map50=args.map50,
-                map5095=args.map5095,
+                map50_95=args.map50_95,
                 i_know=args.i_know,
             )
         )
@@ -80,9 +72,7 @@ def run(promotion: ModelPromotion, args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint."""
-    parser = build_parser(__doc__)
-    parser.add_argument("--model", choices=tuple(MODEL_PROMOTIONS), required=True)
-    args = parser.parse_args(argv)
+    args = build_parser().parse_args(argv)
     return run(MODEL_PROMOTIONS[args.model], args)
 
 

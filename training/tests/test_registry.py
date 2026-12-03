@@ -20,22 +20,22 @@ def _request(tmp_path: Path, version: str = "v0.0.1", **facts) -> PromotionReque
     src = tmp_path / "weights.pt"
     src.write_bytes(b"fake-weights")
     return PromotionRequest(
-        checkpoint=src, version=version, registry_root=tmp_path / "registry", **facts
+        checkpoint=src, version=version, registry_dir=tmp_path / "registry", **facts
     )
 
 
 def test_promote_copies_weights_and_metadata(tmp_path) -> None:
     """A plain entry copies weights as-is and records only the model's metrics."""
-    out = YOLO.promote(_request(tmp_path, dataset_hash="abc", map50=0.7, map5095=0.4))
+    out = YOLO.promote(_request(tmp_path, dataset_hash="abc", map50=0.7, map50_95=0.4))
 
     assert out.read_bytes() == b"fake-weights"
     meta_path = tmp_path / "registry" / "yolo" / "v0.0.1" / "metadata.json"
     meta = json.loads(meta_path.read_text())
-    assert meta["model_type"] == "yolo"
+    assert meta["model_key"] == "yolo"
     assert meta["version"] == "v0.0.1"
     assert meta["dataset_hash"] == "abc"
-    assert meta["metrics"] == {"mAP@0.5": 0.7}
-    assert meta["weights"] == "yolov8_tumor.pt"
+    assert meta["metrics"] == {"map50": 0.7}
+    assert meta["weights"] == "yolo.pt"
     assert meta["weights_sha256"] == hashlib.sha256(b"fake-weights").hexdigest()
 
 
@@ -49,14 +49,14 @@ def test_promote_applies_converter(tmp_path) -> None:
 
     promotion = ModelPromotion(
         model_key="faster_rcnn",
-        weights_name="model.safetensors",
-        metric_names=("mAP@0.5",),
+        weights_name="faster_rcnn.safetensors",
+        metric_names=("map50",),
         convert=convert,
     )
     out = promotion.promote(_request(tmp_path))
 
     assert out.read_bytes() == b"converted"
-    assert converted == [("weights.pt", "model.safetensors")]
+    assert converted == [("weights.pt", "faster_rcnn.safetensors")]
 
 
 def test_production_version_requires_i_know(tmp_path) -> None:

@@ -18,7 +18,7 @@ services:
       - UPLOAD_DIR=uploads
       - CHECKPOINT_DIR=/checkpoints
       - REGISTRY_DIR=/registry
-      - SWIN_UNETR_WEIGHTS=/weights/fold0_f48_ep300_4gpu_dice0_8854/model.pt
+      - SWIN_UNETR_WEIGHTS=/weights/swin_unetr/swin_unetr.pt
     healthcheck:
       test:
         [

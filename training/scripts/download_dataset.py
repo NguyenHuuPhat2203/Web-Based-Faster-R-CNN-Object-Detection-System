@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path
 
 from training.data.layout import list_images, write_dataset_yaml
-from training.paths import DATASET_V1_ROOT
+from training.paths import DATASET_V1_DIR
 from training.scripts.verify_dataset import write_checksum
 
 DATASET_ZIP_URL = (
@@ -238,7 +238,7 @@ def download_and_normalize(
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dest", type=Path, default=DATASET_V1_ROOT)
+    parser.add_argument("--dest", type=Path, default=DATASET_V1_DIR)
     parser.add_argument("--zip-url", default=DATASET_ZIP_URL)
     parser.add_argument(
         "--zip-path",

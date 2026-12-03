@@ -10,7 +10,7 @@ from torch.utils.data import DataLoader
 
 from ml.config import DataConfig, TrainConfig
 from training.data.dataset import YoloDetectionDataset, detection_collate
-from training.paths import DATASET_V1_ROOT, OUTPUTS_ROOT
+from training.paths import DATASET_V1_DIR, OUTPUTS_DIR
 from training.trainer.trainer import FasterRCNNTrainer
 
 
@@ -31,27 +31,27 @@ def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--images", type=Path, default=DATASET_V1_ROOT / "train" / "images"
+        "--images", type=Path, default=DATASET_V1_DIR / "train" / "images"
     )
     parser.add_argument(
-        "--labels", type=Path, default=DATASET_V1_ROOT / "train" / "labels"
+        "--labels", type=Path, default=DATASET_V1_DIR / "train" / "labels"
     )
     parser.add_argument(
         "--val-images",
         type=Path,
-        default=DATASET_V1_ROOT / "valid" / "images",
+        default=DATASET_V1_DIR / "valid" / "images",
         help="Validation images; validation loss selects the best checkpoint",
     )
     parser.add_argument(
-        "--val-labels", type=Path, default=DATASET_V1_ROOT / "valid" / "labels"
+        "--val-labels", type=Path, default=DATASET_V1_DIR / "valid" / "labels"
     )
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--lr", type=float, default=0.005)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--output-dir", type=Path, default=OUTPUTS_ROOT / "faster_rcnn")
-    parser.add_argument("--resume-from-checkpoint", type=Path, default=None)
+    parser.add_argument("--output-dir", type=Path, default=OUTPUTS_DIR / "faster_rcnn")
+    parser.add_argument("--resume-from", type=Path, default=None)
     args = parser.parse_args(argv)
 
     config = TrainConfig(
@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     best = trainer.fit(
         _make_loader(args.images, args.labels, config, shuffle=True),
         _make_loader(args.val_images, args.val_labels, config, shuffle=False),
-        resume_from=args.resume_from_checkpoint,
+        resume_from=args.resume_from,
     )
     print(f"Best checkpoint: {best}")
     return 0

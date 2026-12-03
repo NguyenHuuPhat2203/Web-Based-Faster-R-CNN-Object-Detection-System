@@ -3,7 +3,7 @@
 
 Produces <case>_pred.nii.gz plus a PNG overlay (sagittal/coronal/axial).
 The checkpoint must be the 4-class disjoint bg/NCR/ED/ET head trained in
-``training/notebooks/mednext_xs_brats.ipynb``.
+``training/notebooks/mednext_xs_training.ipynb``.
 """
 
 from __future__ import annotations

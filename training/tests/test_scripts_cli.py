@@ -10,9 +10,7 @@ import pytest
     [
         "training.scripts.download_dataset",
         "training.scripts.evaluate",
-        "training.scripts.export_safetensors",
         "training.scripts.promote_checkpoint",
-        "training.scripts.promote_yolo",
         "training.scripts.run_e2e_smoke",
         "training.scripts.subsample_dataset",
         "training.scripts.train_faster_rcnn",
@@ -56,14 +54,16 @@ def test_promote_checkpoint_refuses_v1_without_flag() -> None:
     assert code == 2
 
 
-def test_promote_yolo_refuses_v1_without_flag() -> None:
+def test_yolo_promote_refuses_v1_without_flag() -> None:
     """YOLO promote also guards the production slot."""
     from pathlib import Path
 
-    from training.scripts.promote_yolo import main
+    from training.scripts.promote_checkpoint import main
 
     code = main(
         [
+            "--model",
+            "yolo",
             "--checkpoint",
             str(Path("nonexistent.pt")),
             "--version",

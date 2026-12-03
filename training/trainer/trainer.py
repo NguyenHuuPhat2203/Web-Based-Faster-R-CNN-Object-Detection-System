@@ -100,7 +100,7 @@ class FasterRCNNTrainer:
         """
         self.config = config
         self.output_dir = output_dir
-        self.best_path = output_dir / "best_model.pth"
+        self.best_path = output_dir / "faster_rcnn_best.pth"
         self._model_factory = model_factory
         self._device = get_device()
 

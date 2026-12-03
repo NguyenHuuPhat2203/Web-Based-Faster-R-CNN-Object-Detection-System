@@ -29,9 +29,9 @@ from dotenv import load_dotenv
 from huggingface_hub import CommitOperationAdd, HfApi, snapshot_download
 from huggingface_hub.utils import filter_repo_objects
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-LOCK_PATH = PROJECT_ROOT / "models.lock.json"
-ENV_PATH = PROJECT_ROOT / ".env"
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+LOCK_PATH = PROJECT_DIR / "models.lock.json"
+ENV_PATH = PROJECT_DIR / ".env"
 ARTIFACT_DIRS = ("registry", "checkpoints", ".weights")
 WEIGHT_SUFFIXES = (".safetensors", ".pt", ".pth")
 # One filter for both directions: push uploads only these local files, and pull
@@ -72,9 +72,9 @@ def push(repo_id: str | None, message: str, dry_run: bool) -> int:
     deleted remotely. A private repo is created when missing.
     """
     print(f"Repo: {repo_id or '(not set)'}")
-    files = local_artifacts(PROJECT_ROOT)
+    files = local_artifacts(PROJECT_DIR)
     for name in files:
-        print(f"{(PROJECT_ROOT / name).stat().st_size / 1e6:9.1f} MB  {name}")
+        print(f"{(PROJECT_DIR / name).stat().st_size / 1e6:9.1f} MB  {name}")
     if not files:
         print("No weight files found", file=sys.stderr)
         return 1
@@ -89,7 +89,7 @@ def push(repo_id: str | None, message: str, dry_run: bool) -> int:
     commit = api.create_commit(
         repo_id,
         operations=[
-            CommitOperationAdd(path_in_repo=name, path_or_fileobj=PROJECT_ROOT / name)
+            CommitOperationAdd(path_in_repo=name, path_or_fileobj=PROJECT_DIR / name)
             for name in files
         ],
         commit_message=message,
@@ -104,7 +104,7 @@ def pull(repo_id: str, revision: str) -> int:
     snapshot_download(
         repo_id,
         revision=revision,
-        local_dir=PROJECT_ROOT,
+        local_dir=PROJECT_DIR,
         allow_patterns=ARTIFACT_PATTERNS,
     )
     print(f"Pulled {repo_id}@{revision}")

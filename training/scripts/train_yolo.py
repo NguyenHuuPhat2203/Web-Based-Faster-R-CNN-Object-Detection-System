@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from training.paths import DATASET_V1_ROOT, OUTPUTS_ROOT
+from training.paths import DATASET_V1_DIR, OUTPUTS_DIR
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -15,14 +15,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--data",
         type=Path,
-        default=DATASET_V1_ROOT / "brain-tumor.yaml",
+        default=DATASET_V1_DIR / "brain-tumor.yaml",
         help="Ultralytics dataset YAML",
     )
     parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--batch", type=int, default=8)
     parser.add_argument("--model", type=str, default="yolov8n.pt")
-    parser.add_argument("--project", type=Path, default=OUTPUTS_ROOT / "yolo")
+    parser.add_argument("--project", type=Path, default=OUTPUTS_DIR / "yolo")
     parser.add_argument("--name", type=str, default="tumor")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args(argv)

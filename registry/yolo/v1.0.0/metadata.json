@@ -1,13 +1,13 @@
 {
-  "model_type": "yolo",
+  "model_key": "yolo",
   "version": "v1.0.0",
   "dataset_version": "v1",
   "dataset_hash": "",
   "metrics": {
-    "mAP@0.5": null
+    "map50": null
   },
   "git_commit": "unknown",
   "created_at": "2026-01-07T00:00:00+00:00",
-  "weights": "yolov8_tumor.pt",
-  "note": "Placeholder metadata. Run python -m training.scripts.promote_yolo to promote real weights."
+  "weights": "yolo.pt",
+  "note": "Placeholder metadata. Run python -m training.scripts.promote_checkpoint --model yolo to promote real weights."
 }

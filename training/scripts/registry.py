@@ -17,7 +17,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from training.paths import PROJECT_ROOT
+from ml.core.constants import FASTER_RCNN_WEIGHTS, YOLO_WEIGHTS
+from training.paths import PROJECT_DIR
 
 PRODUCTION_VERSION = "v1.0.0"
 _VERSION_RE = re.compile(r"^v[0-9]+(?:\.[0-9]+){1,2}(?:-[A-Za-z0-9.]+)?$")
@@ -33,7 +34,7 @@ def _git_commit() -> str:
         return (
             subprocess.check_output(
                 ["git", "rev-parse", "HEAD"],
-                cwd=PROJECT_ROOT,
+                cwd=PROJECT_DIR,
                 stderr=subprocess.DEVNULL,
             )
             .decode()
@@ -66,27 +67,27 @@ class PromotionRequest:
     Attributes:
         checkpoint: Source weights file.
         version: Version directory name (``v1.0.0`` requires ``i_know``).
-        registry_root: Registry root directory.
+        registry_dir: Registry root directory.
         dataset_version: Dataset version label recorded in metadata.
         dataset_hash: Dataset hash recorded in metadata.
-        map50: Reported mAP@0.5, if measured.
-        map5095: Reported mAP@0.5:0.95, if measured.
+        map50: Reported mAP at IoU 0.5, if measured.
+        map50_95: Reported mAP at IoU 0.5 to 0.95, if measured.
         i_know: Explicit confirmation to write the production slot.
     """
 
     checkpoint: Path
     version: str
-    registry_root: Path
+    registry_dir: Path
     dataset_version: str = "v1"
     dataset_hash: str = ""
     map50: float | None = None
-    map5095: float | None = None
+    map50_95: float | None = None
     i_know: bool = False
 
     @property
     def reported_metrics(self) -> dict[str, float | None]:
         """Every metric the run reported, keyed by its registry name."""
-        return {"mAP@0.5": self.map50, "mAP@0.5:0.95": self.map5095}
+        return {"map50": self.map50, "map50_95": self.map50_95}
 
 
 def _convert_to_safetensors(src: Path, dest: Path) -> None:
@@ -136,7 +137,7 @@ class ModelPromotion:
 
     def _version_dir(self, request: PromotionRequest) -> Path:
         """Return ``<root>/<model_key>/<version>``; refuse paths outside the root."""
-        root = request.registry_root.resolve()
+        root = request.registry_dir.resolve()
         out_dir = (root / self.model_key / request.version).resolve()
         if not out_dir.is_relative_to(root):
             raise RegistryGuardError(
@@ -150,7 +151,7 @@ class ModelPromotion:
             weights_sha256 = hashlib.file_digest(fh, "sha256").hexdigest()
         reported = request.reported_metrics
         metadata = {
-            "model_type": self.model_key,
+            "model_key": self.model_key,
             "version": request.version,
             "dataset_version": request.dataset_version,
             "dataset_hash": request.dataset_hash,
@@ -159,7 +160,7 @@ class ModelPromotion:
             "created_at": datetime.now(UTC).isoformat(),
             "weights": weights.name,
             "weights_sha256": weights_sha256,
-            "source_checkpoint": str(request.checkpoint),
+            "source_checkpoint": request.checkpoint.as_posix(),
         }
         (weights.parent / "metadata.json").write_text(
             json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
@@ -168,11 +169,11 @@ class ModelPromotion:
 
 FASTER_RCNN = ModelPromotion(
     model_key="faster_rcnn",
-    weights_name="model.safetensors",
-    metric_names=("mAP@0.5", "mAP@0.5:0.95"),
+    weights_name=FASTER_RCNN_WEIGHTS,
+    metric_names=("map50", "map50_95"),
     convert=_convert_to_safetensors,
 )
 YOLO = ModelPromotion(
-    model_key="yolo", weights_name="yolov8_tumor.pt", metric_names=("mAP@0.5",)
+    model_key="yolo", weights_name=YOLO_WEIGHTS, metric_names=("map50",)
 )
 MODEL_PROMOTIONS = {m.model_key: m for m in (FASTER_RCNN, YOLO)}

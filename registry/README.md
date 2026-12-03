@@ -10,10 +10,10 @@ Weights (`.safetensors`, `.pt`, `.pth`) are **gitignored**. Commit `metadata.jso
 ```
 registry/
 |-- faster_rcnn/<version>/
-|   |-- model.safetensors   # gitignored
+|   |-- faster_rcnn.safetensors   # gitignored
 |   `-- metadata.json
 `-- yolo/<version>/
-    |-- yolov8_tumor.pt     # gitignored
+    |-- yolo.pt     # gitignored
     `-- metadata.json
 ```
 
@@ -43,21 +43,21 @@ After a manual promote (below), run `push` so other machines can `pull` it.
 ## Manual promote
 
 ```bash
-python -m training.scripts.export_safetensors \
-  --checkpoint checkpoints/model.pth \
+python -m training.scripts.promote_checkpoint --model faster_rcnn \
+  --checkpoint checkpoints/faster_rcnn.pth \
   --version v1.0.0 --i-know \
   --dataset-version v1 \
   --dataset-hash <sha256> \
-  --map50 0.69 --map5095 0.49
+  --map50 0.69 --map50-95 0.49
 
-python -m training.scripts.promote_yolo \
-  --checkpoint checkpoints/yolov8_tumor.pt \
+python -m training.scripts.promote_checkpoint --model yolo \
+  --checkpoint checkpoints/yolo.pt \
   --version v1.0.0 --i-know \
   --dataset-version v1 \
   --dataset-hash <sha256>
 ```
 
-`export_safetensors` refuses checkpoints whose keys or shapes do not match the
+The Faster R-CNN promote refuses checkpoints whose keys or shapes do not match the
 3-class Faster R-CNN served by the backend.
 
 ## Docker / Compose
@@ -75,4 +75,6 @@ Volumes (see `docker-compose.yml`):
 - `./checkpoints` mounted at `/checkpoints` (`CHECKPOINT_DIR`)
 - `./.weights` mounted at `/weights` (`SWIN_UNETR_WEIGHTS`)
 
-At runtime the API prefers registry safetensors, then the local `checkpoints/model.pth`.
+At runtime the API prefers registry safetensors, then the local `checkpoints/faster_rcnn.safetensors` and
+`checkpoints/faster_rcnn.pth`. For YOLO it prefers the registry `yolo.pt`, then
+`checkpoints/yolo.pt`.
