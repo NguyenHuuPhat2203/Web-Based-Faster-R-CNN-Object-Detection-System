@@ -14,7 +14,11 @@ from backend.models import Image, User
 from backend.pipeline.inference import ModelAdapter
 from backend.repositories.image_repository import ImageRepository
 from backend.repositories.user_repository import UserRepository
-from backend.services.prediction_service import PredictionService
+from backend.services.prediction_service import (
+    ImageUpload,
+    PredictionRequest,
+    PredictionService,
+)
 from backend.services.scan_persistence_service import ScanPersistenceService
 from ml.core.entities import Scan
 from ml.core.postprocess import RawDetections
@@ -52,6 +56,15 @@ def _service(db, upload_root) -> PredictionService:
     return PredictionService({"fake": _FakeAdapter()}, persistence)
 
 
+def _request(model_type: str, threshold: float) -> PredictionRequest:
+    return PredictionRequest(
+        model_type=model_type,
+        upload=ImageUpload(contents=_png_bytes(), filename="mri.png"),
+        threshold=threshold,
+        score_floor=0.1,
+    )
+
+
 def test_scan_entity_carries_the_artifact() -> None:
     """Scan bundles the upload, model meta, and detections."""
     scan = Scan(
@@ -71,14 +84,7 @@ def test_run_persists_scan_with_injected_adapter(db_session, tmp_path) -> None:
     user = _make_user(db_session)
     service = _service(db_session, tmp_path)
 
-    result = service.run(
-        model_type="fake",
-        user=user,
-        contents=_png_bytes(),
-        original_name="mri.png",
-        score_floor=0.1,
-        threshold=0.4,
-    )
+    result = service.run(user, _request("fake", threshold=0.4))
 
     assert result.boxes == [[10.0, 20.0, 60.0, 80.0]]
     assert result.scores == pytest.approx([0.95])
@@ -96,11 +102,4 @@ def test_run_requires_adapter_for_unknown_model(db_session, tmp_path) -> None:
     service = _service(db_session, tmp_path)
 
     with pytest.raises(KeyError):
-        service.run(
-            model_type="nope",
-            user=user,
-            contents=_png_bytes(),
-            original_name="mri.png",
-            score_floor=0.1,
-            threshold=0.5,
-        )
+        service.run(user, _request("nope", threshold=0.5))

@@ -8,8 +8,8 @@ import io
 import pytest
 from PIL import Image
 
+from backend.api import uploads
 from backend.core.exceptions import PayloadTooLargeError, ValidationError
-from backend.services import file_validation
 
 _CHUNK = 64 * 1024
 
@@ -35,7 +35,7 @@ def _png_bytes(size: tuple[int, int] = (4, 4)) -> bytes:
 
 
 def _read(upload: _Upload) -> bytes:
-    return asyncio.run(file_validation.read_image_upload(upload, max_size_mb=1))
+    return asyncio.run(uploads.read_image_upload(upload, max_size_mb=1))
 
 
 def test_accepts_decodable_image() -> None:
@@ -55,7 +55,7 @@ def test_stops_reading_once_cap_exceeded() -> None:
 
 def test_pixel_cap_boundary() -> None:
     """A small file that decodes past the pixel cap is rejected before decode."""
-    side = file_validation.MAX_IMAGE_SIDE
+    side = uploads.MAX_IMAGE_SIDE
     assert _read(_Upload(_png_bytes((side, side))))
     with pytest.raises(PayloadTooLargeError, match="pixels"):
         _read(_Upload(_png_bytes((side + 1, side))))

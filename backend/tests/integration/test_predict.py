@@ -75,9 +75,9 @@ class TestPredict:
         captured: dict = {}
         original = PredictionService.run
 
-        def spy(self, **kwargs):
-            captured.update(kwargs)
-            return original(self, **kwargs)
+        def spy(self, user, request):
+            captured["request"] = request
+            return original(self, user, request)
 
         monkeypatch.setattr(PredictionService, "run", spy)
         response = client.post(
@@ -86,4 +86,4 @@ class TestPredict:
             headers=auth_headers,
         )
         assert response.status_code == 200
-        assert captured.get("score_floor") == 0.5  # default threshold, server filters
+        assert captured["request"].score_floor == 0.5  # default threshold, filtered

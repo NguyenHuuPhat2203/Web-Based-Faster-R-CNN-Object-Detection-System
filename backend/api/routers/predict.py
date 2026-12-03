@@ -8,11 +8,10 @@ returns an item-schema envelope and keeps every detection at or above
 
 from __future__ import annotations
 
-from collections.abc import Awaitable
 from typing import Annotated
 
 import structlog
-from fastapi import APIRouter, File, Query, UploadFile
+from fastapi import APIRouter, Query
 from fastapi.concurrency import run_in_threadpool
 
 from ml.core.constants import DEFAULT_SCORE_THRESHOLD, ModelType
@@ -25,57 +24,68 @@ from ...schemas.prediction import (
     ItemError,
     PredictionResult,
 )
-from ...services.file_validation import read_image_upload
-from ...services.prediction_service import PredictionService
-from ..dependencies import AppSettings, CurrentUser, PredictionServiceDep
+from ...services.prediction_service import (
+    ImageUpload,
+    PredictionRequest,
+    PredictionService,
+)
+from ..dependencies import CurrentUser, PredictionServiceDep
+from ..uploads import ImageUploadDep
 
 router = APIRouter(tags=["detection"])
 logger = structlog.get_logger(__name__)
 
 V2_SCORE_FLOOR = 0.1
 
-UploadArg = Annotated[UploadFile, File(...)]
 ThresholdArg = Annotated[
     float, Query(ge=0.0, le=1.0, description="Client confidence threshold")
 ]
 ExplainArg = Annotated[bool, Query(description="When true, compute Grad-CAM heatmap")]
 
 
-async def _predict(
-    predictions: PredictionService,
-    file: UploadFile,
-    user: User,
-    *,
-    max_upload_size_mb: int,
-    model_type: str,
-    score_floor: float,
-    threshold: float,
-    explain: bool = False,
-) -> PredictionResult:
-    """Validate the upload, then run blocking inference off the event loop."""
-    contents = await read_image_upload(file, max_size_mb=max_upload_size_mb)
-    return await run_in_threadpool(
-        predictions.run,
+def _v1_request(
+    model_type: ModelType, upload: ImageUpload, threshold: float, *, explain: bool
+) -> PredictionRequest:
+    """v1 filters on the server: nothing under the threshold comes back."""
+    return PredictionRequest(
         model_type=model_type,
-        user=user,
-        contents=contents,
-        original_name=file.filename,
-        score_floor=score_floor,
+        upload=upload,
         threshold=threshold,
+        score_floor=threshold,
         explain=explain,
     )
 
 
-async def _as_item(
-    prediction: Awaitable[PredictionResult], model_type: str
+def _v2_request(
+    model_type: ModelType, upload: ImageUpload, threshold: float, *, explain: bool
+) -> PredictionRequest:
+    """v2 keeps detections down to the floor; the client applies the threshold."""
+    return PredictionRequest(
+        model_type=model_type,
+        upload=upload,
+        threshold=threshold,
+        score_floor=min(threshold, V2_SCORE_FLOOR),
+        explain=explain,
+    )
+
+
+async def _predict(
+    predictions: PredictionService, user: User, request: PredictionRequest
+) -> PredictionResult:
+    """Run blocking inference and persistence off the event loop."""
+    return await run_in_threadpool(predictions.run, user, request)
+
+
+async def _predict_item(
+    predictions: PredictionService, user: User, request: PredictionRequest
 ) -> InferenceItemOk | InferenceItemError:
     """Wrap a prediction in the v2 item envelope; domain errors stay HTTP errors."""
     try:
-        return InferenceItemOk(result=await prediction)
+        return InferenceItemOk(result=await _predict(predictions, user, request))
     except DomainError:
         raise
     except Exception:
-        logger.exception("inference_failed", model_type=model_type)
+        logger.exception("inference_failed", model_type=request.model_type)
         return InferenceItemError(
             error=ItemError(code="INFERENCE_FAILED", message="Inference failed")
         )
@@ -83,84 +93,48 @@ async def _as_item(
 
 @router.post("/predict", response_model=PredictionResult)
 async def predict(
-    file: UploadArg,
     current_user: CurrentUser,
+    upload: ImageUploadDep,
     predictions: PredictionServiceDep,
-    settings: AppSettings,
     threshold: ThresholdArg = DEFAULT_SCORE_THRESHOLD,
 ) -> PredictionResult:
     """Run Faster R-CNN (with Grad-CAM) on an uploaded MRI image."""
-    return await _predict(
-        predictions,
-        file,
-        current_user,
-        max_upload_size_mb=settings.max_upload_size_mb,
-        model_type=ModelType.FASTER_RCNN,
-        score_floor=threshold,
-        threshold=threshold,
-        explain=True,
-    )
+    request = _v1_request(ModelType.FASTER_RCNN, upload, threshold, explain=True)
+    return await _predict(predictions, current_user, request)
 
 
 @router.post("/predict-yolo", response_model=PredictionResult)
 async def predict_yolo(
-    file: UploadArg,
     current_user: CurrentUser,
+    upload: ImageUploadDep,
     predictions: PredictionServiceDep,
-    settings: AppSettings,
     threshold: ThresholdArg = DEFAULT_SCORE_THRESHOLD,
 ) -> PredictionResult:
     """Run YOLOv8 on an uploaded MRI image."""
-    return await _predict(
-        predictions,
-        file,
-        current_user,
-        max_upload_size_mb=settings.max_upload_size_mb,
-        model_type=ModelType.YOLO,
-        score_floor=threshold,
-        threshold=threshold,
-    )
+    request = _v1_request(ModelType.YOLO, upload, threshold, explain=False)
+    return await _predict(predictions, current_user, request)
 
 
 @router.post("/v2/predict", tags=["detection-v2"])
 async def predict_v2(
-    file: UploadArg,
     current_user: CurrentUser,
+    upload: ImageUploadDep,
     predictions: PredictionServiceDep,
-    settings: AppSettings,
     threshold: ThresholdArg = DEFAULT_SCORE_THRESHOLD,
     explain: ExplainArg = False,
 ) -> InferenceItemOk | InferenceItemError:
     """Run Faster R-CNN; returns a single item-schema object."""
-    prediction = _predict(
-        predictions,
-        file,
-        current_user,
-        max_upload_size_mb=settings.max_upload_size_mb,
-        model_type=ModelType.FASTER_RCNN,
-        score_floor=min(threshold, V2_SCORE_FLOOR),
-        threshold=threshold,
-        explain=explain,
-    )
-    return await _as_item(prediction, ModelType.FASTER_RCNN)
+    request = _v2_request(ModelType.FASTER_RCNN, upload, threshold, explain=explain)
+    return await _predict_item(predictions, current_user, request)
 
 
 @router.post("/v2/predict/yolo", tags=["detection-v2"])
 async def predict_yolo_v2(
-    file: UploadArg,
     current_user: CurrentUser,
+    upload: ImageUploadDep,
     predictions: PredictionServiceDep,
-    settings: AppSettings,
     threshold: ThresholdArg = DEFAULT_SCORE_THRESHOLD,
 ) -> InferenceItemOk | InferenceItemError:
     """Run YOLOv8; returns a single item-schema object."""
-    prediction = _predict(
-        predictions,
-        file,
-        current_user,
-        max_upload_size_mb=settings.max_upload_size_mb,
-        model_type=ModelType.YOLO,
-        score_floor=min(threshold, V2_SCORE_FLOOR),
-        threshold=threshold,
-    )
-    return await _as_item(prediction, ModelType.YOLO)
+    request = _v2_request(ModelType.YOLO, upload, threshold, explain=False)
+    return await _predict_item(predictions, current_user, request)

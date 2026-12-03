@@ -70,9 +70,9 @@ class TestPredictV2:
         captured: dict = {}
         original = PredictionService.run
 
-        def spy(self, **kwargs):
-            captured.update(kwargs)
-            return original(self, **kwargs)
+        def spy(self, user, request):
+            captured["request"] = request
+            return original(self, user, request)
 
         monkeypatch.setattr(PredictionService, "run", spy)
         response = client.post(
@@ -81,7 +81,7 @@ class TestPredictV2:
             headers=auth_headers,
         )
         assert response.status_code == 200
-        assert captured["score_floor"] == 0.1
+        assert captured["request"].score_floor == 0.1
 
     def test_explain_query_accepted(
         self,
@@ -107,7 +107,7 @@ class TestPredictV2:
     ) -> None:
         """Inference exceptions must not leak internals in the response."""
 
-        def boom(self, **kwargs):
+        def boom(self, user, request):
             raise RuntimeError("/secret/checkpoint")
 
         monkeypatch.setattr(PredictionService, "run", boom)

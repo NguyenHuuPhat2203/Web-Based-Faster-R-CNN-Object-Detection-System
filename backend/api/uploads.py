@@ -1,13 +1,19 @@
-"""Upload validation: size cap, MIME family, and decodable image content."""
+"""Image upload intake: size cap, MIME family, and decodable image content.
+
+Uploads are validated at the HTTP edge; services only ever see plain bytes.
+"""
 
 from __future__ import annotations
 
 import io
+from typing import Annotated
 
-from fastapi import UploadFile
+from fastapi import Depends, File, UploadFile
 from PIL import Image as PILImage
 
 from ..core.exceptions import PayloadTooLargeError, ValidationError
+from ..services.prediction_service import ImageUpload
+from .dependencies import AppSettings
 
 _CHUNK_BYTES = 64 * 1024
 # MRI slices are ~512 px; a pixel cap stops small files that decode to huge
@@ -58,3 +64,14 @@ async def read_image_upload(file: UploadFile, *, max_size_mb: int) -> bytes:
             f"Image exceeds {MAX_IMAGE_SIDE}x{MAX_IMAGE_SIDE} pixels"
         )
     return contents
+
+
+async def image_upload(
+    file: Annotated[UploadFile, File(...)], settings: AppSettings
+) -> ImageUpload:
+    """FastAPI dependency: the request's ``file`` field, validated."""
+    contents = await read_image_upload(file, max_size_mb=settings.max_upload_size_mb)
+    return ImageUpload(contents=contents, filename=file.filename)
+
+
+ImageUploadDep = Annotated[ImageUpload, Depends(image_upload)]
